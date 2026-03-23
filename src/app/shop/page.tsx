@@ -20,6 +20,8 @@ import ProductCard from '@/components/shop/ProductCard'
 import OffersProductCarousel from '@/components/shop/OffersProductCarousel'
 import { cn, formatPrice, getDiscountPercent, getPreferredProductImageUrl } from '@/lib/utils'
 
+export const revalidate = 300
+
 type CategoryNode = {
   id: string
   name: string

@@ -8,28 +8,27 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { Search } from 'lucide-react'
 import type { ProductFilters as Filters } from '@/types'
 import { getPreferredProductImageUrl } from '@/lib/utils'
+import { unstable_cache } from 'next/cache'
+import { getProductListing } from '@/lib/products'
 
 interface PageProps {
   searchParams?: Promise<Filters & { page?: string }>
 }
 
 async function getProducts(filters: Filters) {
-  const params = new URLSearchParams()
-  Object.entries(filters).forEach(([k, v]) => v && params.set(k, String(v)))
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
-  const res = await fetch(`${baseUrl}/api/products?${params}`, { next: { revalidate: 60 } })
-  return res.json()
+  return getProductListing(filters)
 }
 
-async function getCategories() {
+const getCategories = unstable_cache(async () => {
   return prisma.category.findMany({ where: { parentId: null }, orderBy: { name: 'asc' } })
-}
+}, ['shop-products-categories'], { revalidate: 3600, tags: ['categories'] })
 
-async function getBrands() {
+const getBrands = unstable_cache(async () => {
   return prisma.brand.findMany({ orderBy: { name: 'asc' } })
-}
+}, ['shop-products-brands'], { revalidate: 3600, tags: ['brands'] })
 
 export const metadata = { title: 'Catalogue — Le Cadran' }
+export const revalidate = 60
 
 export default async function ProductsPage({ searchParams }: PageProps) {
   const resolved = (await searchParams) ?? {}

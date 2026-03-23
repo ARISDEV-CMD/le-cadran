@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   description: 'Découvrez toute notre collection de montres et bijoux de luxe.',
 }
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 async function getProducts(searchParams: Record<string, string | undefined>) {
   const where: Prisma.ProductWhereInput = { isActive: true }
