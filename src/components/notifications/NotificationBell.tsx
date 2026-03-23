@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Bell, CheckCheck } from 'lucide-react'
+import { Bell, CheckCheck, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { useNotifications } from '@/hooks/useNotifications'
@@ -49,7 +49,7 @@ export default function NotificationBell({
   } = useNotifications({ limit: 8 })
 
   useEffect(() => {
-    if (!open) return
+    if (!open || variant !== 'admin') return
 
     const handleClickOutside = (event: MouseEvent) => {
       if (!panelRef.current?.contains(event.target as Node)) {
@@ -67,17 +67,27 @@ export default function NotificationBell({
       document.removeEventListener('mousedown', handleClickOutside)
       document.removeEventListener('keydown', handleEscape)
     }
-  }, [open])
+  }, [open, variant])
+
+  const closePanel = () => setOpen(false)
+
+  const handleNotificationClick = async (notification: (typeof notifications)[number]) => {
+    if (!notification.readAt) {
+      await markAsRead(notification.id)
+    }
+    closePanel()
+    if (notification.url) {
+      router.push(notification.url)
+    }
+  }
 
   const buttonClassName =
     variant === 'admin'
       ? 'w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left text-silver-400 hover:text-white hover:bg-dark-400 border border-dark-200 transition-colors'
       : 'relative inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] group'
 
-  const panelClassName =
-    variant === 'admin'
-      ? 'fixed left-1/2 top-24 w-[min(22rem,calc(100vw-1rem))] -translate-x-1/2 rounded-[18px] border border-[#22315a] bg-[#0f1a3a] shadow-[0_28px_60px_rgba(8,15,39,0.34)] sm:absolute sm:left-full sm:right-auto sm:top-0 sm:ml-3 sm:w-[22rem] sm:translate-x-0'
-      : 'fixed left-1/2 top-20 w-[min(22rem,calc(100vw-1rem))] -translate-x-1/2 rounded-[18px] border border-[#22315a] bg-[#0f1a3a] shadow-[0_28px_60px_rgba(8,15,39,0.34)] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[22rem] sm:translate-x-0'
+  const adminPanelClassName =
+    'fixed left-1/2 top-24 z-[70] w-[min(22rem,calc(100vw-1rem))] -translate-x-1/2 overflow-hidden rounded-[18px] border border-[#22315a] bg-[#0f1a3a] shadow-[0_28px_60px_rgba(8,15,39,0.34)] sm:absolute sm:left-full sm:right-auto sm:top-0 sm:ml-3 sm:w-[22rem] sm:translate-x-0'
 
   return (
     <div ref={panelRef} className={cn('relative', className)}>
@@ -95,8 +105,8 @@ export default function NotificationBell({
           {unreadCount > 0 && (
             <span
               className={cn(
-                'absolute -top-1.5 -right-2 min-w-4 h-4 px-1 rounded-full bg-[#1ecfc4] text-[#0d1b3e] text-[9px] font-bold flex items-center justify-center',
-                variant === 'admin' && 'static min-w-[1.4rem] h-[1.1rem] ml-1 rounded-full'
+                'absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1ecfc4] px-1 text-[9px] font-bold text-[#0d1b3e]',
+                variant === 'admin' && 'static ml-1 h-[1.1rem] min-w-[1.4rem] rounded-full'
               )}
             >
               {unreadCount > 9 ? '9+' : unreadCount}
@@ -104,25 +114,124 @@ export default function NotificationBell({
           )}
         </span>
         {variant === 'shop' && (
-          <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[6px] bg-[#132656] px-2 py-1 text-[9px] uppercase tracking-widest text-white opacity-0 transition-all pointer-events-none z-50 group-hover:opacity-100">
+          <span className="pointer-events-none absolute -bottom-8 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-[6px] bg-[#132656] px-2 py-1 text-[9px] uppercase tracking-widest text-white opacity-0 transition-all group-hover:opacity-100">
             Notifications
           </span>
         )}
       </button>
 
-      {open && (
-        <div className={cn(panelClassName, 'z-[70] overflow-hidden')}>
+      {open && variant === 'shop' && (
+        <>
+          <div
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+            onClick={closePanel}
+            aria-hidden="true"
+          />
+
+          <div className="fixed right-0 top-0 z-50 flex h-full w-full flex-col border-l border-[#e8eef6] bg-white shadow-none animate-slide-up sm:w-[420px]">
+            <div className="flex items-center justify-between border-b border-[#f1f5f9] bg-white px-4 py-4 sm:px-6">
+              <div className="flex items-center gap-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0d1b3e]">
+                  <Bell size={15} className="text-white" />
+                </div>
+                <div>
+                  <h2 className="text-base font-semibold leading-none text-[#0d1b3e]">Notifications</h2>
+                  <p className="mt-0.5 text-xs text-[#637089]">
+                    {unreadCount > 0 ? `${unreadCount} non lue${unreadCount > 1 ? 's' : ''}` : 'Tout est à jour'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closePanel}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#637089] transition-all hover:bg-[#f1f5f9] hover:text-[#0d1b3e]"
+                aria-label="Fermer les notifications"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between border-b border-[#f1f5f9] bg-[#f8fafc] px-4 py-3 sm:px-6">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#24bcb8]">Centre de notifications</p>
+                <p className="mt-1 text-xs text-[#637089]">Commandes, compte, support et nouveautés récentes.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void markAllAsRead()}
+                className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#637089] transition-colors hover:text-[#0d1b3e]"
+              >
+                <CheckCheck size={14} />
+                Tout lire
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+              {loading && notifications.length === 0 ? (
+                <div className="py-6 text-sm text-[#637089]">Chargement…</div>
+              ) : notifications.length === 0 ? (
+                <div className="flex h-full min-h-[16rem] flex-col items-center justify-center gap-4 py-10 text-center">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#e2e8f0] bg-[#f8fafc]">
+                    <Bell size={28} className="text-[#cbd5e1]" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-[#0d1b3e]">Aucune notification pour le moment</p>
+                    <p className="mt-1 text-xs leading-5 text-[#637089]">Vos nouvelles commandes, messages support et mises à jour de compte apparaîtront ici.</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {notifications.map((notification) => (
+                    <button
+                      key={notification.id}
+                      type="button"
+                      onClick={() => void handleNotificationClick(notification)}
+                      className={cn(
+                        'w-full rounded-[16px] border px-4 py-3.5 text-left transition-colors',
+                        notification.readAt
+                          ? 'border-[#e2e8f0] bg-white hover:border-[#d3deed] hover:bg-[#f8fafc]'
+                          : 'border-[#cfeeed] bg-[#effdfc] hover:border-[#b8e4e1] hover:bg-[#f7fffe]'
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-[10px] uppercase tracking-[0.22em] text-[#24bcb8]">
+                            {getTypeLabel(notification.type)}
+                          </p>
+                          <p className="mt-1 text-sm font-semibold text-[#0d1b3e]">{notification.title}</p>
+                          <p className="mt-1 text-xs leading-5 text-[#637089] line-clamp-2">
+                            {notification.body}
+                          </p>
+                        </div>
+                        {!notification.readAt && (
+                          <span className="mt-1 h-2.5 w-2.5 flex-shrink-0 rounded-full bg-[#24bcb8]" aria-hidden="true" />
+                        )}
+                      </div>
+                      <p className="mt-2 text-[10px] uppercase tracking-[0.18em] text-[#94a3b8]">
+                        {formatNotificationDate(notification.createdAt)}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {open && variant === 'admin' && (
+        <div className={adminPanelClassName}>
           <div className="flex flex-col items-start gap-3 border-b border-[#22315a] bg-[linear-gradient(180deg,rgba(255,255,255,0.03)_0%,rgba(255,255,255,0)_100%)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs tracking-[0.22em] uppercase text-gold-500">Notifications</p>
-              <p className="text-[11px] text-silver-500 mt-1">
+              <p className="text-xs uppercase tracking-[0.22em] text-gold-500">Notifications</p>
+              <p className="mt-1 text-[11px] text-silver-500">
                 {unreadCount > 0 ? `${unreadCount} non lue${unreadCount > 1 ? 's' : ''}` : 'Tout est à jour'}
               </p>
             </div>
             <button
               type="button"
               onClick={() => void markAllAsRead()}
-              className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.18em] text-silver-400 hover:text-white transition-colors self-end sm:self-auto"
+              className="inline-flex items-center gap-1 self-end text-[10px] uppercase tracking-[0.18em] text-silver-400 transition-colors hover:text-white sm:self-auto"
             >
               <CheckCheck size={14} />
               Tout lire
@@ -137,43 +246,35 @@ export default function NotificationBell({
             ) : (
               <div className="p-2 sm:p-2.5">
                 {notifications.map((notification) => (
-                <button
-                  key={notification.id}
-                  type="button"
-                  onClick={async () => {
-                    if (!notification.readAt) {
-                      await markAsRead(notification.id)
-                    }
-                    setOpen(false)
-                    if (notification.url) {
-                      router.push(notification.url)
-                    }
-                  }}
-                  className={cn(
-                    'mb-2 w-full rounded-[14px] border px-3.5 py-3 text-left transition-colors last:mb-0 sm:px-4',
-                    notification.readAt
-                      ? 'border-[#1e2a4d] bg-[#101b3c] hover:border-[#314470] hover:bg-[#13224a]'
-                      : 'border-[#2a3d69] bg-gold-500/8 hover:border-[#39548a] hover:bg-gold-500/12'
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-[0.22em] text-gold-500">
-                        {getTypeLabel(notification.type)}
-                      </p>
-                      <p className="mt-1 text-sm text-white">{notification.title}</p>
-                      <p className="mt-1 text-xs leading-5 text-silver-400 line-clamp-2">
-                        {notification.body}
-                      </p>
-                    </div>
-                    {!notification.readAt && (
-                      <span className="mt-1 h-2.5 w-2.5 bg-gold-500 flex-shrink-0" aria-hidden="true" />
+                  <button
+                    key={notification.id}
+                    type="button"
+                    onClick={() => void handleNotificationClick(notification)}
+                    className={cn(
+                      'mb-2 w-full rounded-[14px] border px-3.5 py-3 text-left transition-colors last:mb-0 sm:px-4',
+                      notification.readAt
+                        ? 'border-[#1e2a4d] bg-[#101b3c] hover:border-[#314470] hover:bg-[#13224a]'
+                        : 'border-[#2a3d69] bg-gold-500/8 hover:border-[#39548a] hover:bg-gold-500/12'
                     )}
-                  </div>
-                  <p className="mt-2 text-[10px] uppercase tracking-[0.18em] text-silver-500">
-                    {formatNotificationDate(notification.createdAt)}
-                  </p>
-                </button>
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[10px] uppercase tracking-[0.22em] text-gold-500">
+                          {getTypeLabel(notification.type)}
+                        </p>
+                        <p className="mt-1 text-sm text-white">{notification.title}</p>
+                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-silver-400">
+                          {notification.body}
+                        </p>
+                      </div>
+                      {!notification.readAt && (
+                        <span className="mt-1 h-2.5 w-2.5 flex-shrink-0 bg-gold-500" aria-hidden="true" />
+                      )}
+                    </div>
+                    <p className="mt-2 text-[10px] uppercase tracking-[0.18em] text-silver-500">
+                      {formatNotificationDate(notification.createdAt)}
+                    </p>
+                  </button>
                 ))}
               </div>
             )}

@@ -64,7 +64,13 @@ export default function CheckoutPage() {
     if (!hasLoaded) void load()
   }, [hasLoaded, load])
 
-  if (status === 'loading' || cartLoading || !hasLoaded) {
+  useEffect(() => {
+    if (status === 'unauthenticated') {
+      router.replace('/auth/connexion?callbackUrl=/shop/checkout')
+    }
+  }, [router, status])
+
+  if (status === 'loading' || status === 'unauthenticated' || cartLoading || !hasLoaded) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb]">
         <div className="w-8 h-8 border-4 border-[#24bcb8]/30 border-t-[#24bcb8] rounded-full animate-spin" />
@@ -73,7 +79,6 @@ export default function CheckoutPage() {
   }
 
   if (!session) {
-    router.push('/auth/connexion?callbackUrl=/shop/checkout')
     return null
   }
   if (!itemCount) {

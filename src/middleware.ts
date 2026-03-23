@@ -2,10 +2,16 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 
+const authSecret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
   const callbackUrl = pathname + req.nextUrl.search
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
+  const token = await getToken({
+    req,
+    secret: authSecret,
+    secureCookie: req.nextUrl.protocol === 'https:',
+  })
 
   // Protéger les routes admin
   if (pathname.startsWith('/admin')) {

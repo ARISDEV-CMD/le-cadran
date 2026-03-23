@@ -6,6 +6,8 @@ import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 import { z } from 'zod'
 
+const authSecret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET
+
 const loginSchema = z.object({
   email:    z.string().email(),
   password: z.string().min(6),
@@ -207,6 +209,8 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
+  secret: authSecret,
   session: { strategy: 'jwt' },
   pages: {
     signIn:  '/auth/login',
@@ -215,6 +219,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   providers,
   callbacks: {
+    async redirect({ url, baseUrl }) {
+      if (url.startsWith('/')) {
+        return `${baseUrl}${url}`
+      }
+
+      try {
+        const target = new URL(url)
+        if (target.origin === baseUrl) {
+          return url
+        }
+      } catch {}
+
+      return baseUrl
+    },
     async signIn({ user, account, profile }) {
       if (account?.provider !== 'google') return true
 
