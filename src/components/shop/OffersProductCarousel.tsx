@@ -60,12 +60,12 @@ function OfferProductTile({
       </div>
 
       <div className={cn('flex flex-1 flex-col', compact ? 'px-3 pb-3 pt-2.5' : 'px-4 pb-4 pt-3')}>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex rounded-[4px] bg-[#1ecfc4]/18 px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#0f8f85]">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <span className="inline-flex max-w-full truncate rounded-[4px] bg-[#1ecfc4]/18 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.08em] text-[#0f8f85] sm:px-2 sm:py-1 sm:text-[10px]">
             {product.brand || product.category}
           </span>
           {product.stock > 0 ? (
-            <span className="text-[11px] font-bold text-slate-600">{product.stock} dispo</span>
+            <span className="text-[10px] font-bold text-slate-600 sm:text-[11px]">{product.stock} dispo</span>
           ) : null}
         </div>
 
@@ -82,7 +82,7 @@ function OfferProductTile({
               {formatPrice(product.price)}
             </p>
             {discount > 0 ? (
-              <span className="rounded-[4px] bg-[#ff3f2b] px-1.5 py-1 text-[10px] font-extrabold text-white">
+              <span className="rounded-[4px] bg-[#ff3f2b] px-1 py-0.5 text-[8px] font-extrabold text-white sm:px-1.5 sm:py-1 sm:text-[10px]">
                 -{discount}%
               </span>
             ) : null}

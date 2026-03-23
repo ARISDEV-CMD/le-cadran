@@ -70,7 +70,7 @@ function getCategoryCardTeaser(node: NavCategoryNode) {
 export default function Navbar() {
   const pathname = usePathname()
   const { data: session, status } = useSession()
-  const { itemCount, toggleCart, load } = useCart()
+  const { items, toggleCart, load } = useCart()
   const { unreadByType, markAllAsRead } = useNotifications({
     limit: 6,
     refreshMs: 15000,
@@ -86,6 +86,7 @@ export default function Navbar() {
   const headerRef = useRef<HTMLDivElement | null>(null)
   const [megaTop, setMegaTop] = useState(0)
   const isAuthenticated = Boolean(session?.user?.id)
+  const cartBadgeCount = items.length
 
   const updateMegaTop = useCallback(() => {
     const el = headerRef.current
@@ -348,9 +349,9 @@ export default function Navbar() {
                 >
                   <div className="relative inline-flex items-center justify-center">
                     <ShoppingCart size={16} />
-                    {itemCount > 0 ? (
+                    {cartBadgeCount > 0 ? (
                       <span className="absolute -right-2 -top-2 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#1ecfc4] px-1 text-[10px] font-black text-[#0d1b3e]">
-                        {itemCount > 9 ? '9+' : itemCount}
+                        {cartBadgeCount > 9 ? '9+' : cartBadgeCount}
                       </span>
                     ) : null}
                   </div>

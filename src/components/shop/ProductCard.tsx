@@ -24,10 +24,11 @@ interface ProductCardProps {
   featured?: boolean
   gender?: string
   flat?: boolean
+  tone?: 'default' | 'neutral'
 }
 
 export default function ProductCard({
-  id, name, slug, description, price, comparePrice, image, brand, stock, featured, category, flat = false
+  id, name, slug, description, price, comparePrice, image, brand, stock, featured, category, flat = false, tone = 'default'
 }: ProductCardProps & { flat?: boolean }) {
   const productHref = `/shop/products/${slug}`
   const { addItem } = useCart()
@@ -38,6 +39,7 @@ export default function ProductCard({
   const isOutOfStock = stock === 0
   const isLowStock = stock > 0 && stock <= 5
   const wish = itemIds.has(id)
+  const isNeutral = tone === 'neutral'
   const teaser =
     description?.replace(/\s+/g, ' ').trim() ||
     (brand
@@ -99,8 +101,10 @@ export default function ProductCard({
       'bg-white relative flex flex-col overflow-hidden transition-all cursor-pointer group',
       flat
         ? 'bg-white border-0 shadow-none'
-        : 'rounded-lg bg-white border border-border-cadran shadow-sm hover:shadow-md hover:-translate-y-1',
-      featured && !flat && 'ring-1 ring-gold-cadran/20'
+        : isNeutral
+          ? 'rounded-lg border border-[#e2e8f0] shadow-none hover:-translate-y-0.5 hover:border-[#cbd6e2]'
+          : 'rounded-lg bg-white border border-border-cadran shadow-sm hover:shadow-md hover:-translate-y-1',
+      featured && !flat && (isNeutral ? 'ring-1 ring-[#24bcb8]/15' : 'ring-1 ring-gold-cadran/20')
     )} style={{ fontFamily: 'var(--font-dm)' }}>
       <Link
         href={productHref}
@@ -123,7 +127,7 @@ export default function ProductCard({
               )}
             >
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-border-cadran/30 to-transparent bg-[length:200%_100%] animate-shimmer" />
-              <Watch className="text-gold-cadran/20 animate-pulse" size={48} />
+              <Watch className={cn('animate-pulse', isNeutral ? 'text-[#24bcb8]/18' : 'text-gold-cadran/20')} size={48} />
             </div>
             <Image
               src={image}
@@ -155,7 +159,10 @@ export default function ProductCard({
           <Link
             href={productHref}
             aria-label={`Voir ${name}`}
-            className="relative z-30 flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-midnight shadow-sm transition-colors hover:text-gold-cadran"
+            className={cn(
+              'relative z-30 flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-midnight shadow-sm transition-colors',
+              isNeutral ? 'hover:text-[#24bcb8]' : 'hover:text-gold-cadran'
+            )}
           >
             <Eye size={16} />
           </Link>
@@ -166,7 +173,9 @@ export default function ProductCard({
               'flex h-10 w-10 items-center justify-center rounded-full bg-white/92 transition-colors shadow-sm',
               isOutOfStock
                 ? 'cursor-not-allowed text-grey'
-                : 'text-midnight hover:text-gold-cadran'
+                : isNeutral
+                  ? 'text-midnight hover:text-[#24bcb8]'
+                  : 'text-midnight hover:text-gold-cadran'
             )}
           >
             <ShoppingCart size={16} />
@@ -189,7 +198,7 @@ export default function ProductCard({
       <button
         onClick={toggleWishlist}
         className={cn(
-          'absolute top-2.5 right-2.5 z-40 w-[30px] h-[30px] rounded-full bg-white flex items-center justify-center text-sm transition-all shadow-sm',
+          'absolute right-2 top-2 z-40 flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm shadow-sm transition-all sm:right-2.5 sm:top-2.5 sm:h-[30px] sm:w-[30px]',
           wish ? 'text-ruby bg-red-50' : 'hover:text-ruby hover:bg-red-50'
         )}
       >
@@ -197,19 +206,27 @@ export default function ProductCard({
       </button>
 
       {/* Badges */}
-      <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-40">
+      <div className="absolute left-2 top-2 z-40 flex max-w-[42%] flex-col gap-1 sm:left-2.5 sm:top-2.5 sm:max-w-none">
         {discount > 0 && (
-          <span className="bg-ruby text-white text-[10px] font-extrabold px-1.5 py-[3px] rounded">-{discount}%</span>
+          <span className="w-fit rounded bg-ruby px-1 py-[2px] text-[8px] font-extrabold text-white sm:px-1.5 sm:py-[3px] sm:text-[10px]">
+            -{discount}%
+          </span>
         )}
         {featured && (
-          <span className="bg-emerald text-white text-[10px] font-extrabold px-1.5 py-[3px] rounded">Nouveau</span>
+          <span className="w-fit rounded bg-emerald px-1 py-[2px] text-[8px] font-extrabold text-white sm:px-1.5 sm:py-[3px] sm:text-[10px]">
+            <span className="sm:hidden">Nouv.</span>
+            <span className="hidden sm:inline">Nouveau</span>
+          </span>
         )}
         {isOutOfStock && (
-          <span className="bg-grey text-white text-[10px] font-extrabold px-1.5 py-[3px] rounded">Épuisé</span>
+          <span className="w-fit rounded bg-grey px-1 py-[2px] text-[8px] font-extrabold text-white sm:px-1.5 sm:py-[3px] sm:text-[10px]">
+            Épuisé
+          </span>
         )}
         {isLowStock && !isOutOfStock && (
-          <span className="bg-amber text-midnight text-[10px] font-extrabold px-1.5 py-[3px] rounded">
-            Dernières pièces
+          <span className="w-fit rounded bg-amber px-1 py-[2px] text-[8px] font-extrabold text-midnight sm:px-1.5 sm:py-[3px] sm:text-[10px]">
+            <span className="sm:hidden">Stock bas</span>
+            <span className="hidden sm:inline">Dernières pièces</span>
           </span>
         )}
       </div>
@@ -223,13 +240,17 @@ export default function ProductCard({
         )}
 
         {brand && !flat && (
-          <p className="mb-1 text-[10px] font-bold tracking-[1.5px] uppercase text-gold-cadran">
+          <p className={cn(
+            'mb-1 text-[10px] font-bold tracking-[1.5px] uppercase',
+            isNeutral ? 'text-[#0f8f85]' : 'text-gold-cadran'
+          )}>
             {brand}
           </p>
         )}
 
         <h3 className={cn(
-          "mb-1.5 line-clamp-2 leading-snug transition-colors hover:text-gold-cadran",
+          'mb-1.5 line-clamp-2 leading-snug transition-colors',
+          isNeutral ? 'hover:text-[#0f8f85]' : 'hover:text-gold-cadran',
           flat ? "text-[13px] font-medium text-[#333] sm:text-sm" : "text-sm font-bold text-midnight"
         )}>
           {name}
@@ -277,7 +298,9 @@ export default function ProductCard({
                     'w-full flex shrink-0 items-center justify-center gap-1.5 text-[11px] font-bold px-2.5 py-2 rounded-cadran-sm transition-all duration-200',
                     isOutOfStock
                       ? 'bg-grey-light text-grey cursor-not-allowed'
-                      : 'bg-midnight text-gold-cadran hover:bg-midnight-light hover:scale-[1.04]'
+                      : isNeutral
+                        ? 'bg-[#0d1b3e] text-white hover:bg-[#162654] hover:scale-[1.02]'
+                        : 'bg-midnight text-gold-cadran hover:bg-midnight-light hover:scale-[1.04]'
                   )}
                 >
                   <ShoppingCart size={13} className="shrink-0" />

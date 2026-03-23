@@ -57,13 +57,13 @@ export default async function ProfilePage() {
   }))
 
   const STATUS_PILL: Record<string, string> = {
-    PENDING:    'bg-amber-50 text-amber-700',
-    CONFIRMED:  'bg-blue-50 text-blue-700',
-    PROCESSING: 'bg-indigo-50 text-indigo-700',
-    SHIPPED:    'bg-cyan-50 text-cyan-700',
-    DELIVERED:  'bg-emerald-50 text-emerald-700',
-    CANCELLED:  'bg-red-50 text-red-700',
-    REFUNDED:   'bg-gray-50 text-gray-600',
+    PENDING: 'bg-[#fff7ed] text-[#c2410c]',
+    CONFIRMED: 'bg-[#eff6ff] text-[#1d4ed8]',
+    PROCESSING: 'bg-[#eef2ff] text-[#4338ca]',
+    SHIPPED: 'bg-[#ecfeff] text-[#0f766e]',
+    DELIVERED: 'bg-[#ecfdf5] text-[#047857]',
+    CANCELLED: 'bg-[#fef2f2] text-[#b91c1c]',
+    REFUNDED: 'bg-[#f8fafc] text-[#64748b]',
   }
   const STATUS_LABELS: Record<string, string> = {
     PENDING: 'En attente', CONFIRMED: 'Confirmée', PROCESSING: 'En préparation',
@@ -109,10 +109,10 @@ export default async function ProfilePage() {
                     <Link
                       key={o.id}
                       href={`/shop/orders/${o.id}`}
-                      className="flex items-center justify-between border border-[#f1f5f9] hover:border-[#c3d0e4] bg-[#fafbfc] hover:bg-white rounded-lg p-4 transition-all group"
+                      className="group flex items-center justify-between rounded-[14px] border border-[#e2e8f0] bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-[#cbd6e2] hover:bg-[#fcfdff]"
                     >
                       <div>
-                        <p className="text-xs font-mono font-bold text-[#24bcb8]">{o.orderNumber}</p>
+                        <p className="text-xs font-mono font-bold text-[#0f8f85]">{o.orderNumber}</p>
                         <p className="text-[11px] text-[#637089] mt-0.5">
                           {new Date(o.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                         </p>
@@ -160,7 +160,7 @@ export default async function ProfilePage() {
             <div className="bg-white border border-[#e2e8f0] rounded-lg p-5">
               <h2 className="text-sm font-bold text-[#0d1b3e] mb-4">Vous aimerez peut-être</h2>
               <div className="grid grid-cols-2 gap-2.5">
-                {cardProducts.map((p) => <ProductCard key={p.id} {...p} />)}
+                {cardProducts.map((p) => <ProductCard key={p.id} {...p} tone="neutral" />)}
               </div>
             </div>
           </aside>
