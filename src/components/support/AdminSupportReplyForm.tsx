@@ -1,0 +1,98 @@
+'use client'
+
+import { useState } from 'react'
+import toast from 'react-hot-toast'
+import { Send } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { emitSupportUpdated } from '@/lib/live-updates'
+
+type SupportMessage = {
+  id: string
+  sender: 'VISITOR' | 'ADMIN'
+  body: string
+  createdAt: string
+}
+
+export default function AdminSupportReplyForm({
+  conversationId,
+  onSent,
+  onSyncStart,
+  onSyncEnd,
+}: {
+  conversationId: string
+  onSent?: (message: SupportMessage) => void
+  onSyncStart?: () => void
+  onSyncEnd?: () => void
+}) {
+  const [draft, setDraft] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const canSend = draft.trim().length > 0 && !loading
+
+  const send = async () => {
+    const body = draft.trim()
+    if (!body) return
+    setLoading(true)
+    onSyncStart?.()
+    try {
+      const res = await fetch(`/api/admin/support/conversations/${conversationId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body }),
+      })
+      const data = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(data?.error || 'Erreur')
+      setDraft('')
+      toast.success('Réponse envoyée')
+      if (data?.message) {
+        onSent?.(data.message)
+      }
+      emitSupportUpdated({ conversationId })
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Impossible d’envoyer')
+    } finally {
+      setLoading(false)
+      onSyncEnd?.()
+    }
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!canSend) return
+        void send()
+      }}
+      className="border border-dark-200 bg-dark-600 p-4"
+    >
+      <p className="text-xs tracking-[0.25em] uppercase text-gold-500 font-body mb-2">Réponse</p>
+      <div className="flex items-end gap-3">
+        <textarea
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Écrire une réponse…"
+          rows={3}
+          className="flex-1 input-dark resize-none"
+          aria-label="Réponse"
+        />
+        <button
+          type="submit"
+          disabled={!canSend}
+          className={cn(
+            'h-[46px] px-4 border flex items-center justify-center gap-2 text-xs tracking-widest uppercase font-body transition-colors',
+            canSend
+              ? 'border-gold-500/40 bg-gold-500/15 text-gold-300 hover:border-gold-500/70'
+              : 'border-dark-200 text-silver-600 cursor-not-allowed'
+          )}
+        >
+          {loading ? (
+            <span className="w-4 h-4 border-2 border-gold-500/80 border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <Send size={14} />
+          )}
+          Envoyer
+        </button>
+      </div>
+    </form>
+  )
+}

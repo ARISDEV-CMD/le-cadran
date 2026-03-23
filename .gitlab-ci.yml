@@ -1,0 +1,107 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+stages:
+  - validate
+  - build
+  - deploy
+
+default:
+  image: node:20-bullseye
+  interruptible: true
+  cache:
+    key:
+      files:
+        - package-lock.json
+      prefix: npm
+    paths:
+      - .npm/
+    policy: pull-push
+  variables:
+    NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
+    NEXT_TELEMETRY_DISABLED: "1"
+    NODE_ENV: "production"
+    DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/postgres"
+    DIRECT_URL: "postgresql://postgres:postgres@localhost:5432/postgres"
+    NEXTAUTH_URL: "http://localhost:3000"
+    NEXTAUTH_SECRET: "ci-placeholder-ci-placeholder-ci-placeholder-ci"
+    NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+    NEXT_PUBLIC_APP_NAME: "Le Cadran"
+    NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co"
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV4YW1wbGUiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTY0MDk5NTIwMCwiZXhwIjoxOTU2NTcxMjAwfQ.QmxnaPH3I6mFCU9SHrU2X4pV8ey1l7AACRE_MxfbzXk"
+    SUPABASE_SERVICE_ROLE_KEY: "ci-service-role-key"
+    # Stripe (placeholders for build)
+    STRIPE_SECRET_KEY: "sk_test_placeholder"
+    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_placeholder"
+    STRIPE_WEBHOOK_SECRET: "whsec_placeholder"
+    # Email
+    RESEND_API_KEY: "re_placeholder"
+    EMAIL_FROM: "noreply@example.com"
+    # Supabase Storage Buckets
+    NEXT_PUBLIC_SUPABASE_IMAGES_BUCKET: "images"
+    NEXT_PUBLIC_SUPABASE_VIDEOS_BUCKET: "videos"
+    NEXT_PUBLIC_SUPABASE_MODELS_BUCKET: "models"
+    # Mobile Money
+    NOTCHPAY_PUBLIC_KEY: "ci-placeholder"
+    NOTCHPAY_PRIVATE_KEY: "ci-placeholder"
+    NOTCHPAY_WEBHOOK_SECRET: "ci-placeholder"
+  before_script:
+    - node --version
+    - npm --version
+    - npm ci --cache "$NPM_CONFIG_CACHE" --prefer-offline --no-audit --no-fund
+
+prisma:validate:
+  stage: validate
+  script:
+    - npm run db:generate
+    - npx prisma validate
+
+typecheck:
+  stage: validate
+  script:
+    - npx tsc --noEmit
+
+lint:
+  stage: validate
+  script:
+    - npm run lint
+
+build:
+  stage: build
+  script:
+    - npm run db:generate
+    - npm run build
+
+vercel:preview:
+  stage: deploy
+  needs: ["build"]
+  rules:
+    - if: $VERCEL_TOKEN && $VERCEL_ORG_ID && $VERCEL_PROJECT_ID && $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - npx --yes vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
+    - npx --yes vercel@latest deploy --yes --token="$VERCEL_TOKEN"
+
+vercel:production:
+  stage: deploy
+  needs: ["build"]
+  allow_failure: false
+  rules:
+    - if: $VERCEL_TOKEN && $VERCEL_ORG_ID && $VERCEL_PROJECT_ID && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  script:
+    - npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+    - npx --yes vercel@latest deploy --yes --prod --token="$VERCEL_TOKEN"
+
+db:migrate:deploy:
+  stage: deploy
+  needs: ["build"]
+  allow_failure: false
+  rules:
+    - if: $RUN_DB_MIGRATIONS == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  script:
+    - npm run db:generate
+    - npx prisma migrate deploy

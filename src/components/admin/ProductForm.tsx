@@ -1,0 +1,658 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import toast from 'react-hot-toast'
+import { Plus, Trash2, ArrowLeft, Film, Box, Loader2 } from 'lucide-react'
+import Link from 'next/link'
+import { supabase } from '@/lib/supabase'
+
+interface Category { id: string; name: string; slug: string }
+interface Brand    { id: string; name: string; slug: string }
+
+interface ProductFormProps {
+  initialData?: any
+  isEdit?:      boolean
+}
+
+export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
+  const router = useRouter()
+
+  const [categories, setCategories] = useState<Category[]>([])
+  const [brands,     setBrands]     = useState<Brand[]>([])
+  const [isLoading,  setIsLoading]  = useState(false)
+
+  const [addingBrand,   setAddingBrand]   = useState(false)
+  const [newBrandName,  setNewBrandName]  = useState('')
+  const [newBrandLogo,  setNewBrandLogo]  = useState('')
+  const [creatingBrand, setCreatingBrand] = useState(false)
+
+  const [addingCategory,   setAddingCategory]   = useState(false)
+  const [newCategoryName,  setNewCategoryName]  = useState('')
+  const [creatingCategory, setCreatingCategory] = useState(false)
+
+  const [form, setForm] = useState({
+    name:         initialData?.name         ?? '',
+    description:  initialData?.description  ?? '',
+    price:        initialData?.price        ?? '',
+    comparePrice: initialData?.comparePrice ?? '',
+    sku:          initialData?.sku          ?? '',
+    stock:        initialData?.stock        ?? 0,
+    categoryId:   initialData?.categoryId   ?? '',
+    brandId:      initialData?.brandId      ?? '',
+    isFeatured:   initialData?.isFeatured   ?? false,
+    isActive:     initialData?.isActive     ?? true,
+    videoUrl:     initialData?.videoUrl     ?? '',
+    model3dUrl:   initialData?.model3dUrl   ?? '',
+    minVipLevel:  initialData?.minVipLevel  ?? 'NONE',
+  })
+
+  const [uploadingMedia, setUploadingMedia] = useState<'video' | '3d' | null>(null)
+
+  const [images,   setImages]   = useState<Array<{ url: string; alt: string; isPrimary: boolean; position: number }>>(
+    initialData?.images ?? []
+  )
+  const [specs,    setSpecs]    = useState<Array<{ label: string; value: string }>>(
+    initialData?.specs  ?? [{ label: '', value: '' }]
+  )
+  const [variants, setVariants] = useState<Array<{ name: string; value: string; price: string; stock: number }>>(
+    initialData?.variants ?? []
+  )
+  const [tags,     setTags]     = useState<string>(
+    (initialData?.tags ?? []).map((t: any) => t.tag).join(', ')
+  )
+  const [imageUrl, setImageUrl] = useState('')
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const [catsRes, brandsRes] = await Promise.all([
+          fetch('/api/admin/categories'),
+          fetch('/api/admin/brands'),
+        ])
+
+        const catsData = await catsRes.json().catch(() => null)
+        if (catsRes.ok && Array.isArray(catsData)) setCategories(catsData as Category[])
+
+        const brandsData = await brandsRes.json().catch(() => null)
+        if (brandsRes.ok && Array.isArray(brandsData)) setBrands(brandsData as Brand[])
+      } catch {
+        // ignore
+      }
+    }
+    void load()
+  }, [])
+
+  const createBrand = async () => {
+    const name = newBrandName.trim()
+    if (!name) {
+      toast.error('Nom de marque requis')
+      return
+    }
+
+    setCreatingBrand(true)
+    try {
+      const res = await fetch('/api/admin/brands', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, logo: newBrandLogo.trim() || null }),
+      })
+      const data = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(data?.error || 'Impossible de créer la marque')
+
+      setBrands((prev) => {
+        const next = [...prev, data as Brand]
+        next.sort((a, b) => a.name.localeCompare(b.name))
+        return next
+      })
+      setForm((f) => ({ ...f, brandId: (data as Brand).id }))
+      setNewBrandName('')
+      setNewBrandLogo('')
+      setAddingBrand(false)
+      toast.success('Marque créée')
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Erreur création marque')
+    } finally {
+      setCreatingBrand(false)
+    }
+  }
+
+  const createCategory = async () => {
+    const name = newCategoryName.trim()
+    if (!name) {
+      toast.error('Nom de catégorie requis')
+      return
+    }
+
+    setCreatingCategory(true)
+    try {
+      const res = await fetch('/api/admin/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name }),
+      })
+      const data = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(data?.error || 'Impossible de créer la catégorie')
+
+      setCategories((prev) => {
+        const next = [...prev, data as Category]
+        next.sort((a, b) => a.name.localeCompare(b.name))
+        return next
+      })
+      setForm((f) => ({ ...f, categoryId: (data as Category).id }))
+      setNewCategoryName('')
+      setAddingCategory(false)
+      toast.success('Catégorie créée')
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Erreur création catégorie')
+    } finally {
+      setCreatingCategory(false)
+    }
+  }
+
+  const addImage = () => {
+    if (!imageUrl.trim()) return
+    setImages(prev => [...prev, {
+      url:       imageUrl.trim(),
+      alt:       form.name,
+      isPrimary: prev.length === 0,
+      position:  prev.length,
+    }])
+    setImageUrl('')
+  }
+
+  const setPrimary = (index: number) => {
+    setImages(prev => prev.map((img, i) => ({ ...img, isPrimary: i === index })))
+  }
+
+  const removeImage = (index: number) => {
+    setImages(prev => {
+      const next = prev.filter((_, i) => i !== index)
+      if (next.length > 0 && !next.some(i => i.isPrimary)) {
+        next[0].isPrimary = true
+      }
+      return next
+    })
+  }
+
+  const uploadMediaToSupabase = async (e: React.ChangeEvent<HTMLInputElement>, type: 'video' | '3d') => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error('Fichier trop lourd (max 50Mo)')
+      return
+    }
+
+    const bucketName = process.env.NEXT_PUBLIC_SUPABASE_VIDEOS_BUCKET || 'videos'
+    
+    setUploadingMedia(type)
+    try {
+      const ext = file.name.split('.').pop()
+      const fileName = `${type}_${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`
+      
+      const { data, error } = await supabase.storage.from(bucketName).upload(fileName, file)
+      if (error) throw error
+
+      const { data: { publicUrl } } = supabase.storage.from(bucketName).getPublicUrl(data.path)
+      
+      setForm(f => ({ ...f, [type === 'video' ? 'videoUrl' : 'model3dUrl']: publicUrl }))
+      toast.success(`${type === 'video' ? 'Vidéo' : 'Fichier 3D'} prêt(e)`)
+    } catch (err: any) {
+      toast.error(`Erreur d'upload: ${err.message}`)
+    } finally {
+      setUploadingMedia(null)
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!form.name || !form.price || !form.categoryId) {
+      toast.error('Nom, prix et catégorie sont requis')
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const payload = {
+        ...form,
+        price:        Number(form.price),
+        comparePrice: form.comparePrice ? Number(form.comparePrice) : null,
+        stock:        Number(form.stock),
+        images,
+        specs:        specs.filter(s => s.label && s.value),
+        variants:     variants.filter(v => v.name && v.value).map(v => ({
+          ...v, price: v.price ? Number(v.price) : null, stock: Number(v.stock),
+        })),
+        tags: tags.split(',').map(t => t.trim()).filter(Boolean),
+      }
+
+      const url    = isEdit ? `/api/products/${initialData.slug}` : '/api/products'
+      const method = isEdit ? 'PUT' : 'POST'
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(payload),
+      })
+
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.error || 'Erreur')
+      }
+
+      const product = await res.json()
+      toast.success(isEdit ? 'Produit mis à jour' : 'Produit créé')
+      router.push('/admin/products')
+    } catch (err: any) {
+      toast.error(err.message)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const field = (label: string, children: React.ReactNode) => (
+    <div>
+      <label className="text-xs tracking-widest uppercase text-silver-400 mb-2 block font-sans">{label}</label>
+      {children}
+    </div>
+  )
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6 max-w-4xl animate-fade-in">
+      <div className="flex items-center justify-between">
+        <div>
+          <Link href="/admin/products" className="text-xs text-silver-500 hover:text-gold-400 transition-colors tracking-widest uppercase flex items-center gap-1">
+            <ArrowLeft size={12} /> Produits
+          </Link>
+          <h1 className="text-2xl font-display text-white mt-2">
+            {isEdit ? 'Modifier le produit' : 'Nouveau produit'}
+          </h1>
+        </div>
+        <button type="submit" disabled={isLoading} className="btn-gold">
+          {isLoading ? 'Enregistrement...' : isEdit ? 'Mettre à jour' : 'Créer le produit'}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main */}
+        <div className="lg:col-span-2 space-y-5">
+
+          <div className="bg-dark-500 border border-dark-200 p-6 space-y-4">
+            <h2 className="text-sm font-display text-white">Informations générales</h2>
+            {field('Nom du produit *', (
+              <input
+                className="input-luxury"
+                value={form.name}
+                onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                placeholder="Seiko Presage Automatique"
+                required
+              />
+            ))}
+            {field('Description *', (
+              <textarea
+                className="input-luxury h-32 resize-none"
+                value={form.description}
+                onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                placeholder="Description détaillée du produit..."
+              />
+            ))}
+            <div className="grid grid-cols-2 gap-4">
+              {field('Prix (FCFA) *', (
+                <input
+                  type="number" className="input-luxury" value={form.price} min="0"
+                  onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
+                  placeholder="185000" required
+                />
+              ))}
+              {field('Prix barré (FCFA)', (
+                <input
+                  type="number" className="input-luxury" value={form.comparePrice} min="0"
+                  onChange={e => setForm(f => ({ ...f, comparePrice: e.target.value }))}
+                  placeholder="220000"
+                />
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              {field('SKU', (
+                <input
+                  className="input-luxury font-mono" value={form.sku}
+                  onChange={e => setForm(f => ({ ...f, sku: e.target.value }))}
+                  placeholder="SPB-001"
+                />
+              ))}
+              {field('Stock', (
+                <input
+                  type="number" className="input-luxury" value={form.stock} min="0"
+                  onChange={e => setForm(f => ({ ...f, stock: Number(e.target.value) }))}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Images */}
+          <div className="bg-dark-500 border border-dark-200 p-6 space-y-4">
+            <h2 className="text-sm font-display text-white">Photos produit</h2>
+            <div className="flex gap-2">
+              <input
+                className="input-luxury flex-1" value={imageUrl}
+                onChange={e => setImageUrl(e.target.value)}
+                placeholder="https://... URL de l'image"
+              />
+              <button type="button" onClick={addImage} className="btn-outline-gold px-4">
+                <Plus size={14} />
+              </button>
+            </div>
+            {images.length > 0 && (
+              <div className="grid grid-cols-4 gap-3">
+                {images.map((img, i) => (
+                  <div key={i} className="relative group">
+                    <div className="aspect-square bg-dark-600 overflow-hidden border border-dark-200">
+                      <img src={img.url} alt="" className="w-full h-full object-contain" />
+                    </div>
+                    <div className="absolute inset-0 bg-dark-700/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1">
+                      <button
+                        type="button" onClick={() => setPrimary(i)}
+                        className={`text-[9px] tracking-widest uppercase px-2 py-1 ${img.isPrimary ? 'text-gold-400' : 'text-silver-400 hover:text-gold-400'}`}
+                      >
+                        {img.isPrimary ? '★ Principale' : 'Principale'}
+                      </button>
+                      <button type="button" onClick={() => removeImage(i)} className="text-red-400 hover:text-red-300">
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                    {img.isPrimary && (
+                      <span className="absolute top-1 left-1 text-[8px] bg-gold-500 text-dark-700 px-1">★</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Specs */}
+          <div className="bg-dark-500 border border-dark-200 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-display text-white">Caractéristiques</h2>
+              <button
+                type="button"
+                onClick={() => setSpecs(s => [...s, { label: '', value: '' }])}
+                className="text-xs text-gold-500 hover:text-gold-300 flex items-center gap-1"
+              >
+                <Plus size={12} /> Ajouter
+              </button>
+            </div>
+            {specs.map((spec, i) => (
+              <div key={i} className="flex gap-2 items-center">
+                <input
+                  className="input-luxury flex-1" value={spec.label}
+                  onChange={e => setSpecs(s => s.map((ss, j) => j === i ? { ...ss, label: e.target.value } : ss))}
+                  placeholder="Mouvement"
+                />
+                <input
+                  className="input-luxury flex-1" value={spec.value}
+                  onChange={e => setSpecs(s => s.map((ss, j) => j === i ? { ...ss, value: e.target.value } : ss))}
+                  placeholder="Automatique Swiss"
+                />
+                <button
+                  type="button"
+                  onClick={() => setSpecs(s => s.filter((_, j) => j !== i))}
+                  className="text-silver-600 hover:text-red-400 transition-colors"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Variants */}
+          <div className="bg-dark-500 border border-dark-200 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-display text-white">Variantes (Déclinaisons)</h2>
+              <button
+                type="button"
+                onClick={() => setVariants(v => [...v, { name: '', value: '', price: '', stock: 0 }])}
+                className="text-xs text-gold-500 hover:text-gold-300 flex items-center gap-1"
+              >
+                <Plus size={12} /> Ajouter
+              </button>
+            </div>
+            {variants.length === 0 ? (
+              <p className="text-xs text-silver-500 italic">Aucune variante. Le produit sera vendu en modèle unique.</p>
+            ) : (
+              <div className="space-y-3">
+                {variants.map((v, i) => (
+                  <div key={i} className="flex gap-2 items-center">
+                    <input className="input-luxury flex-1 text-xs" value={v.name} onChange={e => setVariants(arr => arr.map((vv, j) => j === i ? { ...vv, name: e.target.value } : vv))} placeholder="Type (ex: Couleur)" />
+                    <input className="input-luxury flex-1 text-xs" value={v.value} onChange={e => setVariants(arr => arr.map((vv, j) => j === i ? { ...vv, value: e.target.value } : vv))} placeholder="Valeur (ex: Noir)" />
+                    <input type="number" className="input-luxury w-20 text-xs" value={v.price ?? ''} onChange={e => setVariants(arr => arr.map((vv, j) => j === i ? { ...vv, price: e.target.value } : vv))} placeholder="Prix (+)" />
+                    <input type="number" className="input-luxury w-20 text-xs" value={v.stock ?? 0} onChange={e => setVariants(arr => arr.map((vv, j) => j === i ? { ...vv, stock: Number(e.target.value) } : vv))} placeholder="Stock" min="0" />
+                    <button type="button" onClick={() => setVariants(arr => arr.filter((_, j) => j !== i))} className="text-silver-600 hover:text-red-400 transition-colors">
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="text-[10px] text-silver-400">Si un 'Prix (+)' est indiqué, il **remplace** le prix de base du produit (pour cette variante).</p>
+          </div>
+
+
+          {/* Tags */}
+          <div className="bg-dark-500 border border-dark-200 p-6">
+            <h2 className="text-sm font-display text-white mb-4">Tags</h2>
+            <input
+              className="input-luxury"
+              value={tags}
+              onChange={e => setTags(e.target.value)}
+              placeholder="automatique, luxe, acier, classique (séparés par des virgules)"
+            />
+          </div>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-5">
+          <div className="bg-dark-500 border border-dark-200 p-5 space-y-4">
+            <h2 className="text-sm font-display text-white">Organisation</h2>
+            {field('Catégorie *', (
+              <div className="space-y-2">
+                <select
+                  className="input-luxury"
+                  value={form.categoryId}
+                  onChange={e => setForm(f => ({ ...f, categoryId: e.target.value }))}
+                  required
+                >
+                  <option value="">Choisir...</option>
+                  {categories.map(c => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+
+                {!addingCategory ? (
+                  <button
+                    type="button"
+                    onClick={() => setAddingCategory(true)}
+                    className="text-xs text-gold-500 hover:text-gold-300 flex items-center gap-1"
+                  >
+                    <Plus size={12} /> Nouvelle catégorie
+                  </button>
+                ) : (
+                  <div className="border border-dark-200 bg-dark-600/30 p-3 space-y-2">
+                    <input
+                      className="input-luxury"
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                      placeholder="Nom de la catégorie"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          void createCategory()
+                        }
+                      }}
+                      disabled={creatingCategory}
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        className="btn-outline-gold !px-4 !py-2 !text-[10px]"
+                        onClick={() => {
+                          setAddingCategory(false)
+                          setNewCategoryName('')
+                        }}
+                        disabled={creatingCategory}
+                      >
+                        Annuler
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-gold !px-4 !py-2 !text-[10px]"
+                        onClick={() => void createCategory()}
+                        disabled={creatingCategory}
+                      >
+                        {creatingCategory ? 'Création…' : 'Créer'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+            {field('Marque', (
+              <div className="space-y-2">
+                <select
+                  className="input-luxury"
+                  value={form.brandId}
+                  onChange={e => setForm(f => ({ ...f, brandId: e.target.value }))}
+                >
+                  <option value="">Sans marque</option>
+                  {brands.map(b => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </select>
+
+                {!addingBrand ? (
+                  <button
+                    type="button"
+                    onClick={() => setAddingBrand(true)}
+                    className="text-xs text-gold-500 hover:text-gold-300 flex items-center gap-1"
+                  >
+                    <Plus size={12} /> Nouvelle marque
+                  </button>
+                ) : (
+                  <div className="border border-dark-200 bg-dark-600/30 p-3 space-y-2">
+                    <input
+                      className="input-luxury"
+                      value={newBrandName}
+                      onChange={(e) => setNewBrandName(e.target.value)}
+                      placeholder="Nom de la marque"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          void createBrand()
+                        }
+                      }}
+                      disabled={creatingBrand}
+                    />
+                    <input
+                      className="input-luxury"
+                      value={newBrandLogo}
+                      onChange={(e) => setNewBrandLogo(e.target.value)}
+                      placeholder="Logo (URL, optionnel)"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          void createBrand()
+                        }
+                      }}
+                      disabled={creatingBrand}
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        className="btn-outline-gold !px-4 !py-2 !text-[10px]"
+                        onClick={() => {
+                          setAddingBrand(false)
+                          setNewBrandName('')
+                          setNewBrandLogo('')
+                        }}
+                        disabled={creatingBrand}
+                      >
+                        Annuler
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-gold !px-4 !py-2 !text-[10px]"
+                        onClick={() => void createBrand()}
+                        disabled={creatingBrand}
+                      >
+                        {creatingBrand ? 'Création…' : 'Créer'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-dark-500 border border-dark-200 p-5 space-y-4">
+            <h2 className="text-sm font-display text-white mb-2">Accès & Médias Premium</h2>
+            
+            {field('Niveau VIP Exigé', (
+              <select className="input-luxury" value={form.minVipLevel} onChange={e => setForm(f => ({ ...f, minVipLevel: e.target.value }))}>
+                <option value="NONE">Public (Pas de restriction)</option>
+                <option value="SILVER">Club Silver</option>
+                <option value="GOLD">Club Gold</option>
+                <option value="PLATINUM">Club Platinum</option>
+              </select>
+            ))}
+
+            <div className="space-y-3 pt-3 border-t border-dark-200">
+              {field('Vidéo du produit (MP4)', (
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <input className="input-luxury flex-1 text-xs" value={form.videoUrl} onChange={e => setForm(f => ({...f, videoUrl: e.target.value}))} placeholder="URL ou Upload..." />
+                    <label className="btn-outline-gold px-3 cursor-pointer flex items-center justify-center">
+                      <input type="file" className="hidden" accept="video/mp4,video/webm" onChange={e => uploadMediaToSupabase(e, 'video')} disabled={!!uploadingMedia} />
+                      {uploadingMedia === 'video' ? <Loader2 size={14} className="animate-spin" /> : <Film size={14} />}
+                    </label>
+                  </div>
+                  {form.videoUrl && <p className="text-[10px] text-silver-400 break-all">{form.videoUrl}</p>}
+                </div>
+              ))}
+
+              {field('Modèle 3D (.glb, .gltf)', (
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <input className="input-luxury flex-1 text-xs" value={form.model3dUrl} onChange={e => setForm(f => ({...f, model3dUrl: e.target.value}))} placeholder="URL ou Upload..." />
+                    <label className="btn-outline-gold px-3 cursor-pointer flex items-center justify-center">
+                      <input type="file" className="hidden" accept=".glb,.gltf" onChange={e => uploadMediaToSupabase(e, '3d')} disabled={!!uploadingMedia} />
+                      {uploadingMedia === '3d' ? <Loader2 size={14} className="animate-spin" /> : <Box size={14} />}
+                    </label>
+                  </div>
+                  {form.model3dUrl && <p className="text-[10px] text-silver-400 break-all">{form.model3dUrl}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-dark-500 border border-dark-200 p-5 space-y-3">
+            <h2 className="text-sm font-display text-white mb-2">Visibilité</h2>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <div className={`w-9 h-5 rounded-full transition-colors ${form.isActive ? 'bg-gold-500' : 'bg-dark-200'}`}>
+                <div className={`w-4 h-4 bg-white rounded-full mt-0.5 transition-transform ${form.isActive ? 'translate-x-4 ml-0.5' : 'ml-0.5'}`} />
+              </div>
+              <input type="checkbox" className="sr-only" checked={form.isActive} onChange={e => setForm(f => ({ ...f, isActive: e.target.checked }))} />
+              <span className="text-xs text-silver-300 uppercase tracking-widest">Actif en boutique</span>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <div className={`w-9 h-5 rounded-full transition-colors ${form.isFeatured ? 'bg-gold-500' : 'bg-dark-200'}`}>
+                <div className={`w-4 h-4 bg-white rounded-full mt-0.5 transition-transform ${form.isFeatured ? 'translate-x-4 ml-0.5' : 'ml-0.5'}`} />
+              </div>
+              <input type="checkbox" className="sr-only" checked={form.isFeatured} onChange={e => setForm(f => ({ ...f, isFeatured: e.target.checked }))} />
+              <span className="text-xs text-silver-300 uppercase tracking-widest">Mis en avant</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </form>
+  )
+}

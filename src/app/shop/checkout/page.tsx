@@ -1,0 +1,362 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
+import { useCart } from '@/hooks/useCart'
+import { formatPrice } from '@/lib/utils'
+import toast from 'react-hot-toast'
+import { CreditCard, Smartphone, Package, MapPin, ChevronRight, Check, Shield } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import Link from 'next/link'
+
+interface AddressForm {
+  fullName: string
+  phone:    string
+  street:   string
+  city:     string
+  district: string
+}
+
+export default function CheckoutPage() {
+  const router  = useRouter()
+  const { data: session, status } = useSession()
+  const { items, subtotal, itemCount, isLoading: cartLoading, hasLoaded, load } = useCart()
+
+  const [paymentMethod, setPaymentMethod] = useState('ORANGE_MONEY')
+  const [mobilePhone,   setMobilePhone]   = useState('')
+  const [shippingRequested, setShippingRequested] = useState(true)
+  const [address,       setAddress]       = useState<AddressForm>({
+    fullName: session?.user?.name ?? '',
+    phone:    '',
+    street:   '',
+    city:     'Douala',
+    district: '',
+  })
+  const [notes,     setNotes]     = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [shippingSettings, setShippingSettings] = useState({
+    shippingCost: 3000,
+    freeShippingThreshold: 100000,
+  })
+
+  useEffect(() => {
+    fetch('/api/settings')
+      .then(res => res.json())
+      .then(data => {
+        if (data.shippingCost !== undefined) {
+          setShippingSettings({
+            shippingCost: data.shippingCost,
+            freeShippingThreshold: data.freeShippingThreshold,
+          })
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const currentShippingCost = (!shippingRequested || subtotal >= shippingSettings.freeShippingThreshold) 
+    ? 0 
+    : shippingSettings.shippingCost
+  
+  const total = subtotal + currentShippingCost
+
+  useEffect(() => {
+    if (!hasLoaded) void load()
+  }, [hasLoaded, load])
+
+  if (status === 'loading' || cartLoading || !hasLoaded) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb]">
+        <div className="w-8 h-8 border-4 border-[#24bcb8]/30 border-t-[#24bcb8] rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  if (!session) {
+    router.push('/auth/connexion?callbackUrl=/shop/checkout')
+    return null
+  }
+  if (!itemCount) {
+    router.push('/shop/cart')
+    return null
+  }
+
+  const handleSubmit = async () => {
+    if (shippingRequested && (!address.fullName || !address.phone || !address.street)) {
+      toast.error('Veuillez remplir tous les champs obligatoires pour la livraison')
+      return
+    }
+
+    if (['ORANGE_MONEY', 'MTN_MONEY'].includes(paymentMethod) && !mobilePhone) {
+      toast.error('Veuillez saisir votre numéro Mobile Money')
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const orderRes = await fetch('/api/orders', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paymentMethod,
+          notes,
+          newAddress: shippingRequested ? { ...address, label: 'Livraison', isDefault: true } : null,
+        }),
+      })
+      if (!orderRes.ok) {
+        const err = await orderRes.json()
+        throw new Error(err.error || 'Erreur création commande')
+      }
+      const order = await orderRes.json()
+
+      if (['ORANGE_MONEY', 'MTN_MONEY'].includes(paymentMethod)) {
+        const provider = paymentMethod === 'ORANGE_MONEY' ? 'ORANGE_CM' : 'MTN_CM'
+        const payRes = await fetch('/api/payment/mobile-money', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: order.id,
+            provider,
+            phone:   mobilePhone,
+          }),
+        })
+        const payData = await payRes.json()
+
+        if (payData.redirectUrl) {
+          window.location.href = payData.redirectUrl
+          return
+        }
+
+        if (payData.success) {
+          toast.success('Demande de paiement envoyée ! Confirmez sur votre téléphone.')
+          router.push(`/shop/orders/${order.id}?ref=${payData.reference}`)
+          return
+        }
+        throw new Error(payData.message || 'Erreur paiement')
+      }
+
+      toast.success('Commande confirmée !')
+      router.push(`/shop/orders/${order.id}`)
+
+    } catch (err: any) {
+      toast.error(err.message || 'Une erreur est survenue')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const PAYMENT_OPTIONS = [
+    {
+      id: 'ORANGE_MONEY',
+      label: 'Orange Money',
+      phone: true,
+      icon: (
+        <span className="flex items-center justify-center bg-[#FF7900] text-white text-[10px] font-bold px-2 py-0.5 rounded-sm ring-1 ring-black/5 h-5">
+          orange<span className="text-[#FF7900] bg-white ml-0.5 px-[2px] rounded-sm text-[8px]">OM</span>
+        </span>
+      ),
+      desc: 'Instant-pay via Orange Money'
+    },
+    {
+      id: 'MTN_MONEY',
+      label: 'MTN MoMo',
+      phone: true,
+      icon: (
+        <span className="flex items-center justify-center bg-[#ffcc00] text-[#000000] text-[10px] font-bold px-2 py-0.5 rounded-full ring-1 ring-black/10 h-5">
+          MoMo
+        </span>
+      ),
+      desc: 'Instant-pay via MTN'
+    },
+    {
+      id: 'CASH_ON_DELIVERY',
+      label: 'Paiement Espèces',
+      phone: false,
+      icon: (
+        <span className="flex items-center justify-center bg-[#f8fafc] text-[#637089] text-[9px] uppercase font-bold px-2 py-0.5 rounded-sm border border-[#e2e8f0] h-5">
+          Cash
+        </span>
+      ),
+      desc: 'Payez lors du retrait ou livraison'
+    }
+  ]
+
+  return (
+    <div className="min-h-screen bg-[#f4f7fb] pb-16 pt-18 sm:pb-20 sm:pt-24">
+      <div className="mx-auto max-w-5xl px-3 sm:px-4 md:px-8">
+
+        <div className="py-5 sm:py-8">
+          <p className="page-kicker mb-2">Checkout</p>
+          <h1 className="text-[1.8rem] font-bold leading-tight text-[#0d1b3e] sm:page-title">Ma commande</h1>
+          <div className="mt-3 h-0.5 w-10 bg-gradient-to-r from-transparent via-[#24bcb8] to-transparent sm:mt-4 sm:w-12" />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:gap-8 lg:grid-cols-3">
+
+          {/* ── Form ── */}
+          <div className="space-y-4 sm:space-y-5 lg:col-span-2">
+
+            {/* Step 1 : Livraison Option */}
+            <div className="rounded-[12px] border border-[#e2e8f0] bg-white p-4 sm:rounded-lg sm:p-6">
+              <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-[#0d1b3e] sm:mb-5">
+                <Package size={18} className="text-[#24bcb8]" />
+                Mode d'obtention
+              </h2>
+
+              <label className={cn(
+                'mb-4 flex items-start gap-3 rounded-lg border p-3.5 transition-all cursor-pointer sm:items-center sm:gap-4 sm:p-4',
+                shippingRequested ? 'border-[#24bcb8] bg-[#effdfc]' : 'border-[#e2e8f0] bg-[#fafbfc]'
+              )}>
+                <div className={cn(
+                  "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors",
+                  shippingRequested ? "border-[#24bcb8] bg-[#24bcb8]" : "border-[#cbd5e1] bg-white"
+                )}>
+                  {shippingRequested && <Check size={12} className="text-white" />}
+                </div>
+                <input 
+                  type="checkbox" 
+                  checked={shippingRequested} 
+                  onChange={(e) => setShippingRequested(e.target.checked)}
+                  className="hidden"
+                />
+                <div className="flex-1">
+                  <p className="text-[13px] font-bold text-[#0d1b3e] sm:text-sm">Bénéficier de la livraison</p>
+                  <p className="text-xs text-[#637089]">Expédition rapide à domicile ou au bureau.</p>
+                </div>
+              </label>
+
+              {!shippingRequested && (
+                <div className="p-4 bg-[#f8fafc] border border-dashed border-[#e2e8f0] rounded-lg text-center">
+                   <p className="text-xs text-[#637089] italic">Retrait gratuit en boutique - Un conseiller vous contactera.</p>
+                </div>
+              )}
+
+              {shippingRequested && (
+                <div className="mt-5 animate-fade-in border-t border-[#f1f5f9] pt-5 sm:mt-6 sm:pt-6">
+                  <h3 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-[#24bcb8] sm:mb-5">Adresse de livraison</h3>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+                    <div>
+                      <label className="text-[10px] tracking-widest uppercase text-[#637089] mb-2 block font-bold">Nom complet *</label>
+                      <input className="input-luxury" value={address.fullName} onChange={e => setAddress(a => ({ ...a, fullName: e.target.value }))} placeholder="Jean Dupont" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] tracking-widest uppercase text-[#637089] mb-2 block font-bold">Téléphone *</label>
+                      <input className="input-luxury" value={address.phone} onChange={e => setAddress(a => ({ ...a, phone: e.target.value }))} placeholder="+237 6XX XXX XXX" type="tel" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-[10px] tracking-widest uppercase text-[#637089] mb-2 block font-bold">Adresse *</label>
+                      <input className="input-luxury" value={address.street} onChange={e => setAddress(a => ({ ...a, street: e.target.value }))} placeholder="Rue, quartier, repères..." />
+                    </div>
+                    <div>
+                      <label className="text-[10px] tracking-widest uppercase text-[#637089] mb-2 block font-bold">Ville *</label>
+                      <input className="input-luxury" value={address.city} onChange={e => setAddress(a => ({ ...a, city: e.target.value }))} placeholder="Douala" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] tracking-widest uppercase text-[#637089] mb-2 block font-bold">Quartier</label>
+                      <input className="input-luxury" value={address.district} onChange={e => setAddress(a => ({ ...a, district: e.target.value }))} placeholder="Akwa, Bonanjo..." />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Step 2 : Paiement */}
+            <div className="rounded-[12px] border border-[#e2e8f0] bg-white p-4 sm:rounded-lg sm:p-6">
+              <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-[#0d1b3e] sm:mb-5">
+                <CreditCard size={18} className="text-[#24bcb8]" />
+                Mode de paiement
+              </h2>
+              <div className="grid grid-cols-1 gap-3">
+                {PAYMENT_OPTIONS.map((method) => (
+                  <label
+                    key={method.id}
+                    className={cn(
+                      'flex items-start gap-3 rounded-lg border p-3.5 transition-all cursor-pointer sm:items-center sm:gap-4 sm:p-4',
+                      paymentMethod === method.id
+                        ? 'border-[#24bcb8] bg-[#effdfc]'
+                        : 'border-[#e2e8f0] hover:border-[#c3d0e4]'
+                    )}
+                  >
+                    <input type="radio" name="payment" value={method.id} checked={paymentMethod === method.id} onChange={() => setPaymentMethod(method.id)} className="sr-only" />
+                    <div className={cn(
+                      'w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-colors',
+                      paymentMethod === method.id ? 'border-[#24bcb8]' : 'border-[#cbd5e1]'
+                    )}>
+                      {paymentMethod === method.id && <div className="w-2.5 h-2.5 rounded-full bg-[#24bcb8]" />}
+                    </div>
+                    <div className="flex-1">
+                      <div className="mb-1 flex items-center justify-between gap-3">
+                        <p className="text-[13px] font-bold text-[#0d1b3e] sm:text-sm">{method.label}</p>
+                        {method.icon}
+                      </div>
+                      <p className="text-xs text-[#637089]">{method.desc}</p>
+                    </div>
+                  </label>
+                ))}
+              </div>
+
+              {['ORANGE_MONEY', 'MTN_MONEY'].includes(paymentMethod) && (
+                <div className="mt-4 pt-4 border-t border-[#f1f5f9] animate-fade-in">
+                  <label className="text-[10px] tracking-widest uppercase text-[#637089] mb-2 block font-bold">Numéro MoMo/OM *</label>
+                  <input className="input-luxury font-mono" value={mobilePhone} onChange={e => setMobilePhone(e.target.value)} placeholder="6XX XXX XXX" type="tel" />
+                  <p className="text-[11px] text-[#637089] mt-2 italic">Vous recevrez une notification de confirmation sur ce numéro.</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ── Summary ── */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-24 rounded-[12px] border border-[#e2e8f0] bg-white p-4 sm:top-28 sm:rounded-lg sm:p-6">
+              <h2 className="mb-4 text-base font-bold text-[#0d1b3e] sm:mb-5">Résumé</h2>
+
+              <div className="space-y-3 border-b border-[#f1f5f9] pb-4">
+                {items.slice(0, 3).map((item) => (
+                  <div key={item.id} className="flex justify-between gap-2 text-xs">
+                    <span className="text-[#637089] truncate flex-1 leading-5">
+                      {item.product.name}
+                      <span className="text-[#94a3b8]"> ×{item.quantity}</span>
+                    </span>
+                    <span className="text-[#0d1b3e] ml-2 font-bold whitespace-nowrap">
+                      {formatPrice((item.variant?.price ?? item.product.price) * item.quantity)}
+                    </span>
+                  </div>
+                ))}
+                {items.length > 3 && (
+                  <p className="text-[10px] text-[#94a3b8] italic">+{items.length - 3} article(s) supplémentaire(s)</p>
+                )}
+              </div>
+
+              <div className="space-y-2 py-4 border-b border-[#f1f5f9]">
+                <div className="flex justify-between text-xs">
+                  <span className="text-[#637089]">Sous-total</span>
+                  <span className="text-[#0d1b3e] font-medium">{formatPrice(subtotal)}</span>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-[#637089]">Livraison</span>
+                  <span className={cn("font-bold", currentShippingCost === 0 ? "text-emerald-500" : "text-[#0d1b3e]")}>
+                    {currentShippingCost === 0 ? 'Offerte' : formatPrice(currentShippingCost)}
+                  </span>
+                </div>
+              </div>
+ 
+               <div className="flex items-center justify-between py-4 sm:py-5">
+                 <span className="text-[10px] tracking-widest uppercase text-[#0d1b3e] font-bold">Total</span>
+                 <span className="text-xl font-bold text-[#0d1b3e] sm:text-2xl">{formatPrice(total)}</span>
+               </div>
+
+              <button onClick={handleSubmit} disabled={isLoading} className="btn-gold w-full justify-center py-3.5 text-[11px] uppercase tracking-widest sm:py-4 sm:text-xs">
+                {isLoading ? <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" /> : 'Confirmer la commande'}
+              </button>
+
+              <div className="mt-5 flex items-center justify-center gap-2 text-[#94a3b8] sm:mt-6">
+                <Shield size={14} />
+                <span className="text-[10px] uppercase tracking-widest font-bold">Paiement 100% sécurisé</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,156 @@
+import { notFound } from 'next/navigation'
+import { Metadata } from 'next'
+import { prisma } from '@/lib/prisma'
+import ProductGallery from '@/components/shop/ProductGallery'
+import ProductInfo from '@/components/shop/ProductInfo'
+import ProductCard from '@/components/shop/ProductCard'
+import { auth } from '@/lib/auth'
+import { getPreferredProductImageUrl } from '@/lib/utils'
+
+const levelWeights: Record<string, number> = { NONE: 0, SILVER: 1, GOLD: 2, PLATINUM: 3 }
+
+interface PageProps {
+  params?: Promise<{ slug: string }>
+}
+
+async function getProduct(slug: string) {
+  return prisma.product.findFirst({
+    where: { slug, isActive: true },
+    include: {
+      images:   { orderBy: { position: 'asc' } },
+      category: { include: { parent: true } },
+      brand:    true,
+      variants: true,
+      specs:    true,
+      tags:     true,
+    },
+  })
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const resolvedParams = await params
+  if (!resolvedParams?.slug) return { title: 'Produit introuvable' }
+
+  const product = await getProduct(resolvedParams.slug)
+  if (!product) return { title: 'Produit introuvable' }
+  return {
+    title:       product.name,
+    description: product.description.slice(0, 160),
+    openGraph: {
+      title:  product.name,
+      images: product.images[0] ? [{ url: product.images[0].url }] : [],
+    },
+  }
+}
+
+export default async function ProductPage({ params }: PageProps) {
+  const resolvedParams = await params
+  if (!resolvedParams?.slug) notFound()
+
+  const product = await getProduct(resolvedParams.slug)
+  if (!product) notFound()
+
+  const session = await auth()
+  const user = session?.user?.id 
+    ? await prisma.user.findUnique({ where: { id: session.user.id }, select: { vipLevel: true } }) 
+    : null
+  
+  const userVipLevel = user?.vipLevel ?? 'NONE'
+  const minVipLevel = (product as any).minVipLevel ?? 'NONE'
+  const isVipLocked = levelWeights[minVipLevel] > levelWeights[userVipLevel]
+
+  // Produits similaires
+  const related = await prisma.product.findMany({
+    where: {
+      categoryId: product.categoryId,
+      id:         { not: product.id },
+      isActive:   true,
+    },
+    take:    4,
+    include: {
+      images:   { orderBy: { position: 'asc' } },
+      category: true,
+      brand:    true,
+      variants: true,
+      specs:    true,
+      tags:     true,
+    },
+  })
+
+  const relatedCards = related.map((p) => ({
+    id:           p.id,
+    name:         p.name,
+    description:  p.description,
+    slug:         p.slug,
+    price:        p.price,
+    comparePrice: p.comparePrice,
+    image:        getPreferredProductImageUrl(p.images) ?? null,
+    brand:        p.brand?.name ?? null,
+    category:     p.category.name,
+    stock:        p.stock,
+    featured:     p.isFeatured,
+    gender:       p.gender,
+  }))
+
+  return (
+    <div className="min-h-screen bg-[#fbfcfe] pb-12 pt-16 sm:pb-16 sm:pt-20">
+      <div className="page-shell">
+
+        {/* Breadcrumb */}
+        <nav className="flex items-center gap-x-2 gap-y-1 overflow-x-auto py-4 text-[10px] uppercase tracking-[0.16em] text-[#7b849b] sm:flex-wrap sm:py-6 sm:text-xs sm:tracking-[0.2em]">
+          <a href="/" className="transition-colors hover:text-[#0f8f85]">Accueil</a>
+          <span className="text-[#c7d2e3]">/</span>
+          <a href="/shop/products" className="transition-colors hover:text-[#0f8f85]">Catalogue</a>
+          <span className="text-[#c7d2e3]">/</span>
+          <a
+            href={`/shop/products?category=${product.category.slug}`}
+            className="min-w-max transition-colors hover:text-[#0f8f85] sm:min-w-0 sm:break-words"
+          >
+            {product.category.name}
+          </a>
+          <span className="text-[#c7d2e3]">/</span>
+          <span className="min-w-max text-[#0d1b3e] sm:min-w-0 sm:break-words">{product.name}</span>
+        </nav>
+
+        {/* ── Product ── */}
+        <div className="grid grid-cols-1 gap-5 rounded-[14px] bg-white p-3.5 sm:rounded-xl sm:p-5 lg:grid-cols-2 lg:gap-10 xl:gap-16 xl:p-8">
+          <ProductGallery images={product.images as any} productName={product.name} videoUrl={(product as any).videoUrl} model3dUrl={(product as any).model3dUrl} />
+          <ProductInfo product={product as any} isVipLocked={isVipLocked} minVipLevel={minVipLevel} />
+        </div>
+
+        {/* ── Specs ── */}
+        {product.specs.length > 0 && (
+          <div className="mt-8 rounded-[14px] bg-white p-4 sm:mt-12 sm:rounded-xl sm:p-6">
+            <h2 className="mb-4 text-xl font-bold text-[#0d1b3e] sm:mb-6 sm:text-2xl">Caractéristiques</h2>
+            <div className="grid grid-cols-1 gap-0 overflow-hidden rounded-[14px] bg-[#fcfdff] md:grid-cols-2">
+              {product.specs.map((spec, i) => (
+                <div
+                  key={spec.id}
+                  className="flex items-center gap-3 bg-white px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4"
+                >
+                  <span className="w-28 flex-shrink-0 text-[10px] uppercase tracking-[0.16em] text-[#7b849b] sm:w-40 sm:text-xs sm:tracking-[0.18em]">
+                    {spec.label}
+                  </span>
+                  <span className="text-[13px] text-[#1d2850] sm:text-sm">{spec.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ── Related products ── */}
+        {related.length > 0 && (
+          <div className="mt-8 sm:mt-12">
+            <div className="mb-5 sm:mb-8">
+              <p className="section-subtitle mb-2">Vous aimerez aussi</p>
+              <h2 className="text-xl font-bold text-[#0d1b3e] sm:text-2xl">Pièces similaires</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
+              {relatedCards.map((p) => <ProductCard key={p.id} {...p} flat />)}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

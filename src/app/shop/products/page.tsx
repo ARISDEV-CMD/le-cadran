@@ -1,0 +1,132 @@
+import { Suspense } from 'react'
+import { prisma } from '@/lib/prisma'
+import ProductCard from '@/components/shop/ProductCard'
+import ProductFilters from '@/components/shop/ProductFilters'
+import ProductSort from '@/components/shop/ProductSort'
+import Pagination from '@/components/ui/Pagination'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { Search } from 'lucide-react'
+import type { ProductFilters as Filters } from '@/types'
+import { getPreferredProductImageUrl } from '@/lib/utils'
+
+interface PageProps {
+  searchParams?: Promise<Filters & { page?: string }>
+}
+
+async function getProducts(filters: Filters) {
+  const params = new URLSearchParams()
+  Object.entries(filters).forEach(([k, v]) => v && params.set(k, String(v)))
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+  const res = await fetch(`${baseUrl}/api/products?${params}`, { next: { revalidate: 60 } })
+  return res.json()
+}
+
+async function getCategories() {
+  return prisma.category.findMany({ where: { parentId: null }, orderBy: { name: 'asc' } })
+}
+
+async function getBrands() {
+  return prisma.brand.findMany({ orderBy: { name: 'asc' } })
+}
+
+export const metadata = { title: 'Catalogue — Le Cadran' }
+
+export default async function ProductsPage({ searchParams }: PageProps) {
+  const resolved = (await searchParams) ?? {}
+  const page = Number((resolved as any).page ?? 1)
+  const filters: Filters = { ...(resolved as any), page, pageSize: 12 }
+
+  const [{ data: products, total, totalPages }, categories, brands] = await Promise.all([
+    getProducts(filters),
+    getCategories(),
+    getBrands(),
+  ])
+
+  const cardProducts = (products ?? []).map((p: any) => ({
+    id: p.id,
+    name: p.name,
+    description: p.description,
+    slug: p.slug,
+    price: p.price,
+    comparePrice: p.comparePrice,
+    image: getPreferredProductImageUrl(p.images ?? []) ?? null,
+    brand: p.brand?.name ?? null,
+    category: p.category?.name ?? '',
+    stock: p.stock,
+    featured: p.isFeatured,
+    gender: p.gender,
+  }))
+
+  return (
+    <div className="min-h-screen bg-[#f4f7fb] pt-24 pb-20">
+      <div className="max-w-7xl mx-auto px-4 md:px-8">
+
+        {/* ── Header ── */}
+        <div className="py-10 text-center">
+          <p className="page-kicker mb-3">Boutique</p>
+          <h1 className="page-title">Notre Catalogue</h1>
+          <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-[#24bcb8] to-transparent mx-auto mt-4 mb-3" />
+          <p className="text-[#637089] text-sm">
+            <span className="font-semibold text-[#0d1b3e]">{total}</span> pièce{total > 1 ? 's' : ''} disponible{total > 1 ? 's' : ''}
+          </p>
+        </div>
+
+        <div className="flex gap-8">
+          {/* ── Sidebar ── */}
+          <aside className="hidden lg:block w-64 flex-shrink-0 space-y-4">
+            <ProductFilters
+              categories={categories}
+              brands={brands}
+              currentFilters={filters}
+            />
+          </aside>
+
+          {/* ── Main ── */}
+          <div className="flex-1 min-w-0">
+            {/* Sort bar */}
+            <div className="flex items-center justify-between mb-6 bg-white border border-[#e2e8f0] rounded-lg px-4 py-3">
+              <p className="text-sm text-[#637089]">
+                Page <span className="font-semibold text-[#0d1b3e]">{page}</span> sur {totalPages || 1}
+              </p>
+              <ProductSort currentSort={filters.sortBy} />
+            </div>
+
+            {/* Grid */}
+            <Suspense fallback={
+              <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <Skeleton key={i} className="aspect-[3/4] rounded-lg" />
+                ))}
+              </div>
+            }>
+              {cardProducts.length > 0 ? (
+                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-3.5">
+                  {cardProducts.map((product: any) => <ProductCard key={product.id} {...product} flat />)}
+                </div>
+              ) : (
+                <div className="text-center py-24 bg-white rounded-lg border border-[#e2e8f0]">
+                  <div className="w-16 h-16 bg-[#f8fafc] rounded-md flex items-center justify-center mx-auto mb-4 border border-[#e2e8f0]">
+                    <Search size={28} className="text-[#cbd5e1]" />
+                  </div>
+                  <p className="font-semibold text-[#0d1b3e] text-lg mb-2">Aucun produit trouvé</p>
+                  <p className="text-[#637089] text-sm">Essayez de modifier vos filtres de recherche</p>
+                </div>
+              )}
+            </Suspense>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="mt-12">
+                <Pagination
+                  currentPage={page}
+                  totalPages={totalPages}
+                  filters={filters}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

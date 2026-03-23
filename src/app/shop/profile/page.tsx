@@ -1,0 +1,171 @@
+import { auth } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
+import { redirect } from 'next/navigation'
+import Link from 'next/link'
+import ProfileForm from '@/components/shop/ProfileForm'
+import ProductCard from '@/components/shop/ProductCard'
+import { formatPrice, getPreferredProductImageUrl } from '@/lib/utils'
+import { ShoppingBag, Heart, LayoutDashboard, ChevronRight } from 'lucide-react'
+
+export const metadata = { title: 'Mon profil — Le Cadran' }
+
+export default async function ProfilePage() {
+  const session = await auth()
+  if (!session?.user?.id) redirect('/auth/connexion?callbackUrl=/shop/profile')
+
+  const userId = session.user.id
+
+  const [user, wishlistCount, recentOrders, suggestions] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, email: true, phone: true, role: true, createdAt: true },
+    }),
+    prisma.wishlistItem.count({ where: { userId } }),
+    prisma.order.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 3,
+      select: { id: true, orderNumber: true, status: true, total: true, createdAt: true },
+    }),
+    prisma.product.findMany({
+      where: { isActive: true },
+      orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+      take: 4,
+      include: {
+        images: { orderBy: { position: 'asc' } },
+        category: true,
+        brand: true,
+      },
+    }),
+  ])
+
+  if (!user) redirect('/auth/connexion?callbackUrl=/shop/profile')
+
+  const cardProducts = suggestions.map((p) => ({
+    id: p.id,
+    name: p.name,
+    description: p.description,
+    slug: p.slug,
+    price: p.price,
+    comparePrice: p.comparePrice,
+    image: getPreferredProductImageUrl(p.images) ?? null,
+    brand: p.brand?.name ?? null,
+    category: p.category.name,
+    stock: p.stock,
+    featured: p.isFeatured,
+    gender: p.gender,
+  }))
+
+  const STATUS_PILL: Record<string, string> = {
+    PENDING:    'bg-amber-50 text-amber-700',
+    CONFIRMED:  'bg-blue-50 text-blue-700',
+    PROCESSING: 'bg-indigo-50 text-indigo-700',
+    SHIPPED:    'bg-cyan-50 text-cyan-700',
+    DELIVERED:  'bg-emerald-50 text-emerald-700',
+    CANCELLED:  'bg-red-50 text-red-700',
+    REFUNDED:   'bg-gray-50 text-gray-600',
+  }
+  const STATUS_LABELS: Record<string, string> = {
+    PENDING: 'En attente', CONFIRMED: 'Confirmée', PROCESSING: 'En préparation',
+    SHIPPED: 'Expédiée', DELIVERED: 'Livrée', CANCELLED: 'Annulée', REFUNDED: 'Remboursée',
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f4f7fb] pt-24 pb-20">
+      <div className="max-w-5xl mx-auto px-4 md:px-8">
+        <div className="py-8">
+          <p className="page-kicker mb-2">Mon compte</p>
+          <h1 className="page-title">Mon profil</h1>
+          <div className="w-12 h-0.5 bg-gradient-to-r from-transparent via-[#24bcb8] to-transparent mt-4" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-5">
+
+            {/* Informations */}
+            <div className="bg-white border border-[#e2e8f0] rounded-lg p-6">
+              <h2 className="text-base font-bold text-[#0d1b3e] mb-5">Mes informations</h2>
+              <ProfileForm
+                initialName={user.name ?? ''}
+                initialPhone={user.phone ?? ''}
+                email={user.email}
+              />
+            </div>
+
+            {/* Commandes récentes */}
+            <div className="bg-white border border-[#e2e8f0] rounded-lg p-6">
+              <div className="flex items-center justify-between gap-4 mb-5">
+                <h2 className="text-base font-bold text-[#0d1b3e]">Mes commandes</h2>
+                <Link href="/shop/orders" className="text-xs font-bold tracking-widest uppercase text-[#24bcb8] hover:text-[#0d1b3e] transition-colors flex items-center gap-1">
+                  Voir tout <ChevronRight size={12} />
+                </Link>
+              </div>
+
+              {recentOrders.length === 0 ? (
+                <p className="text-sm text-[#637089]">Aucune commande pour le moment.</p>
+              ) : (
+                <div className="space-y-3">
+                  {recentOrders.map((o) => (
+                    <Link
+                      key={o.id}
+                      href={`/shop/orders/${o.id}`}
+                      className="flex items-center justify-between border border-[#f1f5f9] hover:border-[#c3d0e4] bg-[#fafbfc] hover:bg-white rounded-lg p-4 transition-all group"
+                    >
+                      <div>
+                        <p className="text-xs font-mono font-bold text-[#24bcb8]">{o.orderNumber}</p>
+                        <p className="text-[11px] text-[#637089] mt-0.5">
+                          {new Date(o.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                        </p>
+                        <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-widest mt-1 inline-block ${STATUS_PILL[o.status] ?? 'bg-gray-50 text-gray-600'}`}>
+                          {STATUS_LABELS[o.status] ?? o.status}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <p className="text-base font-bold text-[#0d1b3e]">{formatPrice(o.total)}</p>
+                        <ChevronRight size={14} className="text-[#94a3b8] group-hover:text-[#0d1b3e] transition-colors" />
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Sidebar */}
+          <aside className="space-y-5">
+            {/* Raccourcis */}
+            <div className="bg-white border border-[#e2e8f0] rounded-lg p-5">
+              <h2 className="text-sm font-bold text-[#0d1b3e] mb-4">Raccourcis</h2>
+              <div className="space-y-1">
+                <Link href="/shop/orders" className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#f8fafc] text-sm text-[#374151] transition-colors">
+                  <ShoppingBag size={15} className="text-[#24bcb8]" />
+                  Historique des commandes
+                </Link>
+                <Link href="/shop/wishlist" className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#f8fafc] text-sm text-[#374151] transition-colors">
+                  <Heart size={15} className="text-[#24bcb8]" />
+                  Favoris <span className="ml-auto text-xs text-[#94a3b8] font-medium">({wishlistCount})</span>
+                </Link>
+                {['ADMIN', 'SUPER_ADMIN'].includes(user.role) && (
+                  <div className="pt-3 mt-2 border-t border-[#f1f5f9]">
+                    <Link href="/admin/dashboard" className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-[#0d1b3e] text-white text-sm font-semibold hover:bg-[#162654] transition-colors">
+                      <LayoutDashboard size={15} />
+                      Dashboard de gestion
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Suggestions */}
+            <div className="bg-white border border-[#e2e8f0] rounded-lg p-5">
+              <h2 className="text-sm font-bold text-[#0d1b3e] mb-4">Vous aimerez peut-être</h2>
+              <div className="grid grid-cols-2 gap-2.5">
+                {cardProducts.map((p) => <ProductCard key={p.id} {...p} />)}
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  )
+}

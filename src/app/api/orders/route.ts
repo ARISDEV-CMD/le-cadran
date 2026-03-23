@@ -1,0 +1,193 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { auth } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
+import { generateOrderNumber } from '@/lib/utils'
+
+// GET /api/orders  (mes commandes)
+export async function GET(req: NextRequest) {
+  const session = await auth()
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+  }
+
+  const { searchParams } = new URL(req.url)
+  const page     = Number(searchParams.get('page')     ?? 1)
+  const pageSize = Number(searchParams.get('pageSize') ?? 10)
+  const isAdmin  = ['ADMIN', 'SUPER_ADMIN'].includes((session.user as any).role)
+
+  const where = isAdmin
+    ? {}  // admin voit toutes les commandes
+    : { userId: session.user.id }
+
+  const [total, orders] = await Promise.all([
+    prisma.order.count({ where }),
+    prisma.order.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip:    (page - 1) * pageSize,
+      take:    pageSize,
+      include: {
+        items: {
+          include: {
+            product: { include: { images: { orderBy: { position: 'asc' }, take: 1 } } },
+            variant: true,
+          },
+        },
+        address: true,
+      },
+    }),
+  ])
+
+  return NextResponse.json({
+    data: orders, total, page, pageSize,
+    totalPages: Math.ceil(total / pageSize),
+  })
+}
+
+// POST /api/orders  (créer une commande depuis le panier)
+export async function POST(req: NextRequest) {
+  const session = await auth()
+  const userId = session?.user?.id
+  if (!userId) {
+    return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+  }
+
+  const {
+    addressId, paymentMethod, notes,
+    // Pour les nouveaux clients sans adresse enregistrée
+    newAddress,
+  } = await req.json()
+
+  // Récupérer le panier
+  const cartItems = await prisma.cartItem.findMany({
+    where:   { userId },
+    include: {
+      product: {
+        include: {
+          variants: true,
+          images:   { orderBy: { position: 'asc' }, take: 1 },
+        },
+      },
+      variant: true,
+    },
+  })
+
+  if (!cartItems.length) {
+    return NextResponse.json({ error: 'Panier vide' }, { status: 400 })
+  }
+
+  // Vérifier stocks
+  for (const item of cartItems) {
+    const stock = item.variant?.stock ?? item.product.stock
+    if (item.quantity > stock) {
+      return NextResponse.json({
+        error: `Stock insuffisant pour ${item.product.name}`,
+      }, { status: 400 })
+    }
+  }
+
+  // Créer adresse si nécessaire
+  let finalAddressId = addressId
+  if (!addressId && newAddress) {
+    const addr = await prisma.address.create({
+      data: { userId: session.user.id, ...newAddress },
+    })
+    finalAddressId = addr.id
+  }
+
+  // Récupérer les paramètres du site (frais de livraison)
+  const settings = await prisma.siteSettings.findUnique({ where: { id: 'main' } })
+  const freeThreshold = settings?.freeShippingThreshold ?? 100000
+  const baseShipping  = settings?.shippingCost ?? 3000
+
+  // Calculer totaux
+  const subtotal = cartItems.reduce((sum, item) => {
+    const price = item.variant?.price ?? item.product.price
+    return sum + price * item.quantity
+  }, 0)
+  
+  // Livraison gratuite si seuil atteint OU si retrait en boutique (pas d'adresse)
+  const shippingCost = (!finalAddressId || subtotal >= freeThreshold) ? 0 : baseShipping
+  const total = subtotal + shippingCost
+
+  // Créer la commande en transaction
+  const order = await prisma.$transaction(async (tx) => {
+    const newOrder = await tx.order.create({
+      data: {
+        orderNumber:   generateOrderNumber(),
+        userId,
+        status:        'PENDING',
+        subtotal,
+        shippingCost,
+        total,
+        notes:         notes || null,
+        addressId:     finalAddressId || null,
+        paymentMethod: paymentMethod || 'CASH_ON_DELIVERY',
+        paymentStatus: 'PENDING',
+        items: {
+          create: cartItems.map(item => ({
+            productId: item.productId,
+            variantId: item.variantId || null,
+            name:      item.product.name,
+            price:     item.variant?.price ?? item.product.price,
+            quantity:  item.quantity,
+            image:     item.product.images?.[0]?.url || null,
+          })),
+        },
+      },
+      include: {
+        items: true,
+        address: true,
+      },
+    })
+
+    // Décrémenter les stocks
+    for (const item of cartItems) {
+      if (item.variantId) {
+        await tx.productVariant.update({
+          where: { id: item.variantId },
+          data:  { stock: { decrement: item.quantity } },
+        })
+      } else {
+        await tx.product.update({
+          where: { id: item.productId },
+          data:  { stock: { decrement: item.quantity } },
+        })
+      }
+    }
+
+    // Vider le panier
+    await tx.cartItem.deleteMany({ where: { userId } })
+
+    return newOrder
+  })
+
+  // Envoyer notification aux admins
+  try {
+    const { sendNotificationToAdmins, sendNotificationToUser } = await import('@/lib/notifications')
+    await sendNotificationToAdmins(
+      'Nouvelle Commande !',
+      `Commande #${order.orderNumber} d'un montant de ${order.total.toLocaleString()} FCFA.`,
+      { orderId: order.id, orderNumber: order.orderNumber },
+      {
+        type: 'ORDER',
+        url: `/admin/orders/${order.id}`,
+      }
+    )
+
+    await sendNotificationToUser(
+      userId,
+      'Commande enregistrée',
+      `Votre commande #${order.orderNumber} a bien été créée.`,
+      { orderId: order.id, orderNumber: order.orderNumber },
+      {
+        type: 'ORDER',
+        url: `/shop/orders/${order.id}`,
+      }
+    )
+  } catch (error) {
+    console.error('Order notification error:', error)
+  }
+
+  return NextResponse.json(order, { status: 201 })
+}

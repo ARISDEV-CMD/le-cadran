@@ -1,0 +1,24 @@
+{
+  "name": "Le Cadran | Horlogerie de Luxe",
+  "short_name": "Le Cadran",
+  "description": "Boutique en ligne de montres et bijoux de luxe au Cameroun.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0e0e0e",
+  "theme_color": "#C9A84C",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/images/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

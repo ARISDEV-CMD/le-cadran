@@ -1,0 +1,139 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { auth } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
+import { ORDER_STATUS_LABELS } from '@/lib/utils'
+
+// GET /api/orders/[orderId]/status
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ orderId: string }> }
+) {
+  const resolvedParams = await params
+  const session = await auth()
+
+  if (!session?.user) {
+    return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+  }
+
+  const order = await prisma.order.findUnique({
+    where: { id: resolvedParams.orderId },
+    select: {
+      id: true,
+      userId: true,
+      status: true,
+      paymentStatus: true,
+      updatedAt: true,
+    },
+  })
+
+  if (!order) {
+    return NextResponse.json({ error: 'Commande introuvable' }, { status: 404 })
+  }
+
+  const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes((session.user as any).role)
+  const isOwner = order.userId === session.user.id
+
+  if (!isAdmin && !isOwner) {
+    return NextResponse.json({ error: 'Non autorisé' }, { status: 403 })
+  }
+
+  return NextResponse.json({
+    id: order.id,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    updatedAt: order.updatedAt,
+  })
+}
+
+// PATCH /api/orders/[orderId]/status
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ orderId: string }> }
+) {
+  const resolvedParams = await params
+  const session = await auth()
+  if (!session?.user) {
+    return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+  }
+
+  const { status: newStatus } = await req.json()
+
+  const order = await prisma.order.findUnique({ 
+    where: { id: resolvedParams.orderId },
+    include: { user: true }
+  })
+  if (!order) return NextResponse.json({ error: 'Commande introuvable' }, { status: 404 })
+
+  const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes((session.user as any).role)
+  const isOwner = order.userId === session.user.id
+
+  // Permission check
+  if (!isAdmin) {
+    if (!isOwner) {
+      return NextResponse.json({ error: 'Non autorisé' }, { status: 403 })
+    }
+    // Customer can only CANCEL and only if PENDING or CONFIRMED
+    if (newStatus !== 'CANCELLED') {
+      return NextResponse.json({ error: 'Action non autorisée pour un client' }, { status: 403 })
+    }
+    if (!['PENDING', 'CONFIRMED'].includes(order.status)) {
+      return NextResponse.json({ error: 'La commande ne peut plus être annulée' }, { status: 400 })
+    }
+  }
+
+  const updateData: any = { status: newStatus as any }
+
+  // Auto-set PAID for Cash on Delivery when delivered
+  if (
+    newStatus === 'DELIVERED' && 
+    order.paymentMethod === 'CASH_ON_DELIVERY' && 
+    order.paymentStatus === 'PENDING'
+  ) {
+    updateData.paymentStatus = 'PAID'
+  }
+
+  const updated = await prisma.order.update({
+    where: { id: resolvedParams.orderId },
+    data:  updateData,
+  })
+
+  try {
+    const { sendNotificationToAdmins, sendNotificationToUser } = await import('@/lib/notifications')
+    const statusLabel = ORDER_STATUS_LABELS[newStatus] ?? newStatus
+
+    await sendNotificationToUser(
+      order.userId,
+      'Statut de commande mis à jour',
+      `Votre commande #${order.orderNumber} est maintenant ${statusLabel.toLowerCase()}.`,
+      {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        status: newStatus,
+      },
+      {
+        type: 'ORDER',
+        url: `/shop/orders/${order.id}`,
+      }
+    )
+
+    if (!isAdmin) {
+      await sendNotificationToAdmins(
+        'Commande annulée par le client',
+        `La commande #${order.orderNumber} a été annulée par ${order.user.email}.`,
+        {
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          status: newStatus,
+        },
+        {
+          type: 'ORDER',
+          url: `/admin/orders/${order.id}`,
+        }
+      )
+    }
+  } catch (error) {
+    console.error('[ORDER_STATUS_NOTIFY]', error)
+  }
+
+  return NextResponse.json(updated)
+}

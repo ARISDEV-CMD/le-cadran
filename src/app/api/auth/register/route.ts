@@ -1,0 +1,48 @@
+import { NextRequest, NextResponse } from 'next/server'
+import bcrypt from 'bcryptjs'
+import { prisma } from '@/lib/prisma'
+
+export async function POST(req: NextRequest) {
+  const { name, email, password, phone } = await req.json()
+  if (!email || !password) return NextResponse.json({ error: 'Email et mot de passe requis' }, { status: 400 })
+  if (password.length < 8) return NextResponse.json({ error: 'Mot de passe trop court (min. 8 caractères)' }, { status: 400 })
+  const existing = await prisma.user.findUnique({ where: { email } })
+  if (existing) return NextResponse.json({ error: 'Cet email est déjà utilisé' }, { status: 409 })
+  const hashedPassword = await bcrypt.hash(password, 12)
+  const user = await prisma.user.create({ 
+    data: { 
+      name, 
+      email, 
+      password: hashedPassword, 
+      phone: phone || null, 
+      role: 'CUSTOMER',
+      lastLoginAt: new Date(),
+    } 
+  })
+
+  try {
+    const { createNotificationForUser, sendNotificationToAdmins } = await import('@/lib/notifications')
+
+    await Promise.allSettled([
+      createNotificationForUser(user.id, {
+        type: 'ACCOUNT',
+        title: 'Bienvenue chez Le Cadran',
+        body: 'Votre compte est créé. Activez vos notifications et découvrez vos sélections en cours.',
+        url: '/shop/profile',
+      }),
+      sendNotificationToAdmins(
+        'Nouveau compte créé',
+        `${user.name || user.email} vient de créer un compte client.`,
+        { email: user.email },
+        {
+          type: 'ACCOUNT',
+          url: '/admin/customers',
+        }
+      ),
+    ])
+  } catch (error) {
+    console.error('[REGISTER_NOTIFY]', error)
+  }
+
+  return NextResponse.json({ id: user.id, email: user.email }, { status: 201 })
+}

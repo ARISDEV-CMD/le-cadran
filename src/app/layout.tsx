@@ -1,0 +1,86 @@
+import type { Metadata } from 'next'
+import { Suspense } from 'react'
+import Script from 'next/script'
+import './globals.css'
+import { Toaster } from 'react-hot-toast'
+import AuthProvider from '@/components/providers/AuthProvider'
+import CookieConsent from '@/components/privacy/CookieConsent'
+import SupportChatWidget from '@/components/support/SupportChatWidget'
+import PushNotificationManager from '@/components/notifications/PushNotificationManager'
+
+export const metadata: Metadata = {
+  title: {
+    default: 'Le Cadran - Montres & Bijoux de Luxe',
+    template: '%s | Le Cadran',
+  },
+  description: 'Boutique en ligne de montres et bijoux de luxe. Livraison à Douala et partout au Cameroun.',
+  keywords: ['montres', 'bijoux', 'luxe', 'Cameroun', 'Douala', 'Le Cadran', 'chaînes', 'horlogerie'],
+  authors: [{ name: 'Le Cadran' }],
+  openGraph: {
+    type: 'website',
+    locale: 'fr_FR',
+    siteName: 'Le Cadran',
+    title: 'Le Cadran - Montres & Bijoux de Luxe',
+    description: 'Boutique en ligne de montres et bijoux de luxe. Livraison à Douala et partout au Cameroun.',
+  },
+  robots: { index: true, follow: true },
+  manifest: '/manifest.json',
+}
+
+export const viewport = {
+  themeColor: '#C9A84C',
+}
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="fr" suppressHydrationWarning>
+      <head>
+        <Script id="google-tag-manager" strategy="afterInteractive">
+          {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+            new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+            j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+            'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+            })(window,document,'script','dataLayer','GTM-WHJVW9V6');`}
+        </Script>
+      </head>
+      <body className="theme-light">
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-WHJVW9V6"
+            height="0"
+            width="0"
+            style={{ display: 'none', visibility: 'hidden' }}
+          />
+        </noscript>
+        <AuthProvider>
+          <PushNotificationManager />
+          {children}
+          <CookieConsent />
+          <Suspense fallback={null}>
+            <SupportChatWidget />
+          </Suspense>
+        </AuthProvider>
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            style: {
+              background: '#ffffff',
+              color: '#1d2850',
+              border: '1px solid #dfe6f2',
+              boxShadow: '0 18px 45px rgba(15,22,40,0.12)',
+              fontFamily: 'Poppins, sans-serif',
+              fontSize: '13px',
+            },
+            success: {
+              iconTheme: { primary: '#24d5d1', secondary: '#ffffff' },
+            },
+          }}
+        />
+      </body>
+    </html>
+  )
+}
