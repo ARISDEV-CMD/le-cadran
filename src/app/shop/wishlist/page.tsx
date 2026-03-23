@@ -1,68 +1,52 @@
-import { auth } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
-import { redirect } from 'next/navigation'
+'use client'
+
 import Link from 'next/link'
-import ProductCard from '@/components/shop/ProductCard'
 import { Heart, ArrowRight } from 'lucide-react'
-import { getPreferredProductImageUrl } from '@/lib/utils'
+import ProductCard from '@/components/shop/ProductCard'
+import { useWishlist } from '@/hooks/useWishlist'
 
-export const metadata = { title: 'Mes favoris — Le Cadran' }
+export default function WishlistPage() {
+  const { items, itemCount, hasLoaded, isLoading, isAuthenticated } = useWishlist()
 
-export default async function WishlistPage() {
-  const session = await auth()
-  if (!session?.user?.id) redirect('/auth/connexion?callbackUrl=/shop/wishlist')
-
-  const items = await prisma.wishlistItem.findMany({
-    where: { userId: session.user.id },
-    orderBy: { createdAt: 'desc' },
-    include: {
-      product: {
-        include: {
-          images: { orderBy: { position: 'asc' } },
-          category: true,
-          brand: true,
-        },
-      },
-    },
-  })
-
-  const products = items.map((it) => it.product)
-  const cards = products.map((p) => ({
-    id: p.id,
-    name: p.name,
-    description: p.description,
-    slug: p.slug,
-    price: p.price,
-    comparePrice: p.comparePrice,
-    image: getPreferredProductImageUrl(p.images) ?? null,
-    brand: p.brand?.name ?? null,
-    category: p.category.name,
-    stock: p.stock,
-    featured: p.isFeatured,
-    gender: p.gender,
-  }))
+  if (!hasLoaded || isLoading) {
+    return (
+      <div className="min-h-screen bg-[#f4f7fb] pt-24 pb-20">
+        <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-24 md:px-8">
+          <div className="flex flex-col items-center gap-3">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0d1b3e] border-t-transparent" />
+            <p className="text-sm text-[#637089]">Chargement des favoris…</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-[#f4f7fb] pt-24 pb-20">
       <div className="max-w-6xl mx-auto px-4 md:px-8">
         <div className="py-8">
-          <p className="page-kicker mb-2">Mon compte</p>
+          <p className="page-kicker mb-2">{isAuthenticated ? 'Mon compte' : 'Session invitée'}</p>
           <h1 className="page-title">Mes favoris</h1>
-          <div className="w-12 h-0.5 bg-gradient-to-r from-transparent via-[#24bcb8] to-transparent mt-4" />
-          {cards.length > 0 && (
-            <p className="text-[#637089] text-sm mt-4">
-              <span className="font-semibold text-[#0d1b3e]">{cards.length}</span> produit{cards.length > 1 ? 's' : ''} sauvegardé{cards.length > 1 ? 's' : ''}
+          <div className="mt-4 h-0.5 w-12 bg-gradient-to-r from-transparent via-[#24bcb8] to-transparent" />
+          {itemCount > 0 && (
+            <p className="mt-4 text-sm text-[#637089]">
+              <span className="font-semibold text-[#0d1b3e]">{itemCount}</span> produit{itemCount > 1 ? 's' : ''} sauvegardé{itemCount > 1 ? 's' : ''}
+            </p>
+          )}
+          {!isAuthenticated && (
+            <p className="mt-3 max-w-2xl text-sm text-[#637089]">
+              Vos favoris sont conservés sur cet appareil. Connectez-vous plus tard si vous souhaitez les retrouver partout.
             </p>
           )}
         </div>
 
-        {cards.length === 0 ? (
-          <div className="text-center py-24 bg-white rounded-lg border border-[#e2e8f0]">
-            <div className="w-20 h-20 bg-[#f8fafc] rounded-lg flex items-center justify-center mx-auto mb-5 border border-[#e2e8f0]">
+        {items.length === 0 ? (
+          <div className="rounded-lg border border-[#e2e8f0] bg-white py-24 text-center">
+            <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-lg border border-[#e2e8f0] bg-[#f8fafc]">
               <Heart size={36} className="text-[#cbd5e1]" strokeWidth={1.5} />
             </div>
-            <h2 className="text-xl font-bold text-[#0d1b3e] mb-2">Aucun favori</h2>
-            <p className="text-[#637089] mb-8">
+            <h2 className="mb-2 text-xl font-bold text-[#0d1b3e]">Aucun favori</h2>
+            <p className="mb-8 text-[#637089]">
               Ajoutez des produits à vos favoris pour les retrouver ici.
             </p>
             <Link href="/shop/products" className="btn-gold">
@@ -71,7 +55,7 @@ export default async function WishlistPage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 md:gap-3.5">
-            {cards.map((p) => <ProductCard key={p.id} {...p} flat />)}
+            {items.map((product) => <ProductCard key={product.id} {...product} flat />)}
           </div>
         )}
       </div>

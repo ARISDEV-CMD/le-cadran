@@ -70,7 +70,7 @@ function getCategoryCardTeaser(node: NavCategoryNode) {
 export default function Navbar() {
   const pathname = usePathname()
   const { data: session, status } = useSession()
-  const { itemCount, toggleCart, load, hasLoaded } = useCart()
+  const { itemCount, toggleCart, load } = useCart()
   const { unreadByType, markAllAsRead } = useNotifications({
     limit: 6,
     refreshMs: 15000,
@@ -85,6 +85,7 @@ export default function Navbar() {
   const megaCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const headerRef = useRef<HTMLDivElement | null>(null)
   const [megaTop, setMegaTop] = useState(0)
+  const isAuthenticated = Boolean(session?.user?.id)
 
   const updateMegaTop = useCallback(() => {
     const el = headerRef.current
@@ -93,8 +94,9 @@ export default function Navbar() {
   }, [])
 
   useEffect(() => {
-    if (!hasLoaded) void load()
-  }, [hasLoaded, load])
+    if (status === 'loading') return
+    void load()
+  }, [load, status])
 
   useEffect(() => {
     setSearchOpen(false)
@@ -210,8 +212,8 @@ export default function Navbar() {
 
   const roots = categoryRoots.length > 0 ? categoryRoots : FALLBACK_CATEGORY_ROOTS
   const activeRoot = roots.find((root) => root.slug === activeRootSlug) ?? null
-  const accountHref = status === 'authenticated' ? '/shop/profile' : '/auth/connexion'
-  const wishlistHref = status === 'authenticated' ? '/shop/wishlist' : '/auth/connexion'
+  const accountHref = isAuthenticated ? '/shop/profile' : '/auth/connexion'
+  const wishlistHref = '/shop/wishlist'
   const mobileCategories = useMemo(
     () =>
       roots.map((root) => ({
@@ -311,7 +313,7 @@ export default function Navbar() {
                   Club
                 </Link>
 
-                {status === 'authenticated' ? (
+                {isAuthenticated ? (
                   <NotificationBell />
                 ) : (
                   <Link
@@ -328,7 +330,7 @@ export default function Navbar() {
                   className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:w-auto sm:gap-2 sm:px-3"
                 >
                   <User size={16} />
-                  <span className="hidden text-xs font-bold sm:inline">Compte</span>
+                  <span className="hidden text-xs font-bold sm:inline">{isAuthenticated ? 'Mon compte' : 'Connexion'}</span>
                 </Link>
 
                 <Link

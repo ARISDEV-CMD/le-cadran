@@ -1,20 +1,18 @@
 'use client'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
 import { ShoppingCart, Heart, Share2, Shield, Truck, RefreshCw } from 'lucide-react'
 import { Product } from '@/types'
 import { formatPrice, discountPercent, cn } from '@/lib/utils'
 import { useCart } from '@/hooks/useCart'
+import { useWishlist } from '@/hooks/useWishlist'
 
 export default function ProductInfo({ product, isVipLocked = false, minVipLevel = 'NONE' }: { product: Product, isVipLocked?: boolean, minVipLevel?: string }) {
-  const router = useRouter()
-  const pathname = usePathname()
   const { addItem, isLoading } = useCart()
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({})
   const [quantity, setQuantity] = useState(1)
-  const [wishlist, setWishlist] = useState(false)
+  const { itemIds, toggleProduct } = useWishlist()
 
   const variantGroups = product.variants.reduce((acc, v) => {
     if (!acc[v.name]) acc[v.name] = []
@@ -29,6 +27,21 @@ export default function ProductInfo({ product, isVipLocked = false, minVipLevel 
   const effectivePrice = selectedVariant?.price ?? product.price
   const effectiveStock = selectedVariant?.stock ?? product.stock
   const isOutOfStock = effectiveStock === 0
+  const wishlist = itemIds.has(product.id)
+  const wishlistProduct = useMemo(() => ({
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    slug: product.slug,
+    price: product.price,
+    comparePrice: product.comparePrice,
+    image: product.images?.[0]?.url ?? null,
+    brand: product.brand?.name ?? null,
+    category: product.category.name,
+    stock: product.stock,
+    featured: product.isFeatured,
+    gender: product.gender,
+  }), [product])
 
   const handleAddToCart = async () => {
     if (isOutOfStock) return
@@ -69,19 +82,7 @@ export default function ProductInfo({ product, isVipLocked = false, minVipLevel 
 
   const toggleWishlist = async () => {
     try {
-      const res = await fetch('/api/wishlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId: product.id }),
-      })
-      const data = await res.json().catch(() => null)
-      if (res.status === 401) {
-        router.push(`/auth/connexion?callbackUrl=${encodeURIComponent(pathname)}`)
-        return
-      }
-      if (!res.ok) throw new Error(data?.error || 'Erreur favoris')
-      const added = Boolean(data?.added)
-      setWishlist(added)
+      const added = await toggleProduct(wishlistProduct)
       toast.success(added ? 'Ajouté aux favoris' : 'Retiré des favoris')
     } catch (err: any) {
       toast.error(err?.message ?? 'Erreur favoris')

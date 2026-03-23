@@ -61,6 +61,11 @@ export default function LoginPageClient() {
       return callbackUrl
     })()
 
+    if (typeof window !== 'undefined') {
+      window.location.assign(target)
+      return
+    }
+
     router.push(target)
     router.refresh()
   }

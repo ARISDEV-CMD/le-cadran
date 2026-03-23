@@ -28,6 +28,7 @@ type CartState = CartSummary & {
   isOpen: boolean
   isLoading: boolean
   hasLoaded: boolean
+  mode: 'guest' | 'user'
   load: () => Promise<void>
   addItem: (
     productId: string,
@@ -43,12 +44,7 @@ type CartState = CartSummary & {
   closeCart: () => void
 }
 
-function redirectToAuth(reason: string) {
-  if (typeof window === 'undefined') return
-  const callbackUrl = `${window.location.pathname}${window.location.search}`
-  const params = new URLSearchParams({ callbackUrl, reason })
-  window.location.assign(`/auth/connexion?${params.toString()}`)
-}
+const GUEST_CART_STORAGE_KEY = 'lc_guest_cart_v1'
 
 const pendingUpdateVersions = new Map<string, number>()
 
@@ -65,8 +61,38 @@ function recalc(items: CartItem[]) {
     const price = item.variant?.price ?? item.product.price
     return sum + price * item.quantity
   }, 0)
-  const itemCount = items.length
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0)
   return { subtotal, itemCount }
+}
+
+function readGuestCart(): CartItem[] {
+  if (typeof window === 'undefined') return []
+
+  try {
+    const raw = window.localStorage.getItem(GUEST_CART_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function writeGuestCart(items: CartItem[]) {
+  if (typeof window === 'undefined') return
+
+  if (items.length === 0) {
+    window.localStorage.removeItem(GUEST_CART_STORAGE_KEY)
+    return
+  }
+
+  window.localStorage.setItem(GUEST_CART_STORAGE_KEY, JSON.stringify(items))
+}
+
+async function getServerCart() {
+  const res = await fetch('/api/cart', { method: 'GET' })
+  const data = await safeJson<CartSummary & { isAuthenticated?: boolean }>(res)
+  return { res, data }
 }
 
 export const useCart = create<CartState>((set, get) => ({
@@ -76,20 +102,73 @@ export const useCart = create<CartState>((set, get) => ({
   isOpen: false,
   isLoading: false,
   hasLoaded: false,
+  mode: 'guest',
 
   load: async () => {
     set({ isLoading: true })
     try {
-      const res = await fetch('/api/cart', { method: 'GET' })
-      const data = await safeJson<CartSummary>(res)
+      let { res, data } = await getServerCart()
+
       if (!res.ok || !data) {
-        set({ items: [], subtotal: 0, itemCount: 0 })
+        const guestItems = readGuestCart()
+        const summary = recalc(guestItems)
+        set({
+          items: guestItems,
+          subtotal: summary.subtotal,
+          itemCount: summary.itemCount,
+          mode: 'guest',
+        })
         return
       }
+
+      if (data.isAuthenticated === false) {
+        const guestItems = readGuestCart()
+        const summary = recalc(guestItems)
+        set({
+          items: guestItems,
+          subtotal: summary.subtotal,
+          itemCount: summary.itemCount,
+          mode: 'guest',
+        })
+        return
+      }
+
+      const guestItems = readGuestCart()
+      if (guestItems.length > 0) {
+        let mergedSuccessfully = true
+
+        for (const item of guestItems) {
+          const mergeResponse = await fetch('/api/cart', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              productId: item.productId,
+              variantId: item.variantId ?? null,
+              quantity: item.quantity,
+            }),
+          }).catch(() => null)
+
+          if (!mergeResponse?.ok) {
+            mergedSuccessfully = false
+          }
+        }
+
+        if (mergedSuccessfully) {
+          writeGuestCart([])
+          ;({ res, data } = await getServerCart())
+        }
+      }
+
+      if (!res.ok || !data) {
+        set({ items: [], subtotal: 0, itemCount: 0, mode: 'user' })
+        return
+      }
+
       set({
         items: data.items ?? [],
         subtotal: data.subtotal ?? 0,
         itemCount: data.itemCount ?? 0,
+        mode: 'user',
       })
     } finally {
       set({ isLoading: false, hasLoaded: true })
@@ -97,6 +176,10 @@ export const useCart = create<CartState>((set, get) => ({
   },
 
   addItem: async (productId, variantId, quantity = 1, optimistic) => {
+    if (!get().hasLoaded) {
+      await get().load()
+    }
+
     const prev = get()
     const normalizedVariantId = typeof variantId === 'string' && variantId.length > 0 ? variantId : null
 
@@ -111,6 +194,49 @@ export const useCart = create<CartState>((set, get) => ({
     const currentQty = existing?.quantity ?? 0
     if (typeof maxStock === 'number' && currentQty + quantity > maxStock) {
       throw new Error('Stock insuffisant')
+    }
+
+    if (prev.mode === 'guest') {
+      const nextItems =
+        existing
+          ? prev.items.map((item) =>
+              item.productId === productId && (item.variantId ?? null) === normalizedVariantId
+                ? { ...item, quantity: item.quantity + quantity }
+                : item
+            )
+          : optimistic?.product
+            ? [
+                ...prev.items,
+                {
+                  id: `guest:${productId}:${normalizedVariantId ?? 'base'}`,
+                  userId: 'guest',
+                  productId,
+                  variantId: normalizedVariantId,
+                  quantity,
+                  product: {
+                    id: optimistic.product.id,
+                    name: optimistic.product.name,
+                    slug: optimistic.product.slug,
+                    price: optimistic.product.price,
+                    stock: optimistic.product.stock,
+                    brand: optimistic.product.brand ?? null,
+                    images: optimistic.product.images ?? [],
+                  },
+                  variant: optimistic.variant ?? null,
+                } as unknown as CartItem,
+              ]
+            : prev.items
+
+      const summary = recalc(nextItems)
+      writeGuestCart(nextItems)
+      set({
+        items: nextItems,
+        subtotal: summary.subtotal,
+        itemCount: summary.itemCount,
+        isOpen: true,
+        hasLoaded: true,
+      })
+      return
     }
 
     const optimisticItem =
@@ -164,11 +290,6 @@ export const useCart = create<CartState>((set, get) => ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ productId, variantId: normalizedVariantId, quantity }),
       })
-      if (res.status === 401) {
-        set({ items: prev.items, subtotal: prev.subtotal, itemCount: prev.itemCount })
-        redirectToAuth('cart')
-        throw new Error('Connectez-vous pour ajouter un article au panier')
-      }
       const data = await safeJson<CartItem>(res)
       if (!res.ok) {
         set({ items: prev.items, subtotal: prev.subtotal, itemCount: prev.itemCount })
@@ -209,6 +330,9 @@ export const useCart = create<CartState>((set, get) => ({
 
   updateItem: async (itemId, quantity) => {
     if (quantity < 1) return
+    if (!get().hasLoaded) {
+      await get().load()
+    }
     const version = (pendingUpdateVersions.get(itemId) ?? 0) + 1
     pendingUpdateVersions.set(itemId, version)
 
@@ -231,16 +355,18 @@ export const useCart = create<CartState>((set, get) => ({
       itemCount: optimisticSummary.itemCount,
       hasLoaded: true,
     })
+
+    if (prev.mode === 'guest') {
+      writeGuestCart(optimisticItems)
+      return
+    }
+
     try {
       const res = await fetch(`/api/cart/${itemId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ quantity }),
       })
-      if (res.status === 401) {
-        redirectToAuth('cart')
-        throw new Error('Connectez-vous pour modifier votre panier')
-      }
       const data = await safeJson<CartItem>(res)
       if (!res.ok) {
         throw new Error((data as any)?.error || 'Impossible de mettre à jour le panier')
@@ -261,6 +387,9 @@ export const useCart = create<CartState>((set, get) => ({
   },
 
   removeItem: async (itemId) => {
+    if (!get().hasLoaded) {
+      await get().load()
+    }
     const prev = get()
     const prevItems = prev.items
     const optimisticItems = prevItems.filter((i) => i.id !== itemId)
@@ -272,12 +401,14 @@ export const useCart = create<CartState>((set, get) => ({
       itemCount: optimisticSummary.itemCount,
       hasLoaded: true,
     })
+
+    if (prev.mode === 'guest') {
+      writeGuestCart(optimisticItems)
+      return
+    }
+
     try {
       const res = await fetch(`/api/cart/${itemId}`, { method: 'DELETE' })
-      if (res.status === 401) {
-        redirectToAuth('cart')
-        throw new Error('Connectez-vous pour modifier votre panier')
-      }
       if (!res.ok) {
         const err = await safeJson<{ error?: string }>(res)
         throw new Error(err?.error || 'Impossible de supprimer l’article')
@@ -289,16 +420,21 @@ export const useCart = create<CartState>((set, get) => ({
   },
 
   clearCart: async () => {
+    if (!get().hasLoaded) {
+      await get().load()
+    }
     const prev = get()
     const prevItems = prev.items
 
     set({ items: [], subtotal: 0, itemCount: 0, hasLoaded: true })
+
+    if (prev.mode === 'guest') {
+      writeGuestCart([])
+      return
+    }
+
     try {
       const res = await fetch('/api/cart', { method: 'DELETE' })
-      if (res.status === 401) {
-        redirectToAuth('cart')
-        throw new Error('Connectez-vous pour modifier votre panier')
-      }
       if (!res.ok) {
         const err = await safeJson<{ error?: string }>(res)
         throw new Error(err?.error || 'Impossible de vider le panier')

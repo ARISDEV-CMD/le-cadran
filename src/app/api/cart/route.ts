@@ -32,7 +32,7 @@ const cartItemSelect = {
 export async function GET() {
   const session = await auth()
   if (!session?.user?.id) {
-    return NextResponse.json({ items: [], subtotal: 0, itemCount: 0 })
+    return NextResponse.json({ items: [], subtotal: 0, itemCount: 0, isAuthenticated: false })
   }
 
   const items = await prisma.cartItem.findMany({
@@ -48,7 +48,7 @@ export async function GET() {
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0)
 
-  return NextResponse.json({ items, subtotal, itemCount })
+  return NextResponse.json({ items, subtotal, itemCount, isAuthenticated: true })
 }
 
 // POST /api/cart

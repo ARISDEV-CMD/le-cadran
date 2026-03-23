@@ -2,13 +2,13 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
 import { Heart, ShoppingCart, Eye, Watch, ImageOff, ShieldCheck } from 'lucide-react'
 import { formatPrice, getDiscountPercent } from '@/lib/utils'
 import { useCart } from '@/hooks/useCart'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useWishlist } from '@/hooks/useWishlist'
 
 interface ProductCardProps {
   id: string
@@ -29,21 +29,33 @@ interface ProductCardProps {
 export default function ProductCard({
   id, name, slug, description, price, comparePrice, image, brand, stock, featured, category, flat = false
 }: ProductCardProps & { flat?: boolean }) {
-  const router = useRouter()
-  const pathname = usePathname()
   const productHref = `/shop/products/${slug}`
   const { addItem } = useCart()
-  const [wish, setWish] = useState(false)
+  const { itemIds, toggleProduct } = useWishlist()
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageError, setImageError] = useState(false)
   const discount = getDiscountPercent(price, comparePrice ?? 0)
   const isOutOfStock = stock === 0
   const isLowStock = stock > 0 && stock <= 5
+  const wish = itemIds.has(id)
   const teaser =
     description?.replace(/\s+/g, ' ').trim() ||
     (brand
       ? `Découvrez cette sélection ${category.toLowerCase()} signée ${brand} et ouvrez la fiche pour la suite.`
       : `Découvrez cette pièce ${category.toLowerCase()} et cliquez pour continuer la lecture.`)
+  const wishlistProduct = useMemo(() => ({
+    id,
+    name,
+    slug,
+    description,
+    price,
+    comparePrice,
+    image,
+    brand,
+    category,
+    stock,
+    featured,
+  }), [brand, category, comparePrice, description, featured, id, image, name, price, slug, stock])
 
   useEffect(() => {
     setImageLoaded(false)
@@ -75,19 +87,7 @@ export default function ProductCard({
     e.preventDefault()
     e.stopPropagation()
     try {
-      const res = await fetch('/api/wishlist', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ productId: id }),
-      })
-      const data = await res.json().catch(() => null)
-      if (res.status === 401) {
-        router.push(`/auth/connexion?callbackUrl=${encodeURIComponent(pathname)}`)
-        return
-      }
-      if (!res.ok) throw new Error(data?.error || 'Erreur favoris')
-      const added = Boolean(data?.added)
-      setWish(added)
+      const added = await toggleProduct(wishlistProduct)
       toast.success(added ? 'Ajouté aux favoris' : 'Retiré des favoris')
     } catch (err: any) {
       toast.error(err?.message ?? 'Erreur favoris')

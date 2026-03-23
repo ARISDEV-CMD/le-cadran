@@ -9,6 +9,7 @@ export interface Product {
   comparePrice?: number | null
   sku?: string | null
   stock: number
+  gender?: string
   isActive: boolean
   isFeatured: boolean
   categoryId: string
