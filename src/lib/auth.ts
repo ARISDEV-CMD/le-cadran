@@ -5,7 +5,6 @@ import type { Provider } from 'next-auth/providers'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 import { z } from 'zod'
-import { sendNotificationToUser } from '@/lib/notifications'
 
 const loginSchema = z.object({
   email:    z.string().email(),
@@ -31,22 +30,14 @@ async function syncGoogleUser(params: {
         lastLoginAt: new Date(),
         lastActiveAt: new Date(),
       },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        image: true,
+        role: true,
+      },
     })
-
-    try {
-      await sendNotificationToUser(
-        updatedUser.id,
-        'Connexion Google réussie',
-        'Votre espace Le Cadran est prêt. Retrouvez vos commandes, favoris et nouveautés.',
-        undefined,
-        {
-          type: 'ACCOUNT',
-          url: '/shop/profile',
-        }
-      )
-    } catch (error) {
-      console.error('[AUTH_GOOGLE_LOGIN_NOTIFY]', error)
-    }
 
     return { user: updatedUser, isNewUser: false }
   }
@@ -61,33 +52,104 @@ async function syncGoogleUser(params: {
       lastLoginAt: new Date(),
       lastActiveAt: new Date(),
     },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      image: true,
+      role: true,
+    },
   })
 
-  try {
-    const { createNotificationForUser, sendNotificationToAdmins } = await import('@/lib/notifications')
-
-    await Promise.allSettled([
-      createNotificationForUser(createdUser.id, {
-        type: 'ACCOUNT',
-        title: 'Bienvenue chez Le Cadran',
-        body: 'Votre compte Google est prêt. Retrouvez vos favoris, commandes et nouveautés en un clic.',
-        url: '/shop/profile',
-      }),
-      sendNotificationToAdmins(
-        'Nouveau compte Google créé',
-        `${createdUser.name || createdUser.email} vient de créer un compte via Google.`,
-        { email: createdUser.email },
-        {
-          type: 'ACCOUNT',
-          url: '/admin/customers',
-        }
-      ),
-    ])
-  } catch (error) {
-    console.error('[AUTH_GOOGLE_REGISTER_NOTIFY]', error)
-  }
-
   return { user: createdUser, isNewUser: true }
+}
+
+function scheduleAuthSideEffects(params: {
+  userId: string
+  email: string
+  name?: string | null
+  provider: 'credentials' | 'google'
+  isNewUser?: boolean
+}) {
+  void (async () => {
+    try {
+      const { createNotificationForUser, sendPushNotificationToUser, sendNotificationToAdmins } = await import('@/lib/notifications')
+
+      if (params.provider === 'credentials') {
+        await Promise.allSettled([
+          createNotificationForUser(params.userId, {
+            type: 'ACCOUNT',
+            title: 'Connexion réussie',
+            body: 'Votre espace Le Cadran est prêt. Retrouvez vos commandes, favoris et nouveautés.',
+            url: '/shop/profile',
+          }),
+          sendPushNotificationToUser(
+            params.userId,
+            'Connexion réussie',
+            'Votre espace Le Cadran est prêt. Retrouvez vos commandes, favoris et nouveautés.',
+            undefined,
+            {
+              type: 'ACCOUNT',
+              url: '/shop/profile',
+            }
+          ),
+        ])
+        return
+      }
+
+      if (params.isNewUser) {
+        await Promise.allSettled([
+          createNotificationForUser(params.userId, {
+            type: 'ACCOUNT',
+            title: 'Bienvenue chez Le Cadran',
+            body: 'Votre compte Google est prêt. Retrouvez vos favoris, commandes et nouveautés en un clic.',
+            url: '/shop/profile',
+          }),
+          sendPushNotificationToUser(
+            params.userId,
+            'Bienvenue chez Le Cadran',
+            'Votre compte Google est prêt. Retrouvez vos favoris, commandes et nouveautés en un clic.',
+            undefined,
+            {
+              type: 'ACCOUNT',
+              url: '/shop/profile',
+            }
+          ),
+          sendNotificationToAdmins(
+            'Nouveau compte Google créé',
+            `${params.name || params.email} vient de créer un compte via Google.`,
+            { email: params.email },
+            {
+              type: 'ACCOUNT',
+              url: '/admin/customers',
+            }
+          ),
+        ])
+        return
+      }
+
+      await Promise.allSettled([
+        createNotificationForUser(params.userId, {
+          type: 'ACCOUNT',
+          title: 'Connexion Google réussie',
+          body: 'Votre espace Le Cadran est prêt. Retrouvez vos commandes, favoris et nouveautés.',
+          url: '/shop/profile',
+        }),
+        sendPushNotificationToUser(
+          params.userId,
+          'Connexion Google réussie',
+          'Votre espace Le Cadran est prêt. Retrouvez vos commandes, favoris et nouveautés.',
+          undefined,
+          {
+            type: 'ACCOUNT',
+            url: '/shop/profile',
+          }
+        ),
+      ])
+    } catch (error) {
+      console.error('[AUTH_SIDE_EFFECTS]', error)
+    }
+  })()
 }
 
 const providers: Provider[] = [
@@ -117,20 +179,12 @@ const providers: Provider[] = [
         },
       })
 
-      try {
-        await sendNotificationToUser(
-          user.id,
-          'Connexion réussie',
-          'Votre espace Le Cadran est prêt. Retrouvez vos commandes, favoris et nouveautés.',
-          undefined,
-          {
-            type: 'ACCOUNT',
-            url: '/shop/profile',
-          }
-        )
-      } catch (error) {
-        console.error('[AUTH_LOGIN_NOTIFY]', error)
-      }
+      scheduleAuthSideEffects({
+        userId: user.id,
+        email: user.email,
+        name: user.name,
+        provider: 'credentials',
+      })
 
       return {
         id:    user.id,
@@ -174,21 +228,37 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       if (!isEmailVerified) return false
 
-      await syncGoogleUser({
+      const syncedUser = await syncGoogleUser({
         email,
         name: user.name,
         image: user.image,
+      })
+
+      ;(user as typeof user & { id?: string; role?: string }).id = syncedUser.user.id
+      ;(user as typeof user & { id?: string; role?: string }).role = syncedUser.user.role
+      user.email = syncedUser.user.email
+      user.name = syncedUser.user.name
+      user.image = syncedUser.user.image
+
+      scheduleAuthSideEffects({
+        userId: syncedUser.user.id,
+        email: syncedUser.user.email,
+        name: syncedUser.user.name,
+        provider: 'google',
+        isNewUser: syncedUser.isNewUser,
       })
 
       return true
     },
     async jwt({ token, user, account }) {
       if (user) {
-        token.id   = user.id
-        token.role = (user as any).role
+        token.id = (user as typeof user & { id?: string }).id
+        token.role = (user as typeof user & { role?: string }).role
+        token.picture = user.image ?? token.picture
+        token.name = user.name ?? token.name
       }
 
-      if (token.email && (!token.id || account?.provider === 'google')) {
+      if (token.email && !token.id) {
         const dbUser = await prisma.user.findUnique({
           where: { email: token.email.toLowerCase() },
           select: { id: true, role: true, image: true, name: true },

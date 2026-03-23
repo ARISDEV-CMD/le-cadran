@@ -1,17 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react'
 import { signIn } from 'next-auth/react'
 import toast from 'react-hot-toast'
+import GoogleRedirectOverlay from '@/components/auth/GoogleRedirectOverlay'
 
 export default function RegisterPage() {
   const router = useRouter()
   const [form, setForm] = useState({ name: '', email: '', password: '', phone: '' })
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
+  const [googlePhase, setGooglePhase] = useState<'redirecting' | 'chooser' | 'finalizing'>('redirecting')
   const [showPassword, setShowPassword] = useState(false)
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -39,14 +41,30 @@ export default function RegisterPage() {
   const handleGoogleSignIn = async () => {
     try {
       setGoogleLoading(true)
+      setGooglePhase('redirecting')
       await signIn('google', { callbackUrl: '/shop/profile' })
-    } finally {
+    } catch {
       setGoogleLoading(false)
+      toast.error('Impossible de lancer la connexion Google pour le moment.')
     }
   }
 
+  useEffect(() => {
+    if (!googleLoading) return
+
+    const chooserTimer = window.setTimeout(() => setGooglePhase('chooser'), 1200)
+    const finalizingTimer = window.setTimeout(() => setGooglePhase('finalizing'), 5000)
+
+    return () => {
+      window.clearTimeout(chooserTimer)
+      window.clearTimeout(finalizingTimer)
+    }
+  }, [googleLoading])
+
   return (
-    <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center p-4">
+    <>
+      <GoogleRedirectOverlay open={googleLoading} phase={googlePhase} />
+      <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center p-4">
       {/* Back button */}
       <div className="w-full max-w-[480px] mb-6">
         <Link 
@@ -163,6 +181,7 @@ export default function RegisterPage() {
           </p>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   )
 }

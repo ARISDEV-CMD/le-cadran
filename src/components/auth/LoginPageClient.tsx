@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react'
 import { signIn } from 'next-auth/react'
 import toast from 'react-hot-toast'
 import { cn } from '@/lib/utils'
+import GoogleRedirectOverlay from '@/components/auth/GoogleRedirectOverlay'
 
 export default function LoginPageClient() {
   const router = useRouter()
@@ -17,6 +18,7 @@ export default function LoginPageClient() {
   const [form, setForm] = useState({ email: '', password: '' })
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
+  const [googlePhase, setGooglePhase] = useState<'redirecting' | 'chooser' | 'finalizing'>('redirecting')
   const [showPassword, setShowPassword] = useState(false)
 
   const reasonMessage =
@@ -73,14 +75,30 @@ export default function LoginPageClient() {
   const handleGoogleSignIn = async () => {
     try {
       setGoogleLoading(true)
+      setGooglePhase('redirecting')
       await signIn('google', { callbackUrl })
-    } finally {
+    } catch {
       setGoogleLoading(false)
+      toast.error('Impossible de lancer la connexion Google pour le moment.')
     }
   }
 
+  useEffect(() => {
+    if (!googleLoading) return
+
+    const chooserTimer = window.setTimeout(() => setGooglePhase('chooser'), 1200)
+    const finalizingTimer = window.setTimeout(() => setGooglePhase('finalizing'), 5000)
+
+    return () => {
+      window.clearTimeout(chooserTimer)
+      window.clearTimeout(finalizingTimer)
+    }
+  }, [googleLoading])
+
   return (
-    <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center p-4">
+    <>
+      <GoogleRedirectOverlay open={googleLoading} phase={googlePhase} />
+      <div className="min-h-screen bg-[#f4f7fb] flex flex-col items-center justify-center p-4">
       {/* Back button */}
       <div className="w-full max-w-[480px] mb-6">
         <Link 
@@ -198,6 +216,7 @@ export default function LoginPageClient() {
           </Link>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   )
 }
