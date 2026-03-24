@@ -178,7 +178,7 @@ export default function SearchOverlay({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="fixed inset-0 z-[70] bg-white sm:bg-black/18"
+            className="fixed inset-0 z-[70] bg-white sm:bg-transparent"
             onClick={onClose}
             aria-hidden="true"
           />

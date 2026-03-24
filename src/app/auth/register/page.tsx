@@ -7,6 +7,8 @@ import { Eye, EyeOff, ArrowLeft } from 'lucide-react'
 import { signIn } from 'next-auth/react'
 import toast from 'react-hot-toast'
 import GoogleRedirectOverlay from '@/components/auth/GoogleRedirectOverlay'
+import PhoneInput from '@/components/ui/PhoneInput'
+import { cn } from '@/lib/utils'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -15,9 +17,14 @@ export default function RegisterPage() {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [googlePhase, setGooglePhase] = useState<'redirecting' | 'chooser' | 'finalizing'>('redirecting')
   const [showPassword, setShowPassword] = useState(false)
+  const [phoneError, setPhoneError] = useState('')
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (form.phone && phoneError) {
+      toast.error(phoneError)
+      return
+    }
     setLoading(true)
     try {
       const res = await fetch('/api/auth/register', {
@@ -126,15 +133,17 @@ export default function RegisterPage() {
               />
             </div>
 
-            <div>
-              <input
-                type="tel"
-                value={form.phone}
-                onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
-                className="w-full px-4 py-3 bg-white border border-[#e2e8f0] rounded-md focus:outline-none focus:border-[#24bcb8] text-[#0d1b3e] text-sm transition-all"
-                placeholder="Phone (optional: +237...)"
-              />
-            </div>
+            <PhoneInput
+              label="Téléphone"
+              value={form.phone}
+              onChange={(phone) => setForm((current) => ({ ...current, phone }))}
+              onMetaChange={(meta) => setPhoneError(meta.international && !meta.isValid ? meta.message : '')}
+              shellClassName="items-start"
+              buttonClassName="rounded-md border-[#e2e8f0]"
+              inputClassName="rounded-md border-[#e2e8f0] focus:border-[#24bcb8]"
+              helperText={phoneError || undefined}
+              helperClassName={cn('text-[#637089]', phoneError && 'text-red-500')}
+            />
 
             <div className="relative">
               <input

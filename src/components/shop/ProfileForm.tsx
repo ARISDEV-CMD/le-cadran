@@ -1,9 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { cn } from '@/lib/utils'
 import { logoutAndRedirect } from '@/lib/auth-client'
+import PhoneInput from '@/components/ui/PhoneInput'
+import { parseStoredPhone } from '@/lib/phone'
 
 export default function ProfileForm({
   initialName,
@@ -17,9 +19,19 @@ export default function ProfileForm({
   const [name, setName] = useState(initialName)
   const [phone, setPhone] = useState(initialPhone)
   const [loading, setLoading] = useState(false)
+  const [phoneError, setPhoneError] = useState('')
+
+  useEffect(() => {
+    const parsed = parseStoredPhone(initialPhone)
+    setPhone(parsed.international)
+  }, [initialPhone])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (phone && phoneError) {
+      toast.error(phoneError)
+      return
+    }
     setLoading(true)
     try {
       const res = await fetch('/api/users/me', {
@@ -54,10 +66,17 @@ export default function ProfileForm({
       </div>
 
       <div>
-        <label className="text-xs tracking-widest uppercase text-silver-400 mb-2 block font-sans">
-          Téléphone
-        </label>
-        <input value={phone} onChange={(e) => setPhone(e.target.value)} className="input-luxury" placeholder="+237 6XX XXX XXX" />
+        <PhoneInput
+          label="Téléphone"
+          value={phone}
+          onChange={setPhone}
+          onMetaChange={(meta) => setPhoneError(meta.international && !meta.isValid ? meta.message : '')}
+          shellClassName="items-start"
+          buttonClassName="input-luxury h-[50px] rounded-[12px] px-3 py-0"
+          inputClassName="input-luxury"
+          helperText={phoneError || undefined}
+          helperClassName={cn(phoneError ? 'text-red-500' : undefined)}
+        />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
