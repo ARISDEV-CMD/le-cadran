@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { initiatePayment, checkAndUpdatePayment } from '@/lib/mobile-money'
+import { parseStoredPhone, validatePhoneForCountry } from '@/lib/phone'
 
 // POST /api/payment/mobile-money  - Initier un paiement
 export async function POST(req: NextRequest) {
@@ -16,6 +17,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'orderId, provider et phone requis' }, { status: 400 })
   }
 
+  const parsed = parseStoredPhone(phone)
+  const validation = validatePhoneForCountry(parsed.country, parsed.nationalDigits)
+
+  if (!validation.isValid) {
+    return NextResponse.json({ error: validation.message }, { status: 400 })
+  }
+
   // Vérifier que la commande appartient à l'utilisateur
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId: session.user.id, paymentStatus: 'PENDING' },
@@ -28,7 +36,7 @@ export async function POST(req: NextRequest) {
 
   const result = await initiatePayment({
     provider,
-    phone,
+    phone: validation.value,
     amount: order.total,
     orderId: order.id,
     customerName: user?.name ?? 'Client',
@@ -40,7 +48,7 @@ export async function POST(req: NextRequest) {
       where: { id: order.id },
       data: {
         mobileMoneyRef: result.reference,
-        mobileMoneyPhone: phone,
+        mobileMoneyPhone: validation.value,
         paymentMethod: provider === 'ORANGE_CM' ? 'ORANGE_MONEY' : 'MTN_MONEY',
       },
     })

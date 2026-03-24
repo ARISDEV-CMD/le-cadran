@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { generateOrderNumber } from '@/lib/utils'
+import { parseStoredPhone, validatePhoneForCountry } from '@/lib/phone'
 
 // GET /api/orders  (mes commandes)
 export async function GET(req: NextRequest) {
@@ -58,6 +59,27 @@ export async function POST(req: NextRequest) {
     newAddress,
   } = await req.json()
 
+  let normalizedNewAddress = null
+  if (newAddress) {
+    const phone = typeof newAddress.phone === 'string' ? newAddress.phone.trim() : ''
+
+    if (!phone) {
+      return NextResponse.json({ error: 'Le numéro de téléphone de livraison est requis.' }, { status: 400 })
+    }
+
+    const parsed = parseStoredPhone(phone)
+    const validation = validatePhoneForCountry(parsed.country, parsed.nationalDigits)
+
+    if (!validation.isValid) {
+      return NextResponse.json({ error: validation.message }, { status: 400 })
+    }
+
+    normalizedNewAddress = {
+      ...newAddress,
+      phone: validation.value,
+    }
+  }
+
   // Récupérer le panier
   const cartItems = await prisma.cartItem.findMany({
     where:   { userId },
@@ -88,9 +110,9 @@ export async function POST(req: NextRequest) {
 
   // Créer adresse si nécessaire
   let finalAddressId = addressId
-  if (!addressId && newAddress) {
+  if (!addressId && normalizedNewAddress) {
     const addr = await prisma.address.create({
-      data: { userId: session.user.id, ...newAddress },
+      data: { userId: session.user.id, ...normalizedNewAddress },
     })
     finalAddressId = addr.id
   }

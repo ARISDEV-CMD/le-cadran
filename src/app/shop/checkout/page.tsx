@@ -6,9 +6,10 @@ import { useSession } from 'next-auth/react'
 import { useCart } from '@/hooks/useCart'
 import { formatPrice } from '@/lib/utils'
 import toast from 'react-hot-toast'
-import { CreditCard, Smartphone, Package, MapPin, ChevronRight, Check, Shield } from 'lucide-react'
+import { CreditCard, Package, Check, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import PhoneInput from '@/components/ui/PhoneInput'
 
 interface AddressForm {
   fullName: string
@@ -25,6 +26,8 @@ export default function CheckoutPage() {
 
   const [paymentMethod, setPaymentMethod] = useState('ORANGE_MONEY')
   const [mobilePhone,   setMobilePhone]   = useState('')
+  const [shippingPhoneError, setShippingPhoneError] = useState('')
+  const [mobilePhoneError, setMobilePhoneError] = useState('')
   const [shippingRequested, setShippingRequested] = useState(true)
   const [address,       setAddress]       = useState<AddressForm>({
     fullName: session?.user?.name ?? '',
@@ -92,8 +95,18 @@ export default function CheckoutPage() {
       return
     }
 
+    if (shippingRequested && address.phone && shippingPhoneError) {
+      toast.error(shippingPhoneError)
+      return
+    }
+
     if (['ORANGE_MONEY', 'MTN_MONEY'].includes(paymentMethod) && !mobilePhone) {
       toast.error('Veuillez saisir votre numéro Mobile Money')
+      return
+    }
+
+    if (['ORANGE_MONEY', 'MTN_MONEY'].includes(paymentMethod) && mobilePhoneError) {
+      toast.error(mobilePhoneError)
       return
     }
 
@@ -154,6 +167,7 @@ export default function CheckoutPage() {
     {
       id: 'ORANGE_MONEY',
       label: 'Orange Money',
+      available: true,
       phone: true,
       icon: (
         <span className="flex items-center justify-center bg-[#FF7900] text-white text-[10px] font-bold px-2 py-0.5 rounded-sm ring-1 ring-black/5 h-5">
@@ -165,6 +179,7 @@ export default function CheckoutPage() {
     {
       id: 'MTN_MONEY',
       label: 'MTN MoMo',
+      available: true,
       phone: true,
       icon: (
         <span className="flex items-center justify-center bg-[#ffcc00] text-[#000000] text-[10px] font-bold px-2 py-0.5 rounded-full ring-1 ring-black/10 h-5">
@@ -176,6 +191,7 @@ export default function CheckoutPage() {
     {
       id: 'CASH_ON_DELIVERY',
       label: 'Paiement Espèces',
+      available: false,
       phone: false,
       icon: (
         <span className="flex items-center justify-center bg-[#f8fafc] text-[#637089] text-[9px] uppercase font-bold px-2 py-0.5 rounded-sm border border-[#e2e8f0] h-5">
@@ -246,7 +262,16 @@ export default function CheckoutPage() {
                     </div>
                     <div>
                       <label className="text-[10px] tracking-widest uppercase text-[#637089] mb-2 block font-bold">Téléphone *</label>
-                      <input className="input-luxury" value={address.phone} onChange={e => setAddress(a => ({ ...a, phone: e.target.value }))} placeholder="+237 6XX XXX XXX" type="tel" />
+                      <PhoneInput
+                        value={address.phone}
+                        onChange={(phone) => setAddress((current) => ({ ...current, phone }))}
+                        onMetaChange={(meta) => setShippingPhoneError(meta.international && !meta.isValid ? meta.message : '')}
+                        placeholder="612 34 56 78"
+                        buttonClassName="input-luxury h-[50px] rounded-[12px] px-3 py-0"
+                        inputClassName="input-luxury"
+                        helperText={shippingPhoneError || undefined}
+                        helperClassName={cn(shippingPhoneError && 'text-red-500')}
+                      />
                     </div>
                     <div className="sm:col-span-2">
                       <label className="text-[10px] tracking-widest uppercase text-[#637089] mb-2 block font-bold">Adresse *</label>
@@ -276,18 +301,37 @@ export default function CheckoutPage() {
                   <label
                     key={method.id}
                     className={cn(
-                      'flex items-start gap-3 rounded-lg border p-3.5 transition-all cursor-pointer sm:items-center sm:gap-4 sm:p-4',
-                      paymentMethod === method.id
-                        ? 'border-[#24bcb8] bg-[#effdfc]'
-                        : 'border-[#e2e8f0] hover:border-[#c3d0e4]'
+                      'group relative flex items-start gap-3 rounded-lg border p-3.5 transition-all sm:items-center sm:gap-4 sm:p-4',
+                      method.available
+                        ? paymentMethod === method.id
+                          ? 'cursor-pointer border-[#24bcb8] bg-[#effdfc]'
+                          : 'cursor-pointer border-[#e2e8f0] hover:border-[#c3d0e4]'
+                        : 'cursor-not-allowed border-[#e2e8f0] bg-[#f8fafc] opacity-55'
                     )}
+                    title={method.available ? undefined : 'Pas encore disponible'}
                   >
-                    <input type="radio" name="payment" value={method.id} checked={paymentMethod === method.id} onChange={() => setPaymentMethod(method.id)} className="sr-only" />
+                    {!method.available ? (
+                      <span className="pointer-events-none absolute right-3 top-3 hidden rounded-full bg-[#0d1b3e] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white shadow-sm group-hover:inline-flex">
+                        Pas encore disponible
+                      </span>
+                    ) : null}
+                    <input
+                      type="radio"
+                      name="payment"
+                      value={method.id}
+                      checked={paymentMethod === method.id}
+                      onChange={() => {
+                        if (!method.available) return
+                        setPaymentMethod(method.id)
+                      }}
+                      disabled={!method.available}
+                      className="sr-only"
+                    />
                     <div className={cn(
                       'w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-colors',
-                      paymentMethod === method.id ? 'border-[#24bcb8]' : 'border-[#cbd5e1]'
+                      paymentMethod === method.id && method.available ? 'border-[#24bcb8]' : 'border-[#cbd5e1]'
                     )}>
-                      {paymentMethod === method.id && <div className="w-2.5 h-2.5 rounded-full bg-[#24bcb8]" />}
+                      {paymentMethod === method.id && method.available ? <div className="w-2.5 h-2.5 rounded-full bg-[#24bcb8]" /> : null}
                     </div>
                     <div className="flex-1">
                       <div className="mb-1 flex items-center justify-between gap-3">
@@ -303,8 +347,16 @@ export default function CheckoutPage() {
               {['ORANGE_MONEY', 'MTN_MONEY'].includes(paymentMethod) && (
                 <div className="mt-4 pt-4 border-t border-[#f1f5f9] animate-fade-in">
                   <label className="text-[10px] tracking-widest uppercase text-[#637089] mb-2 block font-bold">Numéro MoMo/OM *</label>
-                  <input className="input-luxury font-mono" value={mobilePhone} onChange={e => setMobilePhone(e.target.value)} placeholder="6XX XXX XXX" type="tel" />
-                  <p className="text-[11px] text-[#637089] mt-2 italic">Vous recevrez une notification de confirmation sur ce numéro.</p>
+                  <PhoneInput
+                    value={mobilePhone}
+                    onChange={setMobilePhone}
+                    onMetaChange={(meta) => setMobilePhoneError(meta.international && !meta.isValid ? meta.message : '')}
+                    placeholder="612 34 56 78"
+                    buttonClassName="input-luxury h-[50px] rounded-[12px] px-3 py-0"
+                    inputClassName="input-luxury font-mono"
+                    helperText={mobilePhoneError || 'Vous recevrez une notification de confirmation sur ce numéro.'}
+                    helperClassName={cn('italic', mobilePhoneError ? 'text-red-500 not-italic' : 'text-[#637089]')}
+                  />
                 </div>
               )}
             </div>
