@@ -15,7 +15,10 @@ export default function ProductDetailSkeleton() {
 
         <div className="grid grid-cols-1 gap-5 rounded-[14px] bg-white p-3.5 sm:rounded-xl sm:p-5 lg:grid-cols-2 lg:gap-10 xl:gap-16 xl:p-8">
           <div className="space-y-3">
-            <Skeleton className="aspect-square w-full rounded-xl" />
+            <div className="relative overflow-hidden rounded-xl bg-[radial-gradient(circle_at_top,rgba(36,188,184,0.08),transparent_62%)]">
+              <Skeleton className="aspect-square w-full rounded-xl" />
+              <Skeleton className="absolute left-1/2 top-1/2 h-[56%] w-[56%] -translate-x-1/2 -translate-y-1/2 rounded-[22px]" />
+            </div>
             <div className="grid grid-cols-4 gap-2">
               {Array.from({ length: 4 }).map((_, index) => (
                 <Skeleton key={index} className="aspect-square rounded-lg" />
@@ -30,7 +33,10 @@ export default function ProductDetailSkeleton() {
               <Skeleton className="h-3 w-24 rounded" />
             </div>
             <Skeleton className="h-10 w-[85%] rounded sm:h-12" />
-            <Skeleton className="h-8 w-40 rounded" />
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-8 w-40 rounded" />
+              <Skeleton className="h-5 w-14 rounded" />
+            </div>
             <Skeleton className="h-4 w-28 rounded" />
 
             <div>

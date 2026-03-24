@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 
 export default function ShopProductsPageSkeleton() {
   return (
-    <div className="min-h-screen bg-[#f4f7fb] pt-24 pb-20">
+    <div className="min-h-screen bg-white pt-24 pb-20">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <div className="py-10 text-center">
           <Skeleton className="mx-auto h-3 w-16 rounded sm:h-4 sm:w-20" />

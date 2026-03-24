@@ -1,4 +1,4 @@
 import { cn } from '@/lib/utils'
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('skeleton rounded-sm', className)} />
+  return <div aria-hidden="true" className={cn('skeleton rounded-sm', className)} />
 }

@@ -69,6 +69,40 @@ body.theme-light {
   line-height: 1.6;
 }
 
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #edf2f8 0%, #e8eef6 100%);
+  box-shadow: inset 0 0 0 1px rgba(219, 229, 240, 0.8);
+}
+
+.skeleton::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      105deg,
+      transparent 0%,
+      rgba(36, 188, 184, 0.14) 22%,
+      rgba(255, 255, 255, 0.92) 42%,
+      rgba(212, 175, 55, 0.14) 58%,
+      transparent 78%
+    );
+  background-size: 220% 100%;
+  animation: skeletonSweep 1.7s ease-in-out infinite;
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: auto 10% 10% 10%;
+  height: 28%;
+  border-radius: inherit;
+  background: radial-gradient(circle at center, rgba(36, 188, 184, 0.08), transparent 70%);
+  opacity: 0.85;
+}
+
 /* ── Scrollbar ── */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: #eef3f8; }
@@ -336,6 +370,15 @@ h1, h2, h3, h4, h5 {
   color: #546179;
   font-size: 14px;
   line-height: 1.7;
+}
+
+@keyframes skeletonSweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -30% 0;
+  }
 }
 
 /* ── Page animations ── */
