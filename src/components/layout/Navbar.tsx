@@ -12,6 +12,8 @@ import {
   Headphones,
   Heart,
   Menu,
+  Minus,
+  Plus,
   Search,
   ShoppingCart,
   User,
@@ -79,6 +81,7 @@ export default function Navbar() {
 
   const [mobileOpen, setMobileOpen] = useState(false)
   const [mobileExpandedRoot, setMobileExpandedRoot] = useState<string | null>(null)
+  const [mobileExpandedBranch, setMobileExpandedBranch] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [categoryRoots, setCategoryRoots] = useState<NavCategoryNode[]>([])
   const [activeRootSlug, setActiveRootSlug] = useState<string | null>(null)
@@ -104,6 +107,7 @@ export default function Navbar() {
     setActiveRootSlug(null)
     setMobileOpen(false)
     setMobileExpandedRoot(null)
+    setMobileExpandedBranch(null)
   }, [pathname])
 
   useEffect(() => {
@@ -223,6 +227,22 @@ export default function Navbar() {
       })),
     [roots]
   )
+
+  const toggleMobileRoot = (slug: string) => {
+    const next = mobileExpandedRoot === slug ? null : slug
+    setMobileExpandedRoot(next)
+    setMobileExpandedBranch(null)
+  }
+
+  const toggleMobileBranch = (slug: string) => {
+    setMobileExpandedBranch((current) => (current === slug ? null : slug))
+  }
+
+  useEffect(() => {
+    if (mobileOpen) return
+    setMobileExpandedRoot(null)
+    setMobileExpandedBranch(null)
+  }, [mobileOpen])
 
   const openMega = (slug: string) => {
     if (megaCloseTimer.current) clearTimeout(megaCloseTimer.current)
@@ -562,26 +582,42 @@ export default function Navbar() {
                   const hasChildren = (root.children?.length ?? 0) > 0
 
                   return (
-                    <div key={root.slug} className="overflow-hidden rounded-[12px] border border-white/10 bg-white">
-                      <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-                        <Link
-                          href={categoryHref(root.slug)}
-                          onClick={() => setMobileOpen(false)}
-                          className="min-w-0 text-sm font-bold text-midnight"
+                    <div key={root.slug} className="overflow-hidden rounded-[18px] border border-[#d8e3f0] bg-white shadow-[0_10px_26px_rgba(11,23,63,0.08)]">
+                      <div className="flex items-center justify-between gap-3 px-4 py-4">
+                        <button
+                          type="button"
+                          onClick={() => (hasChildren ? toggleMobileRoot(root.slug) : setMobileOpen(false))}
+                          className="min-w-0 flex-1 text-left"
+                          aria-expanded={hasChildren ? expanded : undefined}
+                          aria-controls={hasChildren ? `mobile-root-${root.slug}` : undefined}
                         >
-                          {root.name}
-                        </Link>
+                          <span className="block text-[1.02rem] font-extrabold text-[#10214a]">{root.name}</span>
+                          <span className="mt-1 block text-[12px] text-[#6c7a96]">
+                            {hasChildren
+                              ? `${root.children?.length ?? 0} sous-catégories à explorer`
+                              : 'Découvrez cette sélection en un clic.'}
+                          </span>
+                        </button>
 
                         {hasChildren ? (
                           <button
                             type="button"
-                            onClick={() => setMobileExpandedRoot(expanded ? null : root.slug)}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500"
+                            onClick={() => toggleMobileRoot(root.slug)}
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/70 text-[#0d1b3e] transition-colors hover:bg-[#f4fffe]"
                             aria-label={expanded ? `Réduire ${root.name}` : `Déployer ${root.name}`}
                           >
-                            <ChevronDown size={16} className={cn('transition-transform', expanded && 'rotate-180')} />
+                            {expanded ? <Minus size={18} /> : <Plus size={18} />}
                           </button>
-                        ) : null}
+                        ) : (
+                          <Link
+                            href={categoryHref(root.slug)}
+                            onClick={() => setMobileOpen(false)}
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/70 text-[#0d1b3e]"
+                            aria-label={`Voir ${root.name}`}
+                          >
+                            <ChevronRight size={18} />
+                          </Link>
+                        )}
                       </div>
 
                       <AnimatePresence initial={false}>
@@ -591,35 +627,96 @@ export default function Navbar() {
                             animate={{ height: 'auto', opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
                             transition={{ duration: 0.18, ease: 'easeOut' }}
-                            className="overflow-hidden border-t border-border-cadran bg-slate-50"
+                            id={`mobile-root-${root.slug}`}
+                            className="overflow-hidden border-t border-[#e4ebf5] bg-[#fbfdff]"
                           >
-                            <div className="space-y-3 px-4 py-4">
-                              {root.children!.map((sub) => (
-                                <div key={sub.slug}>
-                                  <Link
-                                    href={categoryHref(sub.slug)}
-                                    onClick={() => setMobileOpen(false)}
-                                    className="text-sm font-bold text-charcoal"
-                                  >
-                                    {sub.name}
-                                  </Link>
+                            <div className="px-4 py-2">
+                              <Link
+                                href={categoryHref(root.slug)}
+                                onClick={() => setMobileOpen(false)}
+                                className="mb-1 inline-flex text-[13px] font-bold text-[#0f8f85]"
+                              >
+                                Voir tout {root.name}
+                              </Link>
 
-                                  {(sub.children?.length ?? 0) > 0 ? (
-                                    <div className="mt-2 flex flex-wrap gap-2">
-                                      {sub.children!.slice(0, 6).map((leaf) => (
-                                        <Link
-                                          key={leaf.slug}
-                                          href={categoryHref(leaf.slug)}
-                                          onClick={() => setMobileOpen(false)}
-                                          className="rounded-full border border-border-cadran bg-white px-3 py-1.5 text-xs font-medium text-charcoal"
+                              <div className="divide-y divide-[#e4ebf5]">
+                                {root.children!.map((sub) => {
+                                  const branchExpanded = mobileExpandedBranch === sub.slug
+                                  const hasLeaves = (sub.children?.length ?? 0) > 0
+
+                                  return (
+                                    <div key={sub.slug} className="py-1.5">
+                                      <div className="flex items-center gap-3 py-2">
+                                        <button
+                                          type="button"
+                                          onClick={() => (hasLeaves ? toggleMobileBranch(sub.slug) : setMobileOpen(false))}
+                                          className="min-w-0 flex-1 text-left"
+                                          aria-expanded={hasLeaves ? branchExpanded : undefined}
+                                          aria-controls={hasLeaves ? `mobile-branch-${sub.slug}` : undefined}
                                         >
-                                          {leaf.name}
-                                        </Link>
-                                      ))}
+                                          <span className="block text-[15px] font-extrabold text-[#10214a]">{sub.name}</span>
+                                        </button>
+
+                                        {hasLeaves ? (
+                                          <button
+                                            type="button"
+                                            onClick={() => toggleMobileBranch(sub.slug)}
+                                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/65 text-[#0d1b3e]"
+                                            aria-label={branchExpanded ? `Réduire ${sub.name}` : `Déployer ${sub.name}`}
+                                          >
+                                            {branchExpanded ? <Minus size={16} /> : <Plus size={16} />}
+                                          </button>
+                                        ) : (
+                                          <Link
+                                            href={categoryHref(sub.slug)}
+                                            onClick={() => setMobileOpen(false)}
+                                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/65 text-[#0d1b3e]"
+                                            aria-label={`Voir ${sub.name}`}
+                                          >
+                                            <ChevronRight size={16} />
+                                          </Link>
+                                        )}
+                                      </div>
+
+                                      <AnimatePresence initial={false}>
+                                        {branchExpanded && hasLeaves ? (
+                                          <motion.div
+                                            id={`mobile-branch-${sub.slug}`}
+                                            initial={{ height: 0, opacity: 0 }}
+                                            animate={{ height: 'auto', opacity: 1 }}
+                                            exit={{ height: 0, opacity: 0 }}
+                                            transition={{ duration: 0.16, ease: 'easeOut' }}
+                                            className="overflow-hidden"
+                                          >
+                                            <div className="space-y-2 pb-3 pl-1 pr-10 pt-1">
+                                              <Link
+                                                href={categoryHref(sub.slug)}
+                                                onClick={() => setMobileOpen(false)}
+                                                className="inline-flex text-[12px] font-bold uppercase tracking-[0.14em] text-[#0f8f85]"
+                                              >
+                                                Voir tout {sub.name}
+                                              </Link>
+
+                                              <div className="space-y-2">
+                                                {sub.children!.map((leaf) => (
+                                                  <Link
+                                                    key={leaf.slug}
+                                                    href={categoryHref(leaf.slug)}
+                                                    onClick={() => setMobileOpen(false)}
+                                                    className="block rounded-[12px] border border-[#e4ebf5] bg-white px-3 py-3 text-[13px] font-medium text-[#33415f] transition-colors hover:border-[#24d5d1]/60 hover:text-[#0d1b3e]"
+                                                  >
+                                                    {leaf.name}
+                                                  </Link>
+                                                ))}
+                                              </div>
+                                            </div>
+                                          </motion.div>
+                                        ) : null}
+                                      </AnimatePresence>
                                     </div>
-                                  ) : null}
-                                </div>
-                              ))}
+                                  )
+                                })}
+                              </div>
                             </div>
                           </motion.div>
                         ) : null}

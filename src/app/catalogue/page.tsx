@@ -112,19 +112,15 @@ export default async function CataloguePage({
       <Navbar />
       <CartDrawer />
       <main className="min-h-screen bg-white">
-        <div className="page-shell pt-4 pb-1 sm:pt-8 sm:pb-2">
-          <div className="surface-card overflow-hidden">
-            <div className="px-4 py-4 sm:px-7 sm:py-6 lg:py-7">
-              <div>
-                <p className="page-kicker text-[10px] sm:text-[11px]">Catalogue</p>
-                <h1 className="mt-2 text-[1.55rem] font-bold leading-tight text-[#0d1b3e] sm:mt-3 sm:text-[2.4rem] md:page-title">
-                  Notre collection
-                </h1>
-                <p className="mt-2 max-w-2xl text-[13px] leading-5 text-[#55627a] sm:mt-3 sm:text-base sm:leading-7 md:page-copy">
-                  Montres, bijoux et accessoires organisés pour une exploration plus claire, avec filtres rapides et navigation marchande.
-                </p>
-              </div>
-            </div>
+        <div className="page-shell pt-4 pb-0 sm:pt-7 sm:pb-0">
+          <div className="px-1 py-2 sm:px-0 sm:py-3">
+            <p className="page-kicker text-[10px] sm:text-[11px]">Catalogue</p>
+            <h1 className="mt-2 text-[1.5rem] font-bold leading-tight text-[#0d1b3e] sm:mt-2.5 sm:text-[2.2rem] md:page-title">
+              Notre collection
+            </h1>
+            <p className="mt-2 max-w-2xl text-[13px] leading-5 text-[#5b6880] sm:mt-2.5 sm:text-[15px] sm:leading-6 md:page-copy">
+              Montres, bijoux et accessoires organisés pour une exploration plus claire, avec filtres rapides et navigation marchande.
+            </p>
           </div>
         </div>
         <Suspense fallback={<div className="py-20 text-center text-[#66748d]">Chargement...</div>}>
