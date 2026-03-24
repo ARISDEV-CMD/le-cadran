@@ -1,5 +1,6 @@
+import Image from 'next/image'
 import Link from 'next/link'
-import { Mail, MapPin, MessageCircleMore, ShieldCheck, Truck } from 'lucide-react'
+import { ArrowUp, ChevronDown, Mail, MapPin, MessageCircleMore } from 'lucide-react'
 
 import { CONTACT } from '@/lib/contact'
 
@@ -60,7 +61,137 @@ export default function Footer() {
         </div> */}
       </div>
 
-      <div className="mx-auto grid max-w-[1320px] gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
+      <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 lg:hidden">
+        <div className="overflow-hidden rounded-[14px] bg-white shadow-[0_20px_40px_rgba(13,27,62,0.08)]">
+          <div className="border-b border-[#edf2f7] px-5 py-5">
+            <Link href="/" className="inline-flex items-center gap-3">
+              <span className="relative h-11 w-11 overflow-hidden rounded-[10px] bg-white">
+                <Image
+                  src="/images/logo.png"
+                  alt="Le Cadran"
+                  fill
+                  className="object-cover"
+                  sizes="44px"
+                  quality={100}
+                />
+              </span>
+              <div>
+                <p className="font-playfair text-2xl font-bold tracking-[0.04em] text-[#0d1b3e]">Le Cadran</p>
+                <p className="text-[12px] leading-5 text-[#5a6782]">Montres, bijoux et accessoires pensés pour un achat plus simple.</p>
+              </div>
+            </Link>
+          </div>
+
+          <div className="px-5 py-2">
+            {footerColumns.map((column, index) => (
+              <details
+                key={column.title}
+                className="group border-b border-[#edf2f7] last:border-b-0"
+                open={index === 0}
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-4 [&::-webkit-details-marker]:hidden">
+                  <span className="text-[1.05rem] font-extrabold text-[#10214a]">{column.title}</span>
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#d6deea] text-[#0d1b3e] transition-transform group-open:rotate-180">
+                    <ChevronDown size={16} />
+                  </span>
+                </summary>
+
+                <div className="space-y-3 pb-4 pl-1">
+                  {column.links.map(([label, href]) => (
+                    <Link
+                      key={label}
+                      href={href}
+                      className="block text-[15px] text-[#46546f] transition-colors hover:text-[#0f8f85]"
+                    >
+                      {label}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 overflow-hidden rounded-[14px] bg-[#10214a] text-white shadow-[0_20px_40px_rgba(13,27,62,0.12)]">
+          <div className="px-5 py-5">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#f5d000]">Restez connectés</p>
+            <h4 className="mt-2 text-[1.85rem] font-extrabold leading-tight">Besoin d’aide ou d’inspiration&nbsp;?</h4>
+            <p className="mt-2 text-[15px] leading-7 text-white/82">
+              Retrouvez nos nouveautés, le support WhatsApp et les accès rapides du site dans un seul espace plus propre.
+            </p>
+
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <a
+                href={`https://wa.me/${CONTACT.whatsappDigits}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center rounded-[10px] bg-[#f5d000] px-4 py-3 text-sm font-extrabold text-[#0d1b3e]"
+              >
+                WhatsApp
+              </a>
+              <a
+                href={`mailto:${CONTACT.email}`}
+                className="inline-flex items-center justify-center rounded-[10px] border border-white/16 bg-white/8 px-4 py-3 text-sm font-extrabold text-white"
+              >
+                E-mail
+              </a>
+              <Link
+                href="/catalogue"
+                className="inline-flex items-center justify-center rounded-[10px] border border-white/16 bg-white/8 px-4 py-3 text-sm font-extrabold text-white"
+              >
+                Catalogue
+              </Link>
+              <Link
+                href="/shop/club"
+                className="inline-flex items-center justify-center rounded-[10px] border border-white/16 bg-white/8 px-4 py-3 text-sm font-extrabold text-white"
+              >
+                Club
+              </Link>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-[#ffd3bb] bg-[#fff4ec] px-3 py-1 font-bold text-[#ff7900]">Orange Money</span>
+              <span className="rounded-full border border-[#ffea97] bg-[#fff9db] px-3 py-1 font-bold text-[#9a7a00]">MTN MoMo</span>
+              <span className="rounded-full border border-white/16 bg-white/8 px-3 py-1 font-bold text-white">VISA</span>
+              <span className="rounded-full border border-white/16 bg-white/8 px-3 py-1 font-bold text-white">Mastercard</span>
+            </div>
+
+            <div className="mt-5 flex items-end justify-between gap-4">
+              <div className="space-y-2 text-sm text-white/84">
+                <a
+                  href={`https://wa.me/${CONTACT.whatsappDigits}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2"
+                >
+                  <MessageCircleMore size={16} />
+                  {CONTACT.whatsappDisplay}
+                </a>
+                <a href={`mailto:${CONTACT.email}`} className="flex items-center gap-2">
+                  <Mail size={16} />
+                  {CONTACT.email}
+                </a>
+                <div className="flex items-center gap-2">
+                  <MapPin size={16} />
+                  Douala, Cameroun
+                </div>
+              </div>
+
+              <a
+                href="#"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#0d1b3e] shadow-[0_10px_20px_rgba(0,0,0,0.16)]"
+                aria-label="Retour en haut"
+              >
+                <ArrowUp size={22} />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <p className="mt-4 text-center text-xs text-[#65718a]">© {new Date().getFullYear()} Le Cadran. Tous droits réservés.</p>
+      </div>
+
+      <div className="mx-auto hidden max-w-[1320px] gap-10 px-4 py-10 sm:px-6 lg:grid lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
         <div>
           <Link href="/" className="inline-flex items-center">
             <span className="font-playfair text-2xl font-bold tracking-[0.12em] text-[#0d1b3e] uppercase leading-none">
@@ -119,7 +250,7 @@ export default function Footer() {
         ))}
       </div>
 
-      <div className="border-t border-[#e7edf5]">
+      <div className="hidden border-t border-[#e7edf5] lg:block">
         <div className="mx-auto flex max-w-[1320px] flex-col gap-3 px-4 py-5 text-xs text-[#65718a] sm:px-6 md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} Le Cadran. Tous droits réservés.</p>
           <div className="flex flex-wrap items-center gap-2">

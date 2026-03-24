@@ -1,8 +1,8 @@
 'use client'
 
 import { useCart } from '@/hooks/useCart'
-import { formatPrice, getProductMainImage, cn } from '@/lib/utils'
-import { X, Minus, Plus, ShoppingCart, Trash2, Truck, ArrowRight, ShieldCheck, PackageCheck } from 'lucide-react'
+import { formatPrice, getProductMainImage } from '@/lib/utils'
+import { X, Minus, Plus, ShoppingCart, Trash2, ArrowRight, ShieldCheck, PackageCheck } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import toast from 'react-hot-toast'
@@ -10,10 +10,6 @@ import toast from 'react-hot-toast'
 export default function CartDrawer() {
   const { items, subtotal, isOpen, isLoading, closeCart, removeItem, updateItem } = useCart()
   const cartTotal = subtotal
-  const freeShippingThreshold = 100000
-  const shipping = cartTotal >= freeShippingThreshold ? 0 : 3000
-  const remaining = freeShippingThreshold - cartTotal
-  const progress = Math.min((cartTotal / freeShippingThreshold) * 100, 100)
 
   if (!isOpen) return null
 
@@ -48,37 +44,6 @@ export default function CartDrawer() {
             <X size={18} />
           </button>
         </div>
-
-        {/* Free shipping progress */}
-        {remaining > 0 && items.length > 0 && (
-          <div className="border-b border-[#f1f5f9] bg-[#f8fafc] px-4 py-3 sm:px-6">
-            <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-2">
-                <Truck size={13} className="text-[#24bcb8]" />
-                <p className="text-[10px] uppercase tracking-wider font-bold text-[#637089]">
-                  Livraison gratuite
-                </p>
-              </div>
-              <p className="text-[10px] font-bold text-[#0d1b3e]">
-                {formatPrice(remaining)} restants
-              </p>
-            </div>
-            <div className="h-1 bg-[#f1f5f9] rounded-full overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-[#24bcb8] to-[#24d5d1] transition-all duration-700 ease-out"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </div>
-        )}
-        {shipping === 0 && items.length > 0 && (
-          <div className="flex items-center gap-2 border-b border-[#d1fae5] bg-[#f0fdf8] px-4 py-3 sm:px-6">
-            <div className="w-5 h-5 rounded-full bg-[#059669] flex items-center justify-center">
-              <Truck size={10} className="text-white" />
-            </div>
-            <p className="text-xs font-bold text-[#059669]">Livraison gratuite débloquée</p>
-          </div>
-        )}
 
         {/* Items */}
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:space-y-4 sm:px-6">
@@ -170,22 +135,9 @@ export default function CartDrawer() {
         {/* Footer */}
         {items.length > 0 && (
           <div className="space-y-4 border-t border-[#f1f5f9] bg-white px-4 py-5 sm:px-6 sm:py-6">
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs text-[#637089]">
-                <span className="font-medium">Sous-total</span>
-                <span className="font-bold text-[#0d1b3e]">{formatPrice(cartTotal)}</span>
-              </div>
-              <div className="flex justify-between text-xs text-[#637089]">
-                <span className="font-medium">Livraison</span>
-                <span className={cn('font-bold', shipping === 0 ? 'text-[#24bcb8]' : 'text-[#0d1b3e]')}>
-                  {shipping === 0 ? 'Gratuite' : formatPrice(shipping)}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-[#f1f5f9] pt-3">
+            <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#0d1b3e]">Total</span>
-              <span className="text-xl font-bold leading-none text-[#0d1b3e] sm:text-2xl">{formatPrice(cartTotal + shipping)}</span>
+              <span className="text-xl font-bold leading-none text-[#0d1b3e] sm:text-2xl">{formatPrice(cartTotal)}</span>
             </div>
 
             <div className="flex flex-col gap-2.5 pt-2">

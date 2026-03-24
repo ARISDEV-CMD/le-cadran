@@ -38,30 +38,7 @@ export default function CheckoutPage() {
   })
   const [notes,     setNotes]     = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  const [shippingSettings, setShippingSettings] = useState({
-    shippingCost: 3000,
-    freeShippingThreshold: 100000,
-  })
-
-  useEffect(() => {
-    fetch('/api/settings')
-      .then(res => res.json())
-      .then(data => {
-        if (data.shippingCost !== undefined) {
-          setShippingSettings({
-            shippingCost: data.shippingCost,
-            freeShippingThreshold: data.freeShippingThreshold,
-          })
-        }
-      })
-      .catch(() => {})
-  }, [])
-
-  const currentShippingCost = (!shippingRequested || subtotal >= shippingSettings.freeShippingThreshold) 
-    ? 0 
-    : shippingSettings.shippingCost
-  
-  const total = subtotal + currentShippingCost
+  const total = subtotal
 
   useEffect(() => {
     if (!hasLoaded) void load()
@@ -395,12 +372,6 @@ export default function CheckoutPage() {
                 <div className="flex justify-between text-xs">
                   <span className="text-[#637089]">Sous-total</span>
                   <span className="text-[#0d1b3e] font-medium">{formatPrice(subtotal)}</span>
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-[#637089]">Livraison</span>
-                  <span className={cn("font-bold", currentShippingCost === 0 ? "text-emerald-500" : "text-[#0d1b3e]")}>
-                    {currentShippingCost === 0 ? 'Offerte' : formatPrice(currentShippingCost)}
-                  </span>
                 </div>
               </div>
  

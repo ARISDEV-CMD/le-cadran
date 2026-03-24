@@ -198,12 +198,6 @@ export default async function OrderDetailPage({
                   <span className="text-[#637089]">Sous-total</span>
                   <span className="font-semibold text-[#0d1b3e]">{formatPrice(order.subtotal)}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-[#637089]">Livraison</span>
-                  <span className={order.shippingCost > 0 ? 'text-[#0d1b3e] font-semibold' : 'text-[#059669] font-semibold'}>
-                    {order.shippingCost > 0 ? formatPrice(order.shippingCost) : 'Gratuit'}
-                  </span>
-                </div>
               </div>
               <div className="flex justify-between items-center pt-3 pb-4 border-b border-[#f1f5f9]">
                 <span className="text-xs font-bold tracking-widest uppercase text-[#637089]">Total</span>

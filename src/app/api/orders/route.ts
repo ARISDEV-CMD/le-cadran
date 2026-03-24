@@ -117,20 +117,14 @@ export async function POST(req: NextRequest) {
     finalAddressId = addr.id
   }
 
-  // Récupérer les paramètres du site (frais de livraison)
-  const settings = await prisma.siteSettings.findUnique({ where: { id: 'main' } })
-  const freeThreshold = settings?.freeShippingThreshold ?? 100000
-  const baseShipping  = settings?.shippingCost ?? 3000
-
   // Calculer totaux
   const subtotal = cartItems.reduce((sum, item) => {
     const price = item.variant?.price ?? item.product.price
     return sum + price * item.quantity
   }, 0)
   
-  // Livraison gratuite si seuil atteint OU si retrait en boutique (pas d'adresse)
-  const shippingCost = (!finalAddressId || subtotal >= freeThreshold) ? 0 : baseShipping
-  const total = subtotal + shippingCost
+  const shippingCost = 0
+  const total = subtotal
 
   // Créer la commande en transaction
   const order = await prisma.$transaction(async (tx) => {

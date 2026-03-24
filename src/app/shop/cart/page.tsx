@@ -165,14 +165,10 @@ export default function CartPage() {
                   <span className="text-[#637089]">Sous-total</span>
                   <span className="font-bold text-[#0d1b3e]">{formatPrice(subtotal)}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-[#637089]">Livraison</span>
-                  <span className="text-[#24bcb8] font-bold">Calculée au paiement</span>
-                </div>
               </div>
 
               <div className="flex items-center justify-between py-4 sm:py-6">
-                <span className="text-xs font-bold tracking-[0.2em] uppercase text-[#0d1b3e]">Total Estimé</span>
+                <span className="text-xs font-bold tracking-[0.2em] uppercase text-[#0d1b3e]">Total</span>
                 <span className="text-xl font-bold text-[#0d1b3e] sm:text-2xl">{formatPrice(subtotal)}</span>
               </div>
 
