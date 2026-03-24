@@ -116,7 +116,7 @@ export default function ProductCard({
       />
 
       {/* Image */}
-      <div className="relative m-1 mb-0 block aspect-[4/3] overflow-hidden rounded-[8px] border border-[#eef2f7] bg-white sm:m-1.5 sm:rounded-[10px] sm:aspect-square">
+      <div className="relative m-1 mb-0 block aspect-[4/3] overflow-hidden rounded-[8px] bg-white sm:m-1.5 sm:rounded-[10px] sm:aspect-square">
         {image && !imageError ? (
           <>
             <div

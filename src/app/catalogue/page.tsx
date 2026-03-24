@@ -111,10 +111,10 @@ export default async function CataloguePage({
     <>
       <Navbar />
       <CartDrawer />
-      <main className="min-h-screen bg-[#f4f7fb]">
-        <div className="page-shell py-4 sm:py-8">
+      <main className="min-h-screen bg-white">
+        <div className="page-shell pt-4 pb-1 sm:pt-8 sm:pb-2">
           <div className="surface-card overflow-hidden">
-            <div className="grid gap-4 px-4 py-4 sm:px-7 sm:py-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-end lg:py-8">
+            <div className="px-4 py-4 sm:px-7 sm:py-6 lg:py-7">
               <div>
                 <p className="page-kicker text-[10px] sm:text-[11px]">Catalogue</p>
                 <h1 className="mt-2 text-[1.55rem] font-bold leading-tight text-[#0d1b3e] sm:mt-3 sm:text-[2.4rem] md:page-title">
@@ -123,20 +123,6 @@ export default async function CataloguePage({
                 <p className="mt-2 max-w-2xl text-[13px] leading-5 text-[#55627a] sm:mt-3 sm:text-base sm:leading-7 md:page-copy">
                   Montres, bijoux et accessoires organisés pour une exploration plus claire, avec filtres rapides et navigation marchande.
                 </p>
-              </div>
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <div className="surface-card-muted px-3 py-3 sm:px-4 sm:py-4">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#66748d]">Produits</p>
-                  <p className="mt-2 text-lg font-bold text-[#0d1b3e] sm:text-2xl">{total}</p>
-                </div>
-                <div className="surface-card-muted px-3 py-3 sm:px-4 sm:py-4">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#66748d]">Univers</p>
-                  <p className="mt-2 text-lg font-bold text-[#0d1b3e] sm:text-2xl">{categories.length}</p>
-                </div>
-                <div className="surface-card-muted px-3 py-3 sm:px-4 sm:py-4">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#66748d]">Vue</p>
-                  <p className="mt-2 text-[11px] font-semibold leading-4 text-[#0f8f85] sm:text-sm">Marketplace claire</p>
-                </div>
               </div>
             </div>
           </div>

@@ -57,7 +57,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
   }))
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] pt-24 pb-20">
+    <div className="min-h-screen bg-white pt-24 pb-20">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
 
         {/* ── Header ── */}

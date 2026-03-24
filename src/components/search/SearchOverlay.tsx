@@ -207,22 +207,59 @@ export default function SearchOverlay({
                 <X size={20} />
               </button>
 
-              <div className="min-h-full bg-white sm:min-h-0 sm:overflow-hidden sm:rounded-[26px] sm:border sm:border-[#dfe6f2] sm:shadow-[0_30px_90px_rgba(11,23,63,0.26)]">
-                <div className="hidden h-1 w-full bg-[#24d5d1] sm:block" />
+              <div className="min-h-full bg-white sm:min-h-0 sm:bg-transparent">
+                <div className="sm:overflow-hidden sm:rounded-[26px] sm:border sm:border-[#dfe6f2] sm:bg-white sm:shadow-[0_30px_90px_rgba(11,23,63,0.26)]">
+                  <div className="hidden h-1 w-full bg-[#24d5d1] sm:block" />
 
-                <div className="border-b border-[#dfe6f2] px-4 py-4 sm:hidden">
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-[#1d2850] shadow-[0_8px_18px_rgba(18,31,76,0.08)] transition-colors hover:bg-slate-50"
-                      aria-label="Retour"
-                    >
-                      <ArrowLeft size={22} />
-                    </button>
+                  <div className="border-b border-[#dfe6f2] px-4 py-4 sm:hidden">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-[#1d2850] shadow-[0_8px_18px_rgba(18,31,76,0.08)] transition-colors hover:bg-slate-50"
+                        aria-label="Retour"
+                      >
+                        <ArrowLeft size={22} />
+                      </button>
 
-                    <div className="relative min-w-0 flex-1">
-                      <Search size={22} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[#1d2850]" />
+                      <div className="relative min-w-0 flex-1">
+                        <Search size={22} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[#1d2850]" />
+                        <input
+                          ref={inputRef}
+                          type="search"
+                          value={query}
+                          onChange={(event) => setQuery(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape') onClose()
+                            if (event.key === 'Enter') {
+                              event.preventDefault()
+                              submitSearch()
+                            }
+                          }}
+                          placeholder="Que recherchez-vous ?"
+                          className="w-full rounded-full border-2 border-[#a8d8e9] bg-white py-4 pl-14 pr-11 text-[15px] text-[#1d2850] placeholder:text-[#7582a5] outline-none transition-colors focus:border-[#24d5d1]"
+                          aria-label="Rechercher un produit"
+                        />
+                        {query ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuery('')
+                              inputRef.current?.focus()
+                            }}
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-[#7582a5] transition-colors hover:text-[#1d2850]"
+                            aria-label="Effacer"
+                          >
+                            <X size={18} />
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="hidden px-4 pb-3 pt-3 sm:block sm:px-5 sm:pt-4">
+                    <div className="relative pr-12">
+                      <Search size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#1d2850]" />
                       <input
                         ref={inputRef}
                         type="search"
@@ -236,7 +273,7 @@ export default function SearchOverlay({
                           }
                         }}
                         placeholder="Que recherchez-vous ?"
-                        className="w-full rounded-full border-2 border-[#a8d8e9] bg-white py-4 pl-14 pr-11 text-[15px] text-[#1d2850] placeholder:text-[#7582a5] outline-none transition-colors focus:border-[#24d5d1]"
+                        className="w-full rounded-full border-2 border-[#24d5d1] bg-white py-3.5 pl-12 pr-12 text-[15px] text-[#1d2850] placeholder:text-[#7582a5] outline-none transition-colors focus:border-[#1dc9c4] sm:text-base"
                         aria-label="Rechercher un produit"
                       />
                       {query ? (
@@ -246,54 +283,18 @@ export default function SearchOverlay({
                             setQuery('')
                             inputRef.current?.focus()
                           }}
-                          className="absolute right-4 top-1/2 -translate-y-1/2 text-[#7582a5] transition-colors hover:text-[#1d2850]"
+                          className="absolute right-16 top-1/2 -translate-y-1/2 text-[#7582a5] transition-colors hover:text-[#1d2850]"
                           aria-label="Effacer"
                         >
-                          <X size={18} />
+                          <X size={16} />
                         </button>
                       ) : null}
                     </div>
                   </div>
-                </div>
 
-                <div className="hidden px-4 pb-3 pt-3 sm:block sm:px-5 sm:pt-4">
-                  <div className="relative pr-12">
-                    <Search size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#1d2850]" />
-                    <input
-                      ref={inputRef}
-                      type="search"
-                      value={query}
-                      onChange={(event) => setQuery(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Escape') onClose()
-                        if (event.key === 'Enter') {
-                          event.preventDefault()
-                          submitSearch()
-                        }
-                      }}
-                      placeholder="Que recherchez-vous ?"
-                      className="w-full rounded-full border-2 border-[#24d5d1] bg-white py-3.5 pl-12 pr-12 text-[15px] text-[#1d2850] placeholder:text-[#7582a5] outline-none transition-colors focus:border-[#1dc9c4] sm:text-base"
-                      aria-label="Rechercher un produit"
-                    />
-                    {query ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuery('')
-                          inputRef.current?.focus()
-                        }}
-                        className="absolute right-16 top-1/2 -translate-y-1/2 text-[#7582a5] transition-colors hover:text-[#1d2850]"
-                        aria-label="Effacer"
-                      >
-                        <X size={16} />
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="overflow-y-auto px-0 pb-8 pt-0 sm:max-h-[calc(100vh-7rem)] sm:border-t sm:border-[#e7ecf3] sm:px-5 sm:pb-5 sm:pt-4">
-                  <div className="grid gap-0 sm:gap-6 lg:grid-cols-[285px,minmax(0,1fr)]">
-                  <aside className="space-y-6">
+                  <div className="overflow-y-auto px-0 pb-8 pt-0 sm:max-h-[calc(100vh-7rem)] sm:border-t sm:border-[#e7ecf3] sm:px-5 sm:pb-5 sm:pt-4">
+                    <div className="grid gap-0 sm:gap-6 lg:grid-cols-[285px,minmax(0,1fr)]">
+                    <aside className="space-y-6">
                     <a
                       href={`https://wa.me/${CONTACT.whatsappDigits}`}
                       target="_blank"
@@ -445,9 +446,10 @@ export default function SearchOverlay({
                         <p className="mt-2 text-sm text-[#7582a5]">Essayez une autre marque, une catégorie ou un terme plus large.</p>
                       </div>
                     )}
-                  </div>
+                    </div>
                   </div>
                 </div>
+              </div>
               </div>
             </div>
           </motion.section>
