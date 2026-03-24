@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
@@ -46,6 +47,9 @@ const UTILITY_LINKS = [
   { label: 'Nouveautés', href: '/catalogue?sort=newest' },
   { label: 'Conseils', href: '/catalogue?featured=true#editorial' },
 ]
+
+const SEASONAL_PROMO_MESSAGE =
+  '✨ Fête de Pâques : idées cadeaux, montres et bijoux à offrir • Sélections exclusives • Découvrez nos plus belles offres ✨'
 
 function categoryHref(slug: string) {
   const params = new URLSearchParams()
@@ -270,13 +274,21 @@ export default function Navbar() {
           Aller au contenu principal
         </a>
 
-        <div className="border-b border-[#62d8cc] bg-[#7de8dc]">
-          <div className="mx-auto flex max-w-[1320px] justify-center px-4 py-2.5 sm:px-6">
+        <div className="overflow-hidden border-b border-[#62d8cc] bg-[#7de8dc]">
+          <div className="mx-auto flex max-w-[1320px] justify-center overflow-hidden px-4 py-2.5 sm:px-6">
             <Link
               href="/catalogue?featured=true"
-              className="inline-flex items-center gap-2 text-center text-[13px] font-extrabold text-[#0d1b3e] transition-opacity hover:opacity-85 sm:text-sm"
+              className="flex min-w-0 w-full items-center gap-2 overflow-hidden text-[13px] font-extrabold text-[#0d1b3e] transition-opacity hover:opacity-85 sm:inline-flex sm:w-auto sm:text-center sm:text-sm"
             >
-              <span>Le Cadran Days : les meilleures offres sont là</span>
+              <span className="hidden sm:inline">{SEASONAL_PROMO_MESSAGE}</span>
+              <span className="relative block h-[22px] min-w-0 max-w-full flex-1 overflow-hidden sm:hidden">
+                <span className="promo-marquee-track absolute inset-y-0 left-0 flex items-center">
+                  <span className="promo-marquee-item">{SEASONAL_PROMO_MESSAGE}</span>
+                  <span className="promo-marquee-item" aria-hidden="true">
+                    {SEASONAL_PROMO_MESSAGE}
+                  </span>
+                </span>
+              </span>
               <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#0d1b3e]">
                 <ChevronRight size={11} />
               </span>
@@ -293,7 +305,7 @@ export default function Navbar() {
       >
         <div className="sticky top-0 z-50 relative bg-[#0d1b3e] shadow-[0_10px_28px_rgba(7,14,30,0.22)]">
           <nav className="mx-auto max-w-[1320px] px-4 sm:px-6">
-            <div className="flex h-[64px] items-center justify-between gap-3 lg:h-[72px]">
+            <div className="flex h-[64px] items-center justify-between gap-2 lg:h-[72px]">
               <div className="flex flex-1 items-center lg:hidden">
                 <button
                   type="button"
@@ -306,8 +318,23 @@ export default function Navbar() {
               </div>
 
               <div className="flex flex-none items-center lg:flex-none">
-                <Link href="/" className="flex shrink-0 items-center" aria-label="Retour à l'accueil">
-                  <span className="font-playfair text-xl font-bold tracking-[0.12em] text-white uppercase leading-none sm:text-[1.7rem]">
+                <Link
+                  href="/"
+                  className="flex shrink-0 items-center gap-1.5 sm:gap-2"
+                  aria-label="Retour à l'accueil"
+                >
+                  <span className="relative inline-flex h-12 w-12 shrink-0 overflow-hidden rounded-[12px] sm:h-14 sm:w-14">
+                    <Image
+                      src="/images/logo.png"
+                      alt="Le Cadran"
+                      fill
+                      priority
+                      quality={100}
+                      className="object-cover object-center"
+                      sizes="(max-width: 640px) 48px, 56px"
+                    />
+                  </span>
+                  <span className="font-playfair text-[0.95rem] font-bold tracking-[0.06em] text-white uppercase leading-none sm:text-[1.2rem]">
                     Le Cadran
                   </span>
                 </Link>
@@ -326,7 +353,7 @@ export default function Navbar() {
                 <span className="min-w-0 flex-1 truncate">Que recherchez-vous ?</span>
               </button>
 
-              <div className="flex flex-none items-center justify-end gap-1.5 sm:gap-2">
+              <div className="flex flex-none items-center justify-end gap-1.5 pr-1 sm:gap-2 sm:pr-0">
                 <Link
                   href="/shop/club"
                   className="hidden rounded-full bg-[#f5d000] px-3.5 py-2 text-[13px] font-extrabold text-[#0d1b3e] transition-transform hover:scale-[1.02] lg:inline-flex"

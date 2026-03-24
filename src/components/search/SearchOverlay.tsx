@@ -430,10 +430,14 @@ export default function SearchOverlay({
                                 {getCardTeaser(item)}
                               </p>
 
-                              <div className="mt-3 flex items-end gap-2">
-                                <p className="text-[1.05rem] font-extrabold text-[#ff3f2b]">{formatPrice(item.price)}</p>
+                              <div className="mt-3 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+                                <p className="text-[1.05rem] font-extrabold text-[#ff3f2b] whitespace-nowrap">
+                                  {formatPrice(item.price)}
+                                </p>
                                 {item.comparePrice && item.comparePrice > item.price ? (
-                                  <p className="text-sm text-[#7582a5] line-through">{formatPrice(item.comparePrice)}</p>
+                                  <p className="w-full text-xs text-[#7582a5] line-through sm:w-auto sm:text-sm">
+                                    {formatPrice(item.comparePrice)}
+                                  </p>
                                 ) : null}
                               </div>
                             </div>

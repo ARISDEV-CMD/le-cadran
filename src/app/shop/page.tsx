@@ -394,10 +394,16 @@ export default async function ShopHomePage() {
                   key={product.id}
                   href={`/shop/products/${product.slug}`}
                   className={cn(
-                    'group relative min-h-[126px] overflow-hidden rounded-[10px] px-4 py-3.5 transition-all hover:-translate-y-0.5 sm:min-h-[136px] sm:rounded-[12px] sm:px-5 sm:py-4',
+                    'group relative min-h-[116px] overflow-hidden rounded-[10px] px-4 py-3 transition-all hover:-translate-y-0.5 sm:min-h-[126px] sm:rounded-[12px] sm:px-5 sm:py-3.5',
                     theme.card
                   )}
                 >
+                  {discount > 0 ? (
+                    <span className={cn('absolute right-3 top-3 z-20 inline-flex rounded-full px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] sm:right-4 sm:top-4', theme.discount)}>
+                      -{discount}%
+                    </span>
+                  ) : null}
+
                   <div className="absolute inset-y-0 right-0 w-[36%] overflow-hidden">
                     {product.image ? (
                       <Image
@@ -429,22 +435,20 @@ export default async function ShopHomePage() {
                       </p>
                     </div>
 
-                    <div className="mt-3 flex items-end gap-2 sm:mt-4 sm:gap-3">
-                      <p className={cn('text-base font-extrabold sm:text-lg', theme.price)}>{formatPrice(product.price)}</p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:mt-3 sm:gap-3">
+                      <p className={cn('text-base font-extrabold whitespace-nowrap sm:text-lg', theme.price)}>
+                        {formatPrice(product.price)}
+                      </p>
                       {product.comparePrice && product.comparePrice > product.price ? (
-                        <p className={cn('text-[11px] line-through sm:text-sm', theme.compare)}>{formatPrice(product.comparePrice)}</p>
+                        <p className={cn('text-[11px] line-through sm:text-sm', theme.compare)}>
+                          {formatPrice(product.comparePrice)}
+                        </p>
                       ) : null}
-                      {discount > 0 ? (
-                        <span className={cn('inline-flex rounded-full px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em]', theme.discount)}>
-                          -{discount}%
-                        </span>
-                      ) : null}
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white/92 sm:text-[11px]">
+                        Voir
+                        <ChevronRight size={14} />
+                      </span>
                     </div>
-                  </div>
-
-                  <div className="absolute bottom-4 right-4 flex items-center gap-1 text-white/92">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.16em]">Voir</span>
-                    <ChevronRight size={16} />
                   </div>
                 </Link>
               )

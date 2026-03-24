@@ -16,6 +16,17 @@ export const metadata: Metadata = {
   description: 'Boutique en ligne de montres et bijoux de luxe. Livraison à Douala et partout au Cameroun.',
   keywords: ['montres', 'bijoux', 'luxe', 'Cameroun', 'Douala', 'Le Cadran', 'chaînes', 'horlogerie'],
   authors: [{ name: 'Le Cadran' }],
+  icons: {
+    icon: [
+      { url: '/favicon.ico', type: 'image/x-icon' },
+      { url: '/favicon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/favicon-512.png', type: 'image/png', sizes: '512x512' },
+    ],
+    shortcut: ['/favicon.ico'],
+    apple: [
+      { url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' },
+    ],
+  },
   openGraph: {
     type: 'website',
     locale: 'fr_FR',

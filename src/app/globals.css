@@ -48,6 +48,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -58,6 +59,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   font-size: 14px;
   line-height: 1.6;
+  overflow-x: clip;
 }
 
 /* ── Light body for redesigned pages ── */
@@ -101,6 +103,30 @@ body.theme-light {
   border-radius: inherit;
   background: radial-gradient(circle at center, rgba(36, 188, 184, 0.08), transparent 70%);
   opacity: 0.85;
+}
+
+@keyframes promoMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.promo-marquee-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: none;
+  gap: 2rem;
+  animation: promoMarquee 16s linear infinite;
+  will-change: transform;
+}
+
+.promo-marquee-item {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* ── Scrollbar ── */
