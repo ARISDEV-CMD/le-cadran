@@ -140,7 +140,7 @@ export default function OffersProductCarousel({
   }, [emblaApi, onSelect])
 
   return (
-    <div className="grid items-stretch gap-3 md:gap-4 xl:grid-cols-[330px,minmax(0,1fr)]">
+    <div className="grid items-stretch gap-3 md:gap-4 lg:grid-cols-[280px,minmax(0,1fr)] xl:grid-cols-[330px,minmax(0,1fr)]">
       <div className="relative h-full overflow-hidden rounded-[14px] bg-[linear-gradient(135deg,#1134ff_0%,#173dff_45%,#0a27be_100%)]">
         <div className="pointer-events-none absolute -right-10 top-0 h-48 w-48 rounded-full bg-white/12 blur-3xl" />
         <div className="pointer-events-none absolute inset-y-0 right-0 w-[40%] bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18)_0%,transparent_68%)]" />
@@ -157,14 +157,14 @@ export default function OffersProductCarousel({
           </div>
         ) : null}
 
-        <div className="relative z-10 flex h-full min-h-[280px] flex-col p-4 text-white sm:min-h-[340px] sm:p-6 xl:min-h-[420px]">
+        <div className="relative z-10 flex h-full min-h-[260px] flex-col p-4 text-white sm:min-h-[300px] sm:p-5 lg:min-h-[360px] xl:min-h-[420px] xl:p-6">
           <span className="inline-flex w-fit rounded-full bg-[#d8ff2d] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#0d1b3e]">
             Offre de la semaine
           </span>
-          <h3 className="mt-4 max-w-[9.5rem] text-[2rem] font-black leading-[0.9] tracking-[-0.05em] text-white sm:mt-5 sm:max-w-[11rem] sm:text-[3.2rem]">
+          <h3 className="mt-4 max-w-[9.5rem] text-[2rem] font-black leading-[0.9] tracking-[-0.05em] text-white sm:mt-5 sm:max-w-[10rem] sm:text-[2.5rem] lg:max-w-[9rem] lg:text-[2.35rem] xl:max-w-[11rem] xl:text-[3.2rem]">
             {promoTitle}
           </h3>
-          <p className="mt-2.5 max-w-[11rem] text-[11px] font-medium leading-4.5 text-white/90 sm:mt-3 sm:text-[12px] sm:leading-5">
+          <p className="mt-2.5 max-w-[11rem] text-[11px] font-medium leading-4.5 text-white/90 sm:mt-3 sm:max-w-[10.5rem] sm:text-[12px] sm:leading-5 lg:max-w-[9rem] xl:max-w-[11rem]">
             Promotions visibles, sélections fortes et achat plus rapide.
           </p>
 
@@ -206,23 +206,23 @@ export default function OffersProductCarousel({
       </div>
 
       <div className="flex h-full flex-col bg-white">
-        <div className="mt-3 grid grid-cols-2 gap-2 md:hidden">
-          {products.slice(0, 4).map((product) => (
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:hidden">
+          {products.slice(0, 6).map((product) => (
             <OfferProductTile key={product.id} product={product} compact />
           ))}
         </div>
 
-        <div ref={emblaRef} className="hidden overflow-hidden md:block">
+        <div ref={emblaRef} className="hidden overflow-hidden lg:block">
           <div className="flex gap-2.5">
             {products.map((product) => (
-              <div key={product.id} className="min-w-0 flex-[0_0_78%] sm:flex-[0_0_43%] lg:flex-[0_0_27%] xl:flex-[0_0_22%]">
+              <div key={product.id} className="min-w-0 flex-[0_0_36%] xl:flex-[0_0_22%]">
                 <OfferProductTile product={product} />
               </div>
             ))}
           </div>
         </div>
 
-        <div className="mt-4 hidden items-center justify-end gap-3 px-2 md:flex">
+        <div className="mt-4 hidden items-center justify-end gap-3 px-2 lg:flex">
           <button
             type="button"
             onClick={() => emblaApi?.scrollPrev()}

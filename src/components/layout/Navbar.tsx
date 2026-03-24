@@ -609,8 +609,8 @@ export default function Navbar() {
                   const hasChildren = (root.children?.length ?? 0) > 0
 
                   return (
-                    <div key={root.slug} className="overflow-hidden rounded-[18px] border border-[#d8e3f0] bg-white shadow-[0_10px_26px_rgba(11,23,63,0.08)]">
-                      <div className="flex items-center justify-between gap-3 px-4 py-4">
+                    <div key={root.slug} className="overflow-hidden rounded-[12px] border border-[#d8e3f0] bg-white shadow-[0_8px_18px_rgba(11,23,63,0.06)]">
+                      <div className="flex items-center justify-between gap-3 px-3.5 py-3">
                         <button
                           type="button"
                           onClick={() => (hasChildren ? toggleMobileRoot(root.slug) : setMobileOpen(false))}
@@ -618,8 +618,8 @@ export default function Navbar() {
                           aria-expanded={hasChildren ? expanded : undefined}
                           aria-controls={hasChildren ? `mobile-root-${root.slug}` : undefined}
                         >
-                          <span className="block text-[1.02rem] font-extrabold text-[#10214a]">{root.name}</span>
-                          <span className="mt-1 block text-[12px] text-[#6c7a96]">
+                          <span className="block text-[0.96rem] font-extrabold text-[#10214a]">{root.name}</span>
+                          <span className="mt-0.5 block text-[11px] text-[#6c7a96]">
                             {hasChildren
                               ? `${root.children?.length ?? 0} sous-catégories à explorer`
                               : 'Découvrez cette sélection en un clic.'}
@@ -630,19 +630,19 @@ export default function Navbar() {
                           <button
                             type="button"
                             onClick={() => toggleMobileRoot(root.slug)}
-                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/70 text-[#0d1b3e] transition-colors hover:bg-[#f4fffe]"
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/70 text-[#0d1b3e] transition-colors hover:bg-[#f4fffe]"
                             aria-label={expanded ? `Réduire ${root.name}` : `Déployer ${root.name}`}
                           >
-                            {expanded ? <Minus size={18} /> : <Plus size={18} />}
+                            {expanded ? <Minus size={16} /> : <Plus size={16} />}
                           </button>
                         ) : (
                           <Link
                             href={categoryHref(root.slug)}
                             onClick={() => setMobileOpen(false)}
-                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/70 text-[#0d1b3e]"
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/70 text-[#0d1b3e]"
                             aria-label={`Voir ${root.name}`}
                           >
-                            <ChevronRight size={18} />
+                            <ChevronRight size={16} />
                           </Link>
                         )}
                       </div>
@@ -657,7 +657,7 @@ export default function Navbar() {
                             id={`mobile-root-${root.slug}`}
                             className="overflow-hidden border-t border-[#e4ebf5] bg-[#fbfdff]"
                           >
-                            <div className="px-4 py-2">
+                            <div className="px-3.5 py-2">
                               <Link
                                 href={categoryHref(root.slug)}
                                 onClick={() => setMobileOpen(false)}
@@ -672,8 +672,8 @@ export default function Navbar() {
                                   const hasLeaves = (sub.children?.length ?? 0) > 0
 
                                   return (
-                                    <div key={sub.slug} className="py-1.5">
-                                      <div className="flex items-center gap-3 py-2">
+                                    <div key={sub.slug} className="py-1">
+                                      <div className="flex items-center gap-3 py-1.5">
                                         <button
                                           type="button"
                                           onClick={() => (hasLeaves ? toggleMobileBranch(sub.slug) : setMobileOpen(false))}
@@ -681,26 +681,26 @@ export default function Navbar() {
                                           aria-expanded={hasLeaves ? branchExpanded : undefined}
                                           aria-controls={hasLeaves ? `mobile-branch-${sub.slug}` : undefined}
                                         >
-                                          <span className="block text-[15px] font-extrabold text-[#10214a]">{sub.name}</span>
+                                          <span className="block text-[14px] font-extrabold text-[#10214a]">{sub.name}</span>
                                         </button>
 
                                         {hasLeaves ? (
                                           <button
                                             type="button"
                                             onClick={() => toggleMobileBranch(sub.slug)}
-                                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/65 text-[#0d1b3e]"
+                                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/65 text-[#0d1b3e]"
                                             aria-label={branchExpanded ? `Réduire ${sub.name}` : `Déployer ${sub.name}`}
                                           >
-                                            {branchExpanded ? <Minus size={16} /> : <Plus size={16} />}
+                                            {branchExpanded ? <Minus size={14} /> : <Plus size={14} />}
                                           </button>
                                         ) : (
                                           <Link
                                             href={categoryHref(sub.slug)}
                                             onClick={() => setMobileOpen(false)}
-                                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/65 text-[#0d1b3e]"
+                                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#24d5d1]/65 text-[#0d1b3e]"
                                             aria-label={`Voir ${sub.name}`}
                                           >
-                                            <ChevronRight size={16} />
+                                            <ChevronRight size={14} />
                                           </Link>
                                         )}
                                       </div>
@@ -715,7 +715,7 @@ export default function Navbar() {
                                             transition={{ duration: 0.16, ease: 'easeOut' }}
                                             className="overflow-hidden"
                                           >
-                                            <div className="space-y-2 pb-3 pl-1 pr-10 pt-1">
+                                            <div className="space-y-1.5 pb-2.5 pl-1 pr-9 pt-1">
                                               <Link
                                                 href={categoryHref(sub.slug)}
                                                 onClick={() => setMobileOpen(false)}
@@ -730,7 +730,7 @@ export default function Navbar() {
                                                     key={leaf.slug}
                                                     href={categoryHref(leaf.slug)}
                                                     onClick={() => setMobileOpen(false)}
-                                                    className="block rounded-[12px] border border-[#e4ebf5] bg-white px-3 py-3 text-[13px] font-medium text-[#33415f] transition-colors hover:border-[#24d5d1]/60 hover:text-[#0d1b3e]"
+                                                    className="block rounded-[9px] border border-[#e4ebf5] bg-white px-3 py-2.5 text-[12px] font-medium text-[#33415f] transition-colors hover:border-[#24d5d1]/60 hover:text-[#0d1b3e]"
                                                   >
                                                     {leaf.name}
                                                   </Link>

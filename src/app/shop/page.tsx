@@ -359,13 +359,13 @@ export default async function ShopHomePage() {
   return (
     <div className="bg-white text-charcoal" style={{ fontFamily: 'var(--font-dm)' }}>
       <section className="bg-[#f0f2f5]">
-        <div className="mx-auto grid max-w-[1320px] gap-3 px-3 py-4 sm:gap-4 sm:px-6 sm:py-5 lg:grid-cols-[minmax(0,1.45fr)_390px]">
-          <div className="lg:hidden">
+        <div className="mx-auto grid max-w-[1320px] gap-3 px-3 py-4 sm:gap-4 sm:px-6 sm:py-5 md:grid-cols-[minmax(0,1.22fr)_290px] xl:grid-cols-[minmax(0,1.45fr)_390px]">
+          <div className="md:hidden">
             <MobileHeroCarousel />
           </div>
           <Link
             href="/catalogue?featured=true"
-            className="group relative hidden overflow-hidden rounded-[10px] bg-[#1a2440] shadow-lg transition-all hover:shadow-xl sm:rounded-[12px] lg:block"
+            className="group relative hidden overflow-hidden rounded-[10px] bg-[#1a2440] shadow-lg transition-all hover:shadow-xl sm:rounded-[12px] md:block"
           >
             <div className="relative aspect-[16/9] w-full sm:aspect-[21/9] lg:h-full">
               <Image
@@ -384,7 +384,7 @@ export default async function ShopHomePage() {
             </div>
           </Link>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-1 lg:gap-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-1 md:gap-3 lg:gap-4">
             {sideProducts.map((product, index) => {
               const discount = getDiscountPercent(product.price, product.comparePrice ?? 0)
               const theme = sideCardThemes[index % sideCardThemes.length]
@@ -575,7 +575,7 @@ export default async function ShopHomePage() {
                 cta="Voir tout"
               />
 
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 xl:grid-cols-4 xl:gap-3">
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-4 xl:gap-3">
                 {featuredCards.map((product) => (
                   <ProductCard key={product.id} {...product} flat />
                 ))}

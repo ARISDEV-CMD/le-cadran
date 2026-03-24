@@ -71,16 +71,16 @@ export default function HorizontalProductRow({ title = '', products }: Horizonta
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:hidden">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:hidden">
         {products.map((product) => (
           <ProductCard key={product.id} {...product} flat />
         ))}
       </div>
 
-      <div ref={emblaRef} className="hidden overflow-hidden md:block">
+      <div ref={emblaRef} className="hidden overflow-hidden lg:block">
         <div className="flex gap-2.5 pb-2">
           {products.map((product) => (
-            <div key={product.id} className="min-w-[152px] flex-[0_0_152px] sm:min-w-[188px] sm:flex-[0_0_188px] md:min-w-[calc(20%-10px)] md:flex-[0_0_calc(20%-10px)]">
+            <div key={product.id} className="min-w-[188px] flex-[0_0_188px] xl:min-w-[calc(20%-10px)] xl:flex-[0_0_calc(20%-10px)]">
               <ProductCard {...product} flat />
             </div>
           ))}
