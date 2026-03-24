@@ -24,7 +24,7 @@ export default function CheckoutPage() {
   const { data: session, status } = useSession()
   const { items, subtotal, itemCount, isLoading: cartLoading, hasLoaded, load } = useCart()
 
-  const [paymentMethod, setPaymentMethod] = useState('ORANGE_MONEY')
+  const [paymentMethod, setPaymentMethod] = useState('CASH_ON_DELIVERY')
   const [mobilePhone,   setMobilePhone]   = useState('')
   const [shippingPhoneError, setShippingPhoneError] = useState('')
   const [mobilePhoneError, setMobilePhoneError] = useState('')
@@ -90,6 +90,13 @@ export default function CheckoutPage() {
   }
 
   const handleSubmit = async () => {
+    const selectedPayment = PAYMENT_OPTIONS.find((method) => method.id === paymentMethod)
+
+    if (!selectedPayment?.available) {
+      toast.error('Ce moyen de paiement n’est pas encore disponible.')
+      return
+    }
+
     if (shippingRequested && (!address.fullName || !address.phone || !address.street)) {
       toast.error('Veuillez remplir tous les champs obligatoires pour la livraison')
       return
@@ -167,7 +174,7 @@ export default function CheckoutPage() {
     {
       id: 'ORANGE_MONEY',
       label: 'Orange Money',
-      available: true,
+      available: false,
       phone: true,
       icon: (
         <span className="flex items-center justify-center bg-[#FF7900] text-white text-[10px] font-bold px-2 py-0.5 rounded-sm ring-1 ring-black/5 h-5">
@@ -179,7 +186,7 @@ export default function CheckoutPage() {
     {
       id: 'MTN_MONEY',
       label: 'MTN MoMo',
-      available: true,
+      available: false,
       phone: true,
       icon: (
         <span className="flex items-center justify-center bg-[#ffcc00] text-[#000000] text-[10px] font-bold px-2 py-0.5 rounded-full ring-1 ring-black/10 h-5">
@@ -191,7 +198,7 @@ export default function CheckoutPage() {
     {
       id: 'CASH_ON_DELIVERY',
       label: 'Paiement Espèces',
-      available: false,
+      available: true,
       phone: false,
       icon: (
         <span className="flex items-center justify-center bg-[#f8fafc] text-[#637089] text-[9px] uppercase font-bold px-2 py-0.5 rounded-sm border border-[#e2e8f0] h-5">
