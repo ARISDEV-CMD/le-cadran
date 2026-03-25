@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Heart, ShoppingCart, Eye, Watch, ImageOff, ShieldCheck } from 'lucide-react'
+import { Heart, ShoppingCart, Eye, Watch, ImageOff, ShieldCheck, LoaderCircle } from 'lucide-react'
 import { formatPrice, getDiscountPercent } from '@/lib/utils'
 import { useCart } from '@/hooks/useCart'
 import { cn } from '@/lib/utils'
@@ -37,7 +37,9 @@ export default function ProductCard({
   const { itemIds, toggleProduct } = useWishlist()
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageError, setImageError] = useState(false)
+  const [isNavigating, setIsNavigating] = useState(false)
   const hasPrefetchedRef = useRef(false)
+  const navigationResetRef = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const discount = getDiscountPercent(price, comparePrice ?? 0)
   const isOutOfStock = stock === 0
   const isLowStock = stock > 0 && stock <= 5
@@ -67,11 +69,48 @@ export default function ProductCard({
     setImageError(false)
   }, [image])
 
+  useEffect(() => {
+    return () => {
+      if (navigationResetRef.current) {
+        window.clearTimeout(navigationResetRef.current)
+      }
+    }
+  }, [])
+
   const handlePrefetch = useCallback(() => {
     if (hasPrefetchedRef.current) return
     hasPrefetchedRef.current = true
     router.prefetch(productHref)
   }, [productHref, router])
+
+  const handleNavigate = useCallback((event?: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return
+      }
+      event.preventDefault()
+    }
+
+    handlePrefetch()
+    setIsNavigating(true)
+
+    if (navigationResetRef.current) {
+      window.clearTimeout(navigationResetRef.current)
+    }
+
+    navigationResetRef.current = window.setTimeout(() => {
+      setIsNavigating(false)
+    }, 5000)
+
+    router.push(productHref)
+  }, [handlePrefetch, productHref, router])
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault()
@@ -108,17 +147,20 @@ export default function ProductCard({
   return (
     <div className={cn(
       'bg-white relative flex flex-col overflow-hidden transition-all cursor-pointer group',
+      isNavigating && 'scale-[0.99] opacity-90',
       flat
         ? 'bg-white border-0 shadow-none'
         : isNeutral
           ? 'rounded-lg border border-[#e2e8f0] shadow-none hover:-translate-y-0.5 hover:border-[#cbd6e2]'
           : 'rounded-lg bg-white border border-border-cadran shadow-sm hover:shadow-md hover:-translate-y-1',
       featured && !flat && (isNeutral ? 'ring-1 ring-[#24bcb8]/15' : 'ring-1 ring-gold-cadran/20')
-    )} style={{ fontFamily: 'var(--font-dm)' }} onMouseEnter={handlePrefetch} onFocusCapture={handlePrefetch}>
+    )} style={{ fontFamily: 'var(--font-dm)' }} onMouseEnter={handlePrefetch} onFocusCapture={handlePrefetch} onTouchStart={handlePrefetch}>
       <Link
         href={productHref}
         prefetch={false}
         aria-label={`Voir ${name}`}
+        aria-busy={isNavigating}
+        onClick={handleNavigate}
         className={cn(
           'absolute inset-0 z-20',
           !flat && 'rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24bcb8] focus-visible:ring-offset-2'
@@ -154,6 +196,17 @@ export default function ProductCard({
                 setImageLoaded(true)
               }}
             />
+            <div
+              className={cn(
+                'pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-white/55 backdrop-blur-[1px] transition-opacity duration-150',
+                isNavigating ? 'opacity-100' : 'opacity-0'
+              )}
+            >
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#0d1b3e] px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm">
+                <LoaderCircle size={14} className="animate-spin" />
+                Ouverture…
+              </span>
+            </div>
           </>
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-white">
@@ -170,6 +223,7 @@ export default function ProductCard({
             href={productHref}
             prefetch={false}
             aria-label={`Voir ${name}`}
+            onClick={handleNavigate}
             className={cn(
               'relative z-30 flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-midnight shadow-sm transition-colors',
               isNeutral ? 'hover:text-[#24bcb8]' : 'hover:text-gold-cadran'
