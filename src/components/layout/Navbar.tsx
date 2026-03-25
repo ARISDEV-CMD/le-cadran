@@ -292,6 +292,138 @@ export default function Navbar() {
     if (megaCloseTimer.current) clearTimeout(megaCloseTimer.current)
   }
 
+  const shouldShowStickyPrimaryBar =
+    scrollY > 120 && showStickySearchBar && !mobileOpen && !searchOpen
+
+  const renderPrimaryNav = (mode: 'static' | 'sticky') => (
+    <div
+      className={cn(
+        mode === 'sticky'
+          ? 'fixed inset-x-0 top-0 z-[70] bg-[#0d1b3e] shadow-[0_10px_28px_rgba(7,14,30,0.22)]'
+          : 'relative bg-[#0d1b3e]'
+      )}
+    >
+      <nav className="mx-auto max-w-[1320px] px-4 sm:px-6">
+        <div className="flex h-[64px] items-center justify-between gap-2 lg:h-[72px]">
+          <div className="flex flex-1 items-center lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileOpen((current) => !current)}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] bg-white/6 text-white transition-colors hover:bg-white/10"
+              aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+            >
+              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+
+          <div className="flex flex-none items-center lg:flex-none">
+            <Link
+              href="/"
+              className="flex shrink-0 items-center gap-1.5 sm:gap-2"
+              aria-label="Retour à l'accueil"
+            >
+              <span className="relative inline-flex h-12 w-12 shrink-0 overflow-hidden rounded-[12px] sm:h-14 sm:w-14">
+                <Image
+                  src="/images/logo.png"
+                  alt="Le Cadran"
+                  fill
+                  priority
+                  quality={100}
+                  className="object-cover object-center"
+                  sizes="(max-width: 640px) 48px, 56px"
+                />
+              </span>
+              <span className="font-playfair text-[0.95rem] font-bold tracking-[0.06em] text-white uppercase leading-none sm:text-[1.2rem]">
+                Le Cadran
+              </span>
+            </Link>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveRootSlug(null)
+              setSearchOpen(true)
+            }}
+            className="mx-4 hidden min-w-0 flex-1 items-center gap-3 rounded-full bg-white px-5 py-3 text-left text-[15px] text-slate-500 transition-all hover:bg-slate-50 md:flex lg:mx-6"
+            aria-label="Ouvrir la recherche"
+          >
+            <Search size={18} className="shrink-0 text-slate-400" />
+            <span className="min-w-0 flex-1 truncate">Que recherchez-vous ?</span>
+          </button>
+
+          <div className="flex flex-none items-center justify-end gap-1.5 pr-1 sm:gap-2 sm:pr-0">
+            <Link
+              href="/shop/club"
+              className="hidden rounded-full bg-[#f5d000] px-3.5 py-2 text-[13px] font-extrabold text-[#0d1b3e] transition-transform hover:scale-[1.02] lg:inline-flex"
+            >
+              Club
+            </Link>
+
+            {isAuthenticated ? (
+              <NotificationBell />
+            ) : (
+              <Link
+                href="/auth/connexion"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc]"
+                aria-label="Se connecter pour voir les notifications"
+              >
+                <Bell size={18} />
+              </Link>
+            )}
+
+            <Link
+              href={accountHref}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:w-auto sm:gap-2 sm:px-3"
+            >
+              <User size={16} />
+              <span className="hidden text-xs font-bold sm:inline">{isAuthenticated ? 'Mon compte' : 'Connexion'}</span>
+            </Link>
+
+            <Link
+              href={wishlistHref}
+              className="hidden h-10 w-10 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:inline-flex"
+              aria-label="Favoris"
+            >
+              <Heart size={16} />
+            </Link>
+
+            <button
+              type="button"
+              onClick={toggleCart}
+              className="inline-flex h-10 items-center gap-2 rounded-[8px] px-3 text-xs font-bold text-white transition-colors hover:bg-white/6"
+            >
+              <div className="relative inline-flex items-center justify-center">
+                <ShoppingCart size={16} />
+                {cartBadgeCount > 0 ? (
+                  <span className="absolute -right-2 -top-2 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#1ecfc4] px-1 text-[10px] font-black text-[#0d1b3e]">
+                    {cartBadgeCount > 9 ? '9+' : cartBadgeCount}
+                  </span>
+                ) : null}
+              </div>
+              <span className="hidden text-xs font-bold sm:inline">Panier</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="pb-3 lg:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false)
+              setActiveRootSlug(null)
+              setSearchOpen(true)
+            }}
+            className="flex w-full items-center gap-3 rounded-[8px] bg-white px-4 py-2.5 text-left text-sm text-slate-500 transition-all active:scale-[0.98]"
+          >
+            <Search size={16} className="shrink-0 text-slate-400" />
+            <span className="flex-1 truncate">Rechercher une montre, un bijou...</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  )
+
   return (
     <>
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} categories={roots} />
@@ -333,133 +465,9 @@ export default function Navbar() {
         onMouseEnter={cancelCloseMega}
         onMouseLeave={scheduleCloseMega}
       >
-        <div
-          className={cn(
-            'sticky top-0 z-50 relative bg-[#0d1b3e] shadow-[0_10px_28px_rgba(7,14,30,0.22)] transition-transform duration-300 ease-out',
-            scrollY <= 120 || showStickySearchBar || mobileOpen || searchOpen
-              ? 'translate-y-0 opacity-100'
-              : '-translate-y-full opacity-0 pointer-events-none'
-          )}
-        >
-          <nav className="mx-auto max-w-[1320px] px-4 sm:px-6">
-            <div className="flex h-[64px] items-center justify-between gap-2 lg:h-[72px]">
-              <div className="flex flex-1 items-center lg:hidden">
-                <button
-                  type="button"
-                  onClick={() => setMobileOpen((current) => !current)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] bg-white/6 text-white transition-colors hover:bg-white/10"
-                  aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-                >
-                  {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-                </button>
-              </div>
+        {renderPrimaryNav('static')}
 
-              <div className="flex flex-none items-center lg:flex-none">
-                <Link
-                  href="/"
-                  className="flex shrink-0 items-center gap-1.5 sm:gap-2"
-                  aria-label="Retour à l'accueil"
-                >
-                  <span className="relative inline-flex h-12 w-12 shrink-0 overflow-hidden rounded-[12px] sm:h-14 sm:w-14">
-                    <Image
-                      src="/images/logo.png"
-                      alt="Le Cadran"
-                      fill
-                      priority
-                      quality={100}
-                      className="object-cover object-center"
-                      sizes="(max-width: 640px) 48px, 56px"
-                    />
-                  </span>
-                  <span className="font-playfair text-[0.95rem] font-bold tracking-[0.06em] text-white uppercase leading-none sm:text-[1.2rem]">
-                    Le Cadran
-                  </span>
-                </Link>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveRootSlug(null)
-                  setSearchOpen(true)
-                }}
-                className="mx-4 hidden min-w-0 flex-1 items-center gap-3 rounded-full bg-white px-5 py-3 text-left text-[15px] text-slate-500 transition-all hover:bg-slate-50 md:flex lg:mx-6"
-                aria-label="Ouvrir la recherche"
-              >
-                <Search size={18} className="shrink-0 text-slate-400" />
-                <span className="min-w-0 flex-1 truncate">Que recherchez-vous ?</span>
-              </button>
-
-              <div className="flex flex-none items-center justify-end gap-1.5 pr-1 sm:gap-2 sm:pr-0">
-                <Link
-                  href="/shop/club"
-                  className="hidden rounded-full bg-[#f5d000] px-3.5 py-2 text-[13px] font-extrabold text-[#0d1b3e] transition-transform hover:scale-[1.02] lg:inline-flex"
-                >
-                  Club
-                </Link>
-
-                {isAuthenticated ? (
-                  <NotificationBell />
-                ) : (
-                  <Link
-                    href="/auth/connexion"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc]"
-                    aria-label="Se connecter pour voir les notifications"
-                  >
-                    <Bell size={18} />
-                  </Link>
-                )}
-
-                <Link
-                  href={accountHref}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:w-auto sm:gap-2 sm:px-3"
-                >
-                  <User size={16} />
-                  <span className="hidden text-xs font-bold sm:inline">{isAuthenticated ? 'Mon compte' : 'Connexion'}</span>
-                </Link>
-
-                <Link
-                  href={wishlistHref}
-                  className="hidden h-10 w-10 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:inline-flex"
-                  aria-label="Favoris"
-                >
-                  <Heart size={16} />
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={toggleCart}
-                  className="inline-flex h-10 items-center gap-2 rounded-[8px] px-3 text-xs font-bold text-white transition-colors hover:bg-white/6"
-                >
-                  <div className="relative inline-flex items-center justify-center">
-                    <ShoppingCart size={16} />
-                    {cartBadgeCount > 0 ? (
-                      <span className="absolute -right-2 -top-2 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#1ecfc4] px-1 text-[10px] font-black text-[#0d1b3e]">
-                        {cartBadgeCount > 9 ? '9+' : cartBadgeCount}
-                      </span>
-                    ) : null}
-                  </div>
-                  <span className="hidden text-xs font-bold sm:inline">Panier</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="pb-3 lg:hidden">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false)
-                  setActiveRootSlug(null)
-                  setSearchOpen(true)
-                }}
-                className="flex w-full items-center gap-3 rounded-[8px] bg-white px-4 py-2.5 text-left text-sm text-slate-500 transition-all active:scale-[0.98]"
-              >
-                <Search size={16} className="shrink-0 text-slate-400" />
-                <span className="flex-1 truncate">Rechercher une montre, un bijou...</span>
-              </button>
-            </div>
-          </nav>
-        </div>
+        {shouldShowStickyPrimaryBar ? renderPrimaryNav('sticky') : null}
 
         <div className="hidden border-t border-white/10 bg-[#0d1b3e] pb-2 lg:block">
           <div className="mx-auto flex h-12 max-w-[1320px] items-center gap-1 px-4 sm:px-6">
