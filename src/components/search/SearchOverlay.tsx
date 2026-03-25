@@ -35,7 +35,7 @@ type SearchResponse = {
   query: string
   total: number
   items: SearchItem[]
-  source: 'typesense' | 'prisma'
+  source: 'typesense' | 'prisma' | 'hybrid'
 }
 
 const POPULAR_SEARCHES = ['Montre automatique', 'Montre femme', 'Chaîne', 'Bracelet cuir', 'Montre connectée', 'Coffret cadeau']
@@ -293,7 +293,7 @@ export default function SearchOverlay({
                   </div>
 
                   <div className="overflow-y-auto px-0 pb-8 pt-0 sm:max-h-[calc(100vh-7rem)] sm:border-t sm:border-[#e7ecf3] sm:px-5 sm:pb-5 sm:pt-4">
-                    <div className="grid gap-0 sm:gap-6 lg:grid-cols-[285px,minmax(0,1fr)]">
+                    <div className="grid gap-0 sm:gap-6 lg:grid-cols-[248px,minmax(0,1fr)] xl:grid-cols-[270px,minmax(0,1fr)]">
                     <aside className="space-y-6">
                     <a
                       href={`https://wa.me/${CONTACT.whatsappDigits}`}
@@ -382,7 +382,7 @@ export default function SearchOverlay({
                     </div>
 
                     {loading ? (
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {Array.from({ length: 8 }).map((_, index) => (
                           <div key={index} className="overflow-hidden rounded-[12px] border border-[#dfe6f2] bg-white p-3 animate-pulse">
                             <div className="aspect-[4/3] rounded-[10px] bg-slate-100" />
@@ -393,29 +393,29 @@ export default function SearchOverlay({
                         ))}
                       </div>
                     ) : displayItems.length > 0 ? (
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {displayItems.map((item) => (
                           <Link
                             key={item.id}
                             href={`/shop/products/${item.slug}`}
                             onClick={onClose}
-                            className="group overflow-hidden rounded-[10px] border border-[#dfe6f2] bg-white transition-colors hover:border-[#bfcde4]"
+                            className="group min-w-0 overflow-hidden rounded-[9px] border border-[#dfe6f2] bg-white transition-colors hover:border-[#bfcde4] lg:rounded-[10px]"
                           >
-                            <div className="relative aspect-[1.08/1] overflow-hidden bg-[#f8fafc]">
+                            <div className="relative aspect-[1.08/1] overflow-hidden bg-[#f8fafc] lg:aspect-square">
                               {item.image ? (
                                 <Image
                                   src={item.image}
                                   alt={item.name}
                                   fill
                                   className="object-contain p-3 transition-transform duration-500 group-hover:scale-[1.03]"
-                                  sizes="(max-width: 1280px) 25vw, 190px"
+                                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 18vw, 190px"
                                 />
                               ) : (
                                 <div className="flex h-full w-full items-center justify-center text-4xl text-slate-300">⌚</div>
                               )}
                             </div>
 
-                            <div className="p-3">
+                            <div className="p-2.5 lg:p-3">
                               <div className="flex items-center justify-between gap-2">
                                 {item.brand ? (
                                   <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[#1d2850]">{item.brand}</p>
@@ -425,7 +425,7 @@ export default function SearchOverlay({
                                 </span>
                               </div>
 
-                              <p className="mt-2 min-h-[58px] line-clamp-3 text-[14px] leading-5 text-[#1d2850]">{item.name}</p>
+                              <p className="mt-2 min-h-[52px] line-clamp-3 text-[13px] leading-5 text-[#1d2850] lg:min-h-[58px] lg:text-[14px]">{item.name}</p>
                               <p className="mt-2 line-clamp-2 text-[12px] leading-5 text-[#7582a5]">
                                 {getCardTeaser(item)}
                               </p>

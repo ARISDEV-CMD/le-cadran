@@ -4,6 +4,7 @@ import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import CartDrawer from '@/components/layout/CartDrawer'
 import CatalogueClient from './CatalogueClient'
+import { buildProductSearchOr } from '@/lib/product-search'
 import prisma from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { getDescendantCategoryIds } from '@/lib/category-tree'
@@ -38,10 +39,7 @@ async function getProducts(searchParams: Record<string, string | undefined>) {
     where.isFeatured = true
   }
   if (searchParams.search) {
-    where.OR = [
-      { name: { contains: searchParams.search, mode: 'insensitive' } },
-      { brand: { name: { contains: searchParams.search, mode: 'insensitive' } } },
-    ]
+    where.OR = buildProductSearchOr(searchParams.search)
   }
 
   const minPrice = searchParams.minPrice ? parseFloat(searchParams.minPrice) : undefined

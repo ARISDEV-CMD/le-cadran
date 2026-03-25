@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { initiateNotchPayPayment, isNotchPayConfigured, syncNotchPayPayment } from '@/lib/notchpay'
 import { prisma } from '@/lib/prisma'
-import { initiatePayment, checkAndUpdatePayment } from '@/lib/mobile-money'
 import { parseStoredPhone, validatePhoneForCountry } from '@/lib/phone'
 
 // POST /api/payment/mobile-money  - Initier un paiement
@@ -24,9 +24,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: validation.message }, { status: 400 })
   }
 
+  if (!isNotchPayConfigured()) {
+    return NextResponse.json({ error: 'Notch Pay n’est pas configuré.' }, { status: 503 })
+  }
+
   // Vérifier que la commande appartient à l'utilisateur
   const order = await prisma.order.findFirst({
-    where: { id: orderId, userId: session.user.id, paymentStatus: 'PENDING' },
+    where: { id: orderId, userId: session.user.id, paymentStatus: { in: ['PENDING', 'FAILED'] } },
   })
   if (!order) {
     return NextResponse.json({ error: 'Commande introuvable ou déjà payée' }, { status: 404 })
@@ -34,25 +38,15 @@ export async function POST(req: NextRequest) {
 
   const user = await prisma.user.findUnique({ where: { id: session.user.id } })
 
-  const result = await initiatePayment({
+  const result = await initiateNotchPayPayment({
     provider,
     phone: validation.value,
     amount: order.total,
     orderId: order.id,
     customerName: user?.name ?? 'Client',
+    customerEmail: user?.email ?? session.user.email ?? '',
+    orderNumber: order.orderNumber,
   })
-
-  if (result.success) {
-    // Mettre à jour la commande avec la référence
-    await prisma.order.update({
-      where: { id: order.id },
-      data: {
-        mobileMoneyRef: result.reference,
-        mobileMoneyPhone: validation.value,
-        paymentMethod: provider === 'ORANGE_CM' ? 'ORANGE_MONEY' : 'MTN_MONEY',
-      },
-    })
-  }
 
   return NextResponse.json(result)
 }
@@ -66,6 +60,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'reference requis' }, { status: 400 })
   }
 
-  const isPaid = await checkAndUpdatePayment(reference)
-  return NextResponse.json({ paid: isPaid })
+  const result = await syncNotchPayPayment(reference)
+  return NextResponse.json({ paid: result.paid, status: result.status, found: result.found })
 }

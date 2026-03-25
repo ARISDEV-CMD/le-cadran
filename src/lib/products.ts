@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client'
+import { buildProductSearchOr } from '@/lib/product-search'
 import { prisma } from '@/lib/prisma'
 import { getDescendantCategoryIds } from '@/lib/category-tree'
 
@@ -69,11 +70,7 @@ export async function getProductListing(filters: ProductListFilters) {
   }
 
   if (search) {
-    where.OR = [
-      { name: { contains: search, mode: 'insensitive' } },
-      { description: { contains: search, mode: 'insensitive' } },
-      { brand: { name: { contains: search, mode: 'insensitive' } } },
-    ]
+    where.OR = buildProductSearchOr(search)
   }
 
   if (tag) {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { buildProductSearchOr } from '@/lib/product-search'
 import { prisma } from '@/lib/prisma'
 import { searchProductsInTypesense } from '@/lib/typesense/products'
 import { getPreferredProductImageUrl } from '@/lib/utils'
@@ -95,12 +96,7 @@ async function searchProductsFallback(query: string, limit: number) {
 
   const where = {
     isActive: true,
-    OR: [
-      { name: { contains: query, mode: 'insensitive' as const } },
-      { description: { contains: query, mode: 'insensitive' as const } },
-      { brand: { name: { contains: query, mode: 'insensitive' as const } } },
-      { tags: { some: { tag: { contains: query, mode: 'insensitive' as const } } } },
-    ],
+    OR: buildProductSearchOr(query),
   }
 
   const [products, total] = await Promise.all([
@@ -131,12 +127,30 @@ export async function GET(req: NextRequest) {
 
   try {
     const result = await searchProductsInTypesense({ q: query, perPage: limit })
+    const typesenseItems = (result.hits || []).map((hit) => mapTypesenseItem(hit.document))
+
+    if (!query || typesenseItems.length >= limit) {
+      return NextResponse.json({
+        query,
+        total: result.found || 0,
+        items: typesenseItems,
+        source: 'typesense',
+      })
+    }
+
+    const fallback = await searchProductsFallback(query, limit)
+    const merged = new Map<string, SearchItem>()
+
+    for (const item of typesenseItems) merged.set(item.id, item)
+    for (const item of fallback.items) {
+      if (!merged.has(item.id)) merged.set(item.id, item)
+    }
 
     return NextResponse.json({
       query,
-      total: result.found || 0,
-      items: (result.hits || []).map((hit) => mapTypesenseItem(hit.document)),
-      source: 'typesense',
+      total: Math.max(result.found || 0, fallback.total, merged.size),
+      items: Array.from(merged.values()).slice(0, limit),
+      source: typesenseItems.length > 0 ? 'hybrid' : fallback.source,
     })
   } catch {
     const fallback = await searchProductsFallback(query, limit)

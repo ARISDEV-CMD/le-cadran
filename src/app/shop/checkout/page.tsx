@@ -151,26 +151,26 @@ export default function CheckoutPage() {
     {
       id: 'ORANGE_MONEY',
       label: 'Orange Money',
-      available: false,
+      available: true,
       phone: true,
       icon: (
         <span className="flex items-center justify-center bg-[#FF7900] text-white text-[10px] font-bold px-2 py-0.5 rounded-sm ring-1 ring-black/5 h-5">
           orange<span className="text-[#FF7900] bg-white ml-0.5 px-[2px] rounded-sm text-[8px]">OM</span>
         </span>
       ),
-      desc: 'Instant-pay via Orange Money'
+      desc: 'Paiement sécurisé via Notch Pay'
     },
     {
       id: 'MTN_MONEY',
       label: 'MTN MoMo',
-      available: false,
+      available: true,
       phone: true,
       icon: (
         <span className="flex items-center justify-center bg-[#ffcc00] text-[#000000] text-[10px] font-bold px-2 py-0.5 rounded-full ring-1 ring-black/10 h-5">
           MoMo
         </span>
       ),
-      desc: 'Instant-pay via MTN'
+      desc: 'Paiement sécurisé via Notch Pay'
     },
     {
       id: 'CASH_ON_DELIVERY',
