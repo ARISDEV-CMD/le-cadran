@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { Metadata } from 'next'
+import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
 import ProductGallery from '@/components/shop/ProductGallery'
 import ProductInfo from '@/components/shop/ProductInfo'
@@ -13,7 +14,7 @@ interface PageProps {
   params?: Promise<{ slug: string }>
 }
 
-async function getProduct(slug: string) {
+const getProduct = cache(async (slug: string) => {
   return prisma.product.findFirst({
     where: { slug, isActive: true },
     include: {
@@ -25,7 +26,7 @@ async function getProduct(slug: string) {
       tags:     true,
     },
   })
-}
+})
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const resolvedParams = await params
@@ -50,13 +51,17 @@ export default async function ProductPage({ params }: PageProps) {
   const product = await getProduct(resolvedParams.slug)
   if (!product) notFound()
 
-  const session = await auth()
-  const user = session?.user?.id 
-    ? await prisma.user.findUnique({ where: { id: session.user.id }, select: { vipLevel: true } }) 
-    : null
-  
-  const userVipLevel = user?.vipLevel ?? 'NONE'
   const minVipLevel = (product as any).minVipLevel ?? 'NONE'
+  const user =
+    minVipLevel !== 'NONE'
+      ? await auth().then((session) =>
+          session?.user?.id
+            ? prisma.user.findUnique({ where: { id: session.user.id }, select: { vipLevel: true } })
+            : null
+        )
+      : null
+
+  const userVipLevel = user?.vipLevel ?? 'NONE'
   const isVipLocked = levelWeights[minVipLevel] > levelWeights[userVipLevel]
 
   // Produits similaires
@@ -68,12 +73,9 @@ export default async function ProductPage({ params }: PageProps) {
     },
     take:    4,
     include: {
-      images:   { orderBy: { position: 'asc' } },
-      category: true,
-      brand:    true,
-      variants: true,
-      specs:    true,
-      tags:     true,
+      images:   { orderBy: { position: 'asc' }, take: 1 },
+      category: { select: { name: true } },
+      brand:    { select: { name: true } },
     },
   })
 

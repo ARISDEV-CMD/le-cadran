@@ -2,12 +2,13 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Heart, ShoppingCart, Eye, Watch, ImageOff, ShieldCheck } from 'lucide-react'
 import { formatPrice, getDiscountPercent } from '@/lib/utils'
 import { useCart } from '@/hooks/useCart'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useWishlist } from '@/hooks/useWishlist'
 
 interface ProductCardProps {
@@ -31,10 +32,12 @@ export default function ProductCard({
   id, name, slug, description, price, comparePrice, image, brand, stock, featured, category, flat = false, tone = 'default'
 }: ProductCardProps & { flat?: boolean }) {
   const productHref = `/shop/products/${slug}`
+  const router = useRouter()
   const { addItem } = useCart()
   const { itemIds, toggleProduct } = useWishlist()
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageError, setImageError] = useState(false)
+  const hasPrefetchedRef = useRef(false)
   const discount = getDiscountPercent(price, comparePrice ?? 0)
   const isOutOfStock = stock === 0
   const isLowStock = stock > 0 && stock <= 5
@@ -63,6 +66,12 @@ export default function ProductCard({
     setImageLoaded(false)
     setImageError(false)
   }, [image])
+
+  const handlePrefetch = useCallback(() => {
+    if (hasPrefetchedRef.current) return
+    hasPrefetchedRef.current = true
+    router.prefetch(productHref)
+  }, [productHref, router])
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault()
@@ -105,9 +114,10 @@ export default function ProductCard({
           ? 'rounded-lg border border-[#e2e8f0] shadow-none hover:-translate-y-0.5 hover:border-[#cbd6e2]'
           : 'rounded-lg bg-white border border-border-cadran shadow-sm hover:shadow-md hover:-translate-y-1',
       featured && !flat && (isNeutral ? 'ring-1 ring-[#24bcb8]/15' : 'ring-1 ring-gold-cadran/20')
-    )} style={{ fontFamily: 'var(--font-dm)' }}>
+    )} style={{ fontFamily: 'var(--font-dm)' }} onMouseEnter={handlePrefetch} onFocusCapture={handlePrefetch}>
       <Link
         href={productHref}
+        prefetch={false}
         aria-label={`Voir ${name}`}
         className={cn(
           'absolute inset-0 z-20',
@@ -158,6 +168,7 @@ export default function ProductCard({
         )}>
           <Link
             href={productHref}
+            prefetch={false}
             aria-label={`Voir ${name}`}
             className={cn(
               'relative z-30 flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-midnight shadow-sm transition-colors',
