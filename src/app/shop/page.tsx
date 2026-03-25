@@ -360,7 +360,7 @@ export default async function ShopHomePage() {
     <div className="bg-white text-charcoal" style={{ fontFamily: 'var(--font-dm)' }}>
       <section className="bg-[#f0f2f5]">
         <div className="mx-auto grid max-w-[1320px] gap-3 px-3 py-4 sm:gap-4 sm:px-6 sm:py-5 md:grid-cols-[minmax(0,1.22fr)_290px] xl:grid-cols-[minmax(0,1.45fr)_390px]">
-          <div className="md:hidden">
+          <div className="-mx-3 -mt-4 md:hidden">
             <MobileHeroCarousel />
           </div>
           <Link

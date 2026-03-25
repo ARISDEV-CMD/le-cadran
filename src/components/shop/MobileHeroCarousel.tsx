@@ -61,7 +61,7 @@ export default function MobileHeroCarousel() {
   }, [emblaApi, onSelect])
 
   return (
-    <div className="group relative overflow-hidden rounded-[10px] bg-[#1a2440] shadow-lg sm:rounded-[12px]">
+    <div className="group relative overflow-hidden rounded-none bg-[#1a2440] shadow-lg">
       <div ref={emblaRef} className="overflow-hidden">
         <div className="flex">
           {slides.map((slide) => (

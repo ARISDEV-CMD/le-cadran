@@ -204,7 +204,6 @@ export default function ProductCard({
             >
               <span className="inline-flex items-center gap-2 rounded-full bg-[#0d1b3e] px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm">
                 <LoaderCircle size={14} className="animate-spin" />
-                Ouverture…
               </span>
             </div>
           </>
