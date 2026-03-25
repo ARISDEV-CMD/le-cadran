@@ -181,26 +181,41 @@ export async function POST(req: NextRequest) {
   // Envoyer notification aux admins
   try {
     const { sendNotificationToAdmins, sendNotificationToUser } = await import('@/lib/notifications')
-    await sendNotificationToAdmins(
-      'Nouvelle Commande !',
-      `Commande #${order.orderNumber} d'un montant de ${order.total.toLocaleString()} FCFA.`,
-      { orderId: order.id, orderNumber: order.orderNumber },
-      {
-        type: 'ORDER',
-        url: `/admin/orders/${order.id}`,
-      }
-    )
+    const isMobilePayment = ['ORANGE_MONEY', 'MTN_MONEY'].includes(order.paymentMethod)
 
-    await sendNotificationToUser(
-      userId,
-      'Commande enregistrée',
-      `Votre commande #${order.orderNumber} a bien été créée.`,
-      { orderId: order.id, orderNumber: order.orderNumber },
-      {
-        type: 'ORDER',
-        url: `/shop/orders/${order.id}`,
-      }
-    )
+    if (isMobilePayment) {
+      await sendNotificationToUser(
+        userId,
+        'Commande en attente de paiement',
+        `Votre commande #${order.orderNumber} a été créée. Finalisez maintenant le paiement pour la confirmer.`,
+        { orderId: order.id, orderNumber: order.orderNumber },
+        {
+          type: 'ORDER',
+          url: `/shop/orders/${order.id}`,
+        }
+      )
+    } else {
+      await sendNotificationToAdmins(
+        'Nouvelle Commande !',
+        `Commande #${order.orderNumber} d'un montant de ${order.total.toLocaleString()} FCFA.`,
+        { orderId: order.id, orderNumber: order.orderNumber },
+        {
+          type: 'ORDER',
+          url: `/admin/orders/${order.id}`,
+        }
+      )
+
+      await sendNotificationToUser(
+        userId,
+        'Commande enregistrée',
+        `Votre commande #${order.orderNumber} a bien été créée.`,
+        { orderId: order.id, orderNumber: order.orderNumber },
+        {
+          type: 'ORDER',
+          url: `/shop/orders/${order.id}`,
+        }
+      )
+    }
   } catch (error) {
     console.error('Order notification error:', error)
   }

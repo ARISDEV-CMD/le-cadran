@@ -22,7 +22,7 @@ interface AddressForm {
 export default function CheckoutPage() {
   const router  = useRouter()
   const { data: session, status } = useSession()
-  const { items, subtotal, itemCount, isLoading: cartLoading, hasLoaded, load } = useCart()
+  const { items, subtotal, itemCount, isLoading: cartLoading, hasLoaded, load, clearCart } = useCart()
 
   const [paymentMethod, setPaymentMethod] = useState('CASH_ON_DELIVERY')
   const [mobilePhone,   setMobilePhone]   = useState('')
@@ -64,6 +64,14 @@ export default function CheckoutPage() {
   if (!itemCount) {
     router.push('/shop/cart')
     return null
+  }
+
+  const syncClientCartAfterOrder = async () => {
+    try {
+      await clearCart()
+    } catch {
+      return
+    }
   }
 
   const handleSubmit = async () => {
@@ -125,18 +133,21 @@ export default function CheckoutPage() {
         const payData = await payRes.json()
 
         if (payData.redirectUrl) {
+          await syncClientCartAfterOrder()
           window.location.href = payData.redirectUrl
           return
         }
 
         if (payData.success) {
+          await syncClientCartAfterOrder()
           toast.success('Demande de paiement envoyée ! Confirmez sur votre téléphone.')
           router.push(`/shop/orders/${order.id}?ref=${payData.reference}`)
           return
         }
-        throw new Error(payData.message || 'Erreur paiement')
+        throw new Error(payData.error || payData.message || 'Erreur paiement')
       }
 
+      await syncClientCartAfterOrder()
       toast.success('Commande confirmée !')
       router.push(`/shop/orders/${order.id}`)
 
@@ -158,7 +169,6 @@ export default function CheckoutPage() {
           orange<span className="text-[#FF7900] bg-white ml-0.5 px-[2px] rounded-sm text-[8px]">OM</span>
         </span>
       ),
-      desc: 'Paiement sécurisé via Notch Pay'
     },
     {
       id: 'MTN_MONEY',
@@ -170,7 +180,6 @@ export default function CheckoutPage() {
           MoMo
         </span>
       ),
-      desc: 'Paiement sécurisé via Notch Pay'
     },
     {
       id: 'CASH_ON_DELIVERY',
@@ -182,7 +191,6 @@ export default function CheckoutPage() {
           Cash
         </span>
       ),
-      desc: 'Payez lors du retrait ou livraison'
     }
   ]
 
@@ -322,7 +330,6 @@ export default function CheckoutPage() {
                         <p className="text-[13px] font-bold text-[#0d1b3e] sm:text-sm">{method.label}</p>
                         {method.icon}
                       </div>
-                      <p className="text-xs text-[#637089]">{method.desc}</p>
                     </div>
                   </label>
                 ))}
