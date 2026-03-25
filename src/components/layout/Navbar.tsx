@@ -91,7 +91,10 @@ export default function Navbar() {
   const [activeRootSlug, setActiveRootSlug] = useState<string | null>(null)
   const megaCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const headerRef = useRef<HTMLDivElement | null>(null)
+  const lastScrollY = useRef(0)
   const [megaTop, setMegaTop] = useState(0)
+  const [scrollY, setScrollY] = useState(0)
+  const [showStickySearchBar, setShowStickySearchBar] = useState(true)
   const isAuthenticated = Boolean(session?.user?.id)
   const cartBadgeCount = items.length
 
@@ -219,6 +222,33 @@ export default function Navbar() {
     }
   }, [])
 
+  useEffect(() => {
+    const threshold = 120
+
+    const onScroll = () => {
+      const currentScrollY = window.scrollY
+      const delta = currentScrollY - lastScrollY.current
+
+      setScrollY(currentScrollY)
+
+      if (currentScrollY <= threshold) {
+        setShowStickySearchBar(true)
+      } else if (delta < -6) {
+        setShowStickySearchBar(true)
+      } else if (delta > 6) {
+        setShowStickySearchBar(false)
+      }
+
+      lastScrollY.current = currentScrollY
+    }
+
+    lastScrollY.current = window.scrollY
+    onScroll()
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   const roots = categoryRoots.length > 0 ? categoryRoots : FALLBACK_CATEGORY_ROOTS
   const activeRoot = roots.find((root) => root.slug === activeRootSlug) ?? null
   const accountHref = isAuthenticated ? '/shop/profile' : '/auth/connexion'
@@ -303,7 +333,14 @@ export default function Navbar() {
         onMouseEnter={cancelCloseMega}
         onMouseLeave={scheduleCloseMega}
       >
-        <div className="sticky top-0 z-50 relative bg-[#0d1b3e] shadow-[0_10px_28px_rgba(7,14,30,0.22)]">
+        <div
+          className={cn(
+            'sticky top-0 z-50 relative bg-[#0d1b3e] shadow-[0_10px_28px_rgba(7,14,30,0.22)] transition-transform duration-300 ease-out',
+            scrollY <= 120 || showStickySearchBar || mobileOpen || searchOpen
+              ? 'translate-y-0 opacity-100'
+              : '-translate-y-full opacity-0 pointer-events-none'
+          )}
+        >
           <nav className="mx-auto max-w-[1320px] px-4 sm:px-6">
             <div className="flex h-[64px] items-center justify-between gap-2 lg:h-[72px]">
               <div className="flex flex-1 items-center lg:hidden">
