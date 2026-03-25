@@ -19,6 +19,8 @@ interface AddressForm {
   district: string
 }
 
+const MOBILE_MONEY_MIN_AMOUNT_XAF = 5
+
 export default function CheckoutPage() {
   const router  = useRouter()
   const { data: session, status } = useSession()
@@ -99,6 +101,11 @@ export default function CheckoutPage() {
 
     if (['ORANGE_MONEY', 'MTN_MONEY'].includes(paymentMethod) && mobilePhoneError) {
       toast.error(mobilePhoneError)
+      return
+    }
+
+    if (['ORANGE_MONEY', 'MTN_MONEY'].includes(paymentMethod) && total < MOBILE_MONEY_MIN_AMOUNT_XAF) {
+      toast.error(`Le montant minimum pour un paiement mobile est de ${MOBILE_MONEY_MIN_AMOUNT_XAF} FCFA.`)
       return
     }
 

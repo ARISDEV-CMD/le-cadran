@@ -9,6 +9,7 @@ import { generateReference } from '@/lib/utils'
 import type { MobileMoneyPaymentRequest, MobileMoneyPaymentResponse, MobileMoneyProvider } from '@/types'
 
 const NOTCHPAY_API_URL = 'https://api.notchpay.co'
+export const NOTCHPAY_MIN_AMOUNT_XAF = 5
 
 type NotchPayPaymentStatus = 'PENDING' | 'PAID' | 'FAILED'
 
@@ -208,17 +209,83 @@ async function markPaymentAsPaid(transaction: { orderId: string; reference: stri
   return true
 }
 
-async function markPaymentAsFailed(transaction: { orderId: string; reference: string }) {
-  await prisma.$transaction([
-    prisma.mobileMoneyTransaction.update({
+export async function rollbackPendingMobileOrder(transaction: { orderId: string; reference: string }, userId?: string) {
+  const order = await prisma.order.findUnique({
+    where: { id: transaction.orderId },
+    select: {
+      id: true,
+      userId: true,
+      paymentStatus: true,
+      paymentMethod: true,
+      items: {
+        select: {
+          productId: true,
+          variantId: true,
+          quantity: true,
+        },
+      },
+    },
+  })
+
+  if (!order) {
+    await prisma.mobileMoneyTransaction.deleteMany({
       where: { reference: transaction.reference },
-      data: { status: 'FAILED' },
-    }),
-    prisma.order.update({
-      where: { id: transaction.orderId },
-      data: { paymentStatus: 'FAILED' },
-    }),
-  ])
+    })
+    return
+  }
+
+  if (order.paymentStatus === 'PAID') return
+
+  const ownerId = userId ?? order.userId
+
+  await prisma.$transaction(async (tx) => {
+    for (const item of order.items) {
+      if (item.variantId) {
+        await tx.productVariant.update({
+          where: { id: item.variantId },
+          data: { stock: { increment: item.quantity } },
+        })
+      } else {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stock: { increment: item.quantity } },
+        })
+      }
+
+      const existingCartItem = await tx.cartItem.findFirst({
+        where: {
+          userId: ownerId,
+          productId: item.productId,
+          variantId: item.variantId,
+        },
+        select: { id: true, quantity: true },
+      })
+
+      if (existingCartItem) {
+        await tx.cartItem.update({
+          where: { id: existingCartItem.id },
+          data: { quantity: existingCartItem.quantity + item.quantity },
+        })
+      } else {
+        await tx.cartItem.create({
+          data: {
+            userId: ownerId,
+            productId: item.productId,
+            variantId: item.variantId,
+            quantity: item.quantity,
+          },
+        })
+      }
+    }
+
+    await tx.order.delete({
+      where: { id: order.id },
+    })
+  })
+}
+
+async function markPaymentAsFailed(transaction: { orderId: string; reference: string }) {
+  await rollbackPendingMobileOrder(transaction)
 }
 
 function getWebhookSignature(headers: Headers) {
@@ -280,6 +347,14 @@ export async function initiateNotchPayPayment(
       success: false,
       reference: '',
       message: 'Notch Pay n’est pas encore configuré.',
+    }
+  }
+
+  if (Math.round(req.amount) < NOTCHPAY_MIN_AMOUNT_XAF) {
+    return {
+      success: false,
+      reference: '',
+      message: `Le montant minimum pour un paiement mobile est de ${NOTCHPAY_MIN_AMOUNT_XAF} FCFA.`,
     }
   }
 

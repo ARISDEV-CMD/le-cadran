@@ -1,75 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
-import { initiateNotchPayPayment, isNotchPayConfigured, syncNotchPayPayment } from '@/lib/notchpay'
+import { initiateNotchPayPayment, isNotchPayConfigured, rollbackPendingMobileOrder, syncNotchPayPayment } from '@/lib/notchpay'
 import { prisma } from '@/lib/prisma'
 import { parseStoredPhone, validatePhoneForCountry } from '@/lib/phone'
-
-async function rollbackUnpaidOrder(orderId: string, userId: string) {
-  const order = await prisma.order.findFirst({
-    where: {
-      id: orderId,
-      userId,
-      paymentStatus: 'PENDING',
-    },
-    select: {
-      id: true,
-      items: {
-        select: {
-          productId: true,
-          variantId: true,
-          quantity: true,
-        },
-      },
-    },
-  })
-
-  if (!order) return
-
-  await prisma.$transaction(async (tx) => {
-    for (const item of order.items) {
-      if (item.variantId) {
-        await tx.productVariant.update({
-          where: { id: item.variantId },
-          data: { stock: { increment: item.quantity } },
-        })
-      } else {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
-        })
-      }
-
-      const existingCartItem = await tx.cartItem.findFirst({
-        where: {
-          userId,
-          productId: item.productId,
-          variantId: item.variantId,
-        },
-        select: { id: true, quantity: true },
-      })
-
-      if (existingCartItem) {
-        await tx.cartItem.update({
-          where: { id: existingCartItem.id },
-          data: { quantity: existingCartItem.quantity + item.quantity },
-        })
-      } else {
-        await tx.cartItem.create({
-          data: {
-            userId,
-            productId: item.productId,
-            variantId: item.variantId,
-            quantity: item.quantity,
-          },
-        })
-      }
-    }
-
-    await tx.order.delete({
-      where: { id: order.id },
-    })
-  })
-}
 
 // POST /api/payment/mobile-money  - Initier un paiement
 export async function POST(req: NextRequest) {
@@ -117,13 +50,13 @@ export async function POST(req: NextRequest) {
     })
 
     if (!result.success) {
-      await rollbackUnpaidOrder(order.id, session.user.id)
+      await rollbackPendingMobileOrder({ orderId: order.id, reference: order.paymentRef ?? '' }, session.user.id)
       return NextResponse.json(result, { status: 502 })
     }
 
     return NextResponse.json(result)
   } catch (error) {
-    await rollbackUnpaidOrder(order.id, session.user.id)
+    await rollbackPendingMobileOrder({ orderId: order.id, reference: order.paymentRef ?? '' }, session.user.id)
 
     return NextResponse.json(
       {

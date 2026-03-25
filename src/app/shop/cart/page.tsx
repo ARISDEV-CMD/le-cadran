@@ -3,17 +3,25 @@
 import { useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { useSearchParams } from 'next/navigation'
 import { Minus, Plus, Trash2, ShoppingCart, ArrowRight, ShieldCheck, MapPin, PackageCheck } from 'lucide-react'
 import { useCart } from '@/hooks/useCart'
 import { formatPrice, getProductMainImage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 export default function CartPage() {
+  const searchParams = useSearchParams()
   const { items, subtotal, itemCount, isLoading, hasLoaded, load, updateItem, removeItem } = useCart()
 
   useEffect(() => {
     if (!hasLoaded) void load()
   }, [hasLoaded, load])
+
+  useEffect(() => {
+    if (searchParams.get('payment') === 'failed') {
+      toast.error('Le paiement a échoué. Votre panier a été restauré, vous pouvez réessayer.')
+    }
+  }, [searchParams])
 
   if (!hasLoaded) {
     return (
