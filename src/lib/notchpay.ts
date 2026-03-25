@@ -41,12 +41,17 @@ function getAppUrl() {
   return (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || 'http://localhost:3000').replace(/\/$/, '')
 }
 
-function getProviderChannel(provider: MobileMoneyProvider) {
-  return provider === 'ORANGE_CM' ? 'cm.orange' : 'cm.mtn'
+function getProviderChannel(_provider: MobileMoneyProvider) {
+  return 'cm.mobile'
 }
 
 function getPaymentMethod(provider: MobileMoneyProvider) {
   return provider === 'ORANGE_CM' ? 'ORANGE_MONEY' : 'MTN_MONEY'
+}
+
+function formatNotchPayPhone(phone: string) {
+  const digits = extractDigits(phone)
+  return digits ? `+${digits}` : ''
 }
 
 function notchPayHeaders() {
@@ -96,6 +101,7 @@ async function initializeCollectPayment(input: {
 }) {
   const reference = generateReference(input.provider === 'ORANGE_CM' ? 'NPOM' : 'NPMTN')
   const callback = `${getAppUrl()}/api/payment/notchpay/callback?orderId=${input.orderId}&reference=${reference}`
+  const normalizedPhone = formatNotchPayPhone(input.phone)
 
   const response = await fetch(`${NOTCHPAY_API_URL}/payments`, {
     method: 'POST',
@@ -104,7 +110,7 @@ async function initializeCollectPayment(input: {
       amount: Math.round(input.amount),
       currency: 'XAF',
       email: input.customerEmail,
-      phone: extractDigits(input.phone),
+      phone: normalizedPhone,
       description: `Paiement commande ${input.orderNumber}`,
       reference,
       callback,
