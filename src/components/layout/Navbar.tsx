@@ -310,10 +310,10 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={() => setMobileOpen((current) => !current)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-white/14 text-white transition-colors hover:border-white/35 hover:bg-white/6"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] bg-white/6 text-white transition-colors hover:bg-white/10"
                   aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
                 >
-                  {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+                  {mobileOpen ? <X size={20} /> : <Menu size={20} />}
                 </button>
               </div>
 
