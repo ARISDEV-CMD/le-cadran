@@ -12,7 +12,7 @@ export const metadata = { title: 'Mes commandes — Le Cadran' }
 
 const STATUS_PILL: Record<string, string> = {
   PENDING:    'bg-amber-50 text-amber-700 border border-amber-200',
-  CONFIRMED:  'bg-blue-50 text-blue-700 border border-blue-200',
+  CONFIRMED:  'bg-indigo-50 text-indigo-700 border border-indigo-200',
   PROCESSING: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
   SHIPPED:    'bg-cyan-50 text-cyan-700 border border-cyan-200',
   DELIVERED:  'bg-emerald-50 text-emerald-700 border border-emerald-200',

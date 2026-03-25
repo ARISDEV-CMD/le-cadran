@@ -164,53 +164,119 @@ async function fetchPaymentStatus(referenceOrProviderRef: string) {
   return data
 }
 
+async function applyStockForOrderItems(
+  tx: Omit<typeof prisma, '$connect' | '$disconnect' | '$on' | '$transaction' | '$extends' | '$use'>,
+  items: Array<{ productId: string; variantId: string | null; quantity: number }>,
+  mode: 'decrement' | 'increment'
+) {
+  for (const item of items) {
+    if (item.variantId) {
+      await tx.productVariant.update({
+        where: { id: item.variantId },
+        data: { stock: { [mode]: item.quantity } },
+      })
+    } else {
+      await tx.product.update({
+        where: { id: item.productId },
+        data: { stock: { [mode]: item.quantity } },
+      })
+    }
+  }
+}
+
+async function removeOrderedItemsFromCart(
+  tx: Omit<typeof prisma, '$connect' | '$disconnect' | '$on' | '$transaction' | '$extends' | '$use'>,
+  userId: string,
+  items: Array<{ productId: string; variantId: string | null; quantity: number }>
+) {
+  for (const item of items) {
+    const existingCartItem = await tx.cartItem.findFirst({
+      where: {
+        userId,
+        productId: item.productId,
+        variantId: item.variantId,
+      },
+      select: { id: true, quantity: true },
+    })
+
+    if (!existingCartItem) continue
+
+    if (existingCartItem.quantity <= item.quantity) {
+      await tx.cartItem.delete({
+        where: { id: existingCartItem.id },
+      })
+    } else {
+      await tx.cartItem.update({
+        where: { id: existingCartItem.id },
+        data: { quantity: existingCartItem.quantity - item.quantity },
+      })
+    }
+  }
+}
+
 async function markPaymentAsPaid(transaction: { orderId: string; reference: string; providerRef: string | null }) {
   const order = await prisma.order.findUnique({
     where: { id: transaction.orderId },
-    select: { id: true, userId: true, orderNumber: true, paymentStatus: true, status: true },
+    select: {
+      id: true,
+      userId: true,
+      orderNumber: true,
+      paymentStatus: true,
+      status: true,
+      items: {
+        select: {
+          productId: true,
+          variantId: true,
+          quantity: true,
+        },
+      },
+    },
   })
 
   if (!order) return true
+  if (order.paymentStatus === 'PAID') return true
 
-  await prisma.$transaction([
-    prisma.mobileMoneyTransaction.update({
+  await prisma.$transaction(async (tx) => {
+    await applyStockForOrderItems(tx, order.items, 'decrement')
+    await removeOrderedItemsFromCart(tx, order.userId, order.items)
+
+    await tx.mobileMoneyTransaction.update({
       where: { reference: transaction.reference },
       data: { status: 'PAID' },
-    }),
-    prisma.order.update({
+    })
+
+    await tx.order.update({
       where: { id: transaction.orderId },
       data: {
         paymentStatus: 'PAID',
-        status: order.status === 'PENDING' ? 'CONFIRMED' : order.status,
+        status: 'PROCESSING',
         paymentRef: transaction.reference,
         mobileMoneyRef: transaction.reference,
       },
-    }),
-  ])
+    })
+  })
 
-  if (order.paymentStatus !== 'PAID') {
-    await Promise.allSettled([
-      sendNotificationToUser(
-        order.userId,
-        'Paiement confirmé',
-        `Votre paiement pour la commande #${order.orderNumber} a bien été confirmé.`,
-        { orderId: order.id, orderNumber: order.orderNumber },
-        {
-          type: 'ORDER',
-          url: `/shop/orders/${order.id}?payment=success`,
-        }
-      ),
-      sendNotificationToAdmins(
-        'Paiement reçu',
-        `Le paiement de la commande #${order.orderNumber} a été confirmé.`,
-        { orderId: order.id, orderNumber: order.orderNumber },
-        {
-          type: 'ORDER',
-          url: `/admin/orders/${order.id}`,
-        }
-      ),
-    ])
-  }
+  await Promise.allSettled([
+    sendNotificationToUser(
+      order.userId,
+      'Paiement confirmé',
+      `Votre paiement pour la commande #${order.orderNumber} a bien été confirmé.`,
+      { orderId: order.id, orderNumber: order.orderNumber },
+      {
+        type: 'ORDER',
+        url: `/shop/orders/${order.id}?payment=success`,
+      }
+    ),
+    sendNotificationToAdmins(
+      'Paiement reçu',
+      `Le paiement de la commande #${order.orderNumber} a été confirmé.`,
+      { orderId: order.id, orderNumber: order.orderNumber },
+      {
+        type: 'ORDER',
+        url: `/admin/orders/${order.id}`,
+      }
+    ),
+  ])
 
   return true
 }
@@ -221,6 +287,7 @@ export async function rollbackPendingMobileOrder(transaction: { orderId: string;
     select: {
       id: true,
       userId: true,
+      status: true,
       paymentStatus: true,
       paymentMethod: true,
       items: {
@@ -243,46 +310,43 @@ export async function rollbackPendingMobileOrder(transaction: { orderId: string;
   if (order.paymentStatus === 'PAID') return
 
   const ownerId = userId ?? order.userId
+  const shouldRestoreReservedStock = order.status !== 'PENDING'
 
   await prisma.$transaction(async (tx) => {
-    for (const item of order.items) {
-      if (item.variantId) {
-        await tx.productVariant.update({
-          where: { id: item.variantId },
-          data: { stock: { increment: item.quantity } },
-        })
-      } else {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
-        })
-      }
+    if (shouldRestoreReservedStock) {
+      await applyStockForOrderItems(tx, order.items, 'increment')
 
-      const existingCartItem = await tx.cartItem.findFirst({
-        where: {
-          userId: ownerId,
-          productId: item.productId,
-          variantId: item.variantId,
-        },
-        select: { id: true, quantity: true },
-      })
-
-      if (existingCartItem) {
-        await tx.cartItem.update({
-          where: { id: existingCartItem.id },
-          data: { quantity: existingCartItem.quantity + item.quantity },
-        })
-      } else {
-        await tx.cartItem.create({
-          data: {
+      for (const item of order.items) {
+        const existingCartItem = await tx.cartItem.findFirst({
+          where: {
             userId: ownerId,
             productId: item.productId,
             variantId: item.variantId,
-            quantity: item.quantity,
           },
+          select: { id: true, quantity: true },
         })
+
+        if (existingCartItem) {
+          await tx.cartItem.update({
+            where: { id: existingCartItem.id },
+            data: { quantity: existingCartItem.quantity + item.quantity },
+          })
+        } else {
+          await tx.cartItem.create({
+            data: {
+              userId: ownerId,
+              productId: item.productId,
+              variantId: item.variantId,
+              quantity: item.quantity,
+            },
+          })
+        }
       }
     }
+
+    await tx.mobileMoneyTransaction.deleteMany({
+      where: { orderId: order.id },
+    })
 
     await tx.order.delete({
       where: { id: order.id },

@@ -10,6 +10,7 @@ import { CreditCard, Package, Check, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import PhoneInput from '@/components/ui/PhoneInput'
+import GoogleRedirectOverlay from '@/components/auth/GoogleRedirectOverlay'
 
 interface AddressForm {
   fullName: string
@@ -40,6 +41,7 @@ export default function CheckoutPage() {
   })
   const [notes,     setNotes]     = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [isPaymentRedirecting, setIsPaymentRedirecting] = useState(false)
   const total = subtotal
 
   useEffect(() => {
@@ -110,6 +112,7 @@ export default function CheckoutPage() {
     }
 
     setIsLoading(true)
+    setIsPaymentRedirecting(['ORANGE_MONEY', 'MTN_MONEY'].includes(paymentMethod))
     try {
       const orderRes = await fetch('/api/orders', {
         method:  'POST',
@@ -140,14 +143,11 @@ export default function CheckoutPage() {
         const payData = await payRes.json()
 
         if (payData.redirectUrl) {
-          await syncClientCartAfterOrder()
           window.location.href = payData.redirectUrl
           return
         }
 
         if (payData.success) {
-          await syncClientCartAfterOrder()
-          toast.success('Demande de paiement envoyée ! Confirmez sur votre téléphone.')
           router.push(`/shop/orders/${order.id}?ref=${payData.reference}`)
           return
         }
@@ -159,9 +159,13 @@ export default function CheckoutPage() {
       router.push(`/shop/orders/${order.id}`)
 
     } catch (err: any) {
+      setIsPaymentRedirecting(false)
       toast.error(err.message || 'Une erreur est survenue')
     } finally {
       setIsLoading(false)
+      if (!['ORANGE_MONEY', 'MTN_MONEY'].includes(paymentMethod)) {
+        setIsPaymentRedirecting(false)
+      }
     }
   }
 
@@ -203,6 +207,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-screen bg-[#f4f7fb] pb-16 pt-18 sm:pb-20 sm:pt-24">
+      <GoogleRedirectOverlay open={isPaymentRedirecting} phase="redirecting" />
       <div className="mx-auto max-w-5xl px-3 sm:px-4 md:px-8">
 
         <div className="py-5 sm:py-8">

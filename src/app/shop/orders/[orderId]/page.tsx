@@ -11,11 +11,10 @@ import { CheckCircle, Clock, Truck, Package, XCircle, MapPin, MessageCircle } fr
 import OrderActions from '@/components/shop/OrderActions'
 import OrderLiveRefresh from '@/components/orders/OrderLiveRefresh'
 
-const STATUS_STEPS = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED']
+const STATUS_STEPS = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED']
 
 const STEP_ICONS: Record<string, React.ComponentType<any>> = {
   PENDING:    Clock,
-  CONFIRMED:  CheckCircle,
   PROCESSING: Package,
   SHIPPED:    Truck,
   DELIVERED:  CheckCircle,
@@ -49,7 +48,8 @@ export default async function OrderDetailPage({
   })
   if (!order) notFound()
 
-  const currentStepIndex = STATUS_STEPS.indexOf(order.status)
+  const progressStatus = order.status === 'CONFIRMED' ? 'PROCESSING' : order.status
+  const currentStepIndex = STATUS_STEPS.indexOf(progressStatus)
   const isCancelled = order.status === 'CANCELLED' || order.status === 'REFUNDED'
   const paymentSuccess = resolvedSearchParams.payment === 'success'
   const hasMobileRef   = !!resolvedSearchParams.ref
@@ -246,7 +246,12 @@ export default async function OrderDetailPage({
                 </div>
               )}
 
-              <OrderActions orderId={order.id} status={order.status} />
+              <OrderActions
+                orderId={order.id}
+                status={order.status}
+                paymentStatus={order.paymentStatus}
+                paymentMethod={order.paymentMethod}
+              />
             </div>
 
             <Link href="/shop/orders" className="btn-outline w-full text-center text-xs">

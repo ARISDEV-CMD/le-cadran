@@ -9,13 +9,18 @@ import { emitOrderUpdated } from '@/lib/live-updates'
 interface OrderActionsProps {
   orderId: string
   status: string
+  paymentStatus: string
+  paymentMethod: string
 }
 
-export default function OrderActions({ orderId, status }: OrderActionsProps) {
+export default function OrderActions({ orderId, status, paymentStatus, paymentMethod }: OrderActionsProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
 
-  const canCancel = ['PENDING', 'CONFIRMED'].includes(status)
+  const canCancel =
+    paymentStatus !== 'PAID' &&
+    paymentMethod === 'CASH_ON_DELIVERY' &&
+    ['PROCESSING', 'CONFIRMED'].includes(status)
 
   if (!canCancel) return null
 

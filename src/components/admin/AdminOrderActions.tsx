@@ -9,14 +9,18 @@ import { emitOrderUpdated } from '@/lib/live-updates'
 interface AdminOrderActionsProps {
   orderId: string
   status: string
+  paymentStatus?: string
+  paymentMethod?: string
 }
 
-export default function AdminOrderActions({ orderId, status }: AdminOrderActionsProps) {
+export default function AdminOrderActions({ orderId, status, paymentStatus, paymentMethod }: AdminOrderActionsProps) {
   const [isLoading, setIsLoading] = useState(false)
 
-  const canConfirmDelivery = status !== 'DELIVERED' && status !== 'CANCELLED' && status !== 'REFUNDED'
+  const canManage =
+    !['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(status) &&
+    !(status === 'PENDING' && paymentMethod !== 'CASH_ON_DELIVERY' && paymentStatus !== 'PAID')
 
-  if (!canConfirmDelivery) return null
+  if (!canManage) return null
 
   const updateStatus = async (newStatus: string) => {
     setIsLoading(true)
@@ -47,23 +51,25 @@ export default function AdminOrderActions({ orderId, status }: AdminOrderActions
 
   return (
     <div className="flex gap-2 mt-4 pt-4 border-t border-dark-200">
-      <button
-        onClick={() => updateStatus('DELIVERED')}
-        disabled={isLoading}
-        className="flex-1 bg-green-600 hover:bg-green-700 text-white text-[10px] tracking-widest uppercase font-bold py-2 px-3 flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
-      >
-        <CheckCircle size={14} />
-        Confirmer Livraison
-      </button>
-      
-      {status === 'PENDING' && (
+      {['PROCESSING', 'CONFIRMED'].includes(status) && (
         <button
-          onClick={() => updateStatus('CONFIRMED')}
+          onClick={() => updateStatus('SHIPPED')}
           disabled={isLoading}
           className="flex-1 bg-gold-600 hover:bg-gold-700 text-white text-[10px] tracking-widest uppercase font-bold py-2 px-3 flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
         >
           <Truck size={14} />
-          Valider Commande
+          Marquer expédiée
+        </button>
+      )}
+
+      {status === 'SHIPPED' && (
+        <button
+          onClick={() => updateStatus('DELIVERED')}
+          disabled={isLoading}
+          className="flex-1 bg-green-600 hover:bg-green-700 text-white text-[10px] tracking-widest uppercase font-bold py-2 px-3 flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+        >
+          <CheckCircle size={14} />
+          Confirmer livraison
         </button>
       )}
     </div>

@@ -125,6 +125,8 @@ export async function POST(req: NextRequest) {
   
   const shippingCost = 0
   const total = subtotal
+  const selectedPaymentMethod = paymentMethod || 'CASH_ON_DELIVERY'
+  const isMobilePayment = ['ORANGE_MONEY', 'MTN_MONEY'].includes(selectedPaymentMethod)
 
   // Créer la commande en transaction
   const order = await prisma.$transaction(async (tx) => {
@@ -132,13 +134,13 @@ export async function POST(req: NextRequest) {
       data: {
         orderNumber:   generateOrderNumber(),
         userId,
-        status:        'PENDING',
+        status:        isMobilePayment ? 'PENDING' : 'PROCESSING',
         subtotal,
         shippingCost,
         total,
         notes:         notes || null,
         addressId:     finalAddressId || null,
-        paymentMethod: paymentMethod || 'CASH_ON_DELIVERY',
+        paymentMethod: selectedPaymentMethod,
         paymentStatus: 'PENDING',
         items: {
           create: cartItems.map(item => ({
@@ -157,23 +159,25 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Décrémenter les stocks
-    for (const item of cartItems) {
-      if (item.variantId) {
-        await tx.productVariant.update({
-          where: { id: item.variantId },
-          data:  { stock: { decrement: item.quantity } },
-        })
-      } else {
-        await tx.product.update({
-          where: { id: item.productId },
-          data:  { stock: { decrement: item.quantity } },
-        })
+    if (!isMobilePayment) {
+      // Décrémenter les stocks seulement quand la commande est effectivement lancée
+      for (const item of cartItems) {
+        if (item.variantId) {
+          await tx.productVariant.update({
+            where: { id: item.variantId },
+            data:  { stock: { decrement: item.quantity } },
+          })
+        } else {
+          await tx.product.update({
+            where: { id: item.productId },
+            data:  { stock: { decrement: item.quantity } },
+          })
+        }
       }
-    }
 
-    // Vider le panier
-    await tx.cartItem.deleteMany({ where: { userId } })
+      // Vider le panier
+      await tx.cartItem.deleteMany({ where: { userId } })
+    }
 
     return newOrder
   })
@@ -181,20 +185,7 @@ export async function POST(req: NextRequest) {
   // Envoyer notification aux admins
   try {
     const { sendNotificationToAdmins, sendNotificationToUser } = await import('@/lib/notifications')
-    const isMobilePayment = ['ORANGE_MONEY', 'MTN_MONEY'].includes(order.paymentMethod)
-
-    if (isMobilePayment) {
-      await sendNotificationToUser(
-        userId,
-        'Commande en attente de paiement',
-        `Votre commande #${order.orderNumber} a été créée. Finalisez maintenant le paiement pour la confirmer.`,
-        { orderId: order.id, orderNumber: order.orderNumber },
-        {
-          type: 'ORDER',
-          url: `/shop/orders/${order.id}`,
-        }
-      )
-    } else {
+    if (!isMobilePayment) {
       await sendNotificationToAdmins(
         'Nouvelle Commande !',
         `Commande #${order.orderNumber} d'un montant de ${order.total.toLocaleString()} FCFA.`,

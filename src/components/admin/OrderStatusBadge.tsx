@@ -6,9 +6,9 @@ import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, cn } from '@/lib/utils'
 import { emitOrderUpdated, subscribeToOrderUpdates } from '@/lib/live-updates'
 
 const TRANSITIONS: Record<string, string[]> = {
-  PENDING:    ['CONFIRMED', 'CANCELLED'],
-  CONFIRMED:  ['PROCESSING', 'DELIVERED', 'CANCELLED'],
-  PROCESSING: ['SHIPPED', 'DELIVERED', 'CANCELLED'],
+  PENDING:    ['CANCELLED'],
+  CONFIRMED:  ['SHIPPED', 'CANCELLED'],
+  PROCESSING: ['SHIPPED', 'CANCELLED'],
   SHIPPED:    ['DELIVERED'],
   DELIVERED:  [],
   CANCELLED:  ['REFUNDED'],

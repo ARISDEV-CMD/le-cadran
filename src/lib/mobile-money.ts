@@ -272,7 +272,7 @@ export async function checkAndUpdatePayment(reference: string): Promise<boolean>
       }),
       prisma.order.update({
         where: { id: transaction.orderId },
-        data:  { paymentStatus: 'PAID', status: 'CONFIRMED' },
+        data:  { paymentStatus: 'PAID', status: 'PROCESSING' },
       }),
     ])
     return true

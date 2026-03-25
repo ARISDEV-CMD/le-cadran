@@ -58,7 +58,7 @@ export default async function ProfilePage() {
 
   const STATUS_PILL: Record<string, string> = {
     PENDING: 'bg-[#fff7ed] text-[#c2410c]',
-    CONFIRMED: 'bg-[#eff6ff] text-[#1d4ed8]',
+    CONFIRMED: 'bg-[#eef2ff] text-[#4338ca]',
     PROCESSING: 'bg-[#eef2ff] text-[#4338ca]',
     SHIPPED: 'bg-[#ecfeff] text-[#0f766e]',
     DELIVERED: 'bg-[#ecfdf5] text-[#047857]',
@@ -66,7 +66,7 @@ export default async function ProfilePage() {
     REFUNDED: 'bg-[#f8fafc] text-[#64748b]',
   }
   const STATUS_LABELS: Record<string, string> = {
-    PENDING: 'En attente', CONFIRMED: 'Confirmée', PROCESSING: 'En préparation',
+    PENDING: 'Paiement en attente', CONFIRMED: 'En préparation', PROCESSING: 'En préparation',
     SHIPPED: 'Expédiée', DELIVERED: 'Livrée', CANCELLED: 'Annulée', REFUNDED: 'Remboursée',
   }
 

@@ -45,7 +45,7 @@ export default async function AdminOrdersPage({
     }),
   ])
 
-  const statuses = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+  const statuses = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
 
   return (
     <div className="space-y-6 animate-fade-in">

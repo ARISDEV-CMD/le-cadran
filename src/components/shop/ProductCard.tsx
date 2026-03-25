@@ -39,7 +39,7 @@ export default function ProductCard({
   const [imageError, setImageError] = useState(false)
   const [isNavigating, setIsNavigating] = useState(false)
   const hasPrefetchedRef = useRef(false)
-  const navigationResetRef = useRef<ReturnType<typeof window.setTimeout> | null>(null)
+  const navigationResetRef = useRef<number | null>(null)
   const discount = getDiscountPercent(price, comparePrice ?? 0)
   const isOutOfStock = stock === 0
   const isLowStock = stock > 0 && stock <= 5

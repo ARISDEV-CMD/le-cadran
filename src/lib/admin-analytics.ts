@@ -32,7 +32,7 @@ export type AnalyticsTimeDatum = {
   helper: string
 }
 
-const ORDER_SEQUENCE = ['DELIVERED', 'PROCESSING', 'CONFIRMED', 'SHIPPED', 'PENDING', 'CANCELLED', 'REFUNDED'] as const
+const ORDER_SEQUENCE = ['DELIVERED', 'SHIPPED', 'PROCESSING', 'CONFIRMED', 'PENDING', 'CANCELLED', 'REFUNDED'] as const
 const PAYMENT_SEQUENCE = ['STRIPE', 'ORANGE_MONEY', 'MTN_MONEY', 'CASH_ON_DELIVERY'] as const
 const NOTIFICATION_SEQUENCE = ['ORDER', 'SUPPORT', 'ACCOUNT', 'SYSTEM'] as const
 const VIP_SEQUENCE = ['PLATINUM', 'GOLD', 'SILVER', 'NONE'] as const
@@ -40,7 +40,7 @@ const VIP_SEQUENCE = ['PLATINUM', 'GOLD', 'SILVER', 'NONE'] as const
 const ORDER_COLORS: Record<string, string> = {
   DELIVERED: '#22c55e',
   PROCESSING: '#8b5cf6',
-  CONFIRMED: '#3b82f6',
+  CONFIRMED: '#8b5cf6',
   SHIPPED: '#6366f1',
   PENDING: '#f59e0b',
   CANCELLED: '#ef4444',

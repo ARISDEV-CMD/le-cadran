@@ -60,7 +60,16 @@ export async function PATCH(
 
   const order = await prisma.order.findUnique({ 
     where: { id: resolvedParams.orderId },
-    include: { user: true }
+    include: {
+      user: true,
+      items: {
+        select: {
+          productId: true,
+          variantId: true,
+          quantity: true,
+        },
+      },
+    }
   })
   if (!order) return NextResponse.json({ error: 'Commande introuvable' }, { status: 404 })
 
@@ -72,13 +81,24 @@ export async function PATCH(
     if (!isOwner) {
       return NextResponse.json({ error: 'Non autorisé' }, { status: 403 })
     }
-    // Customer can only CANCEL and only if PENDING or CONFIRMED
     if (newStatus !== 'CANCELLED') {
       return NextResponse.json({ error: 'Action non autorisée pour un client' }, { status: 403 })
     }
-    if (!['PENDING', 'CONFIRMED'].includes(order.status)) {
+    if (order.paymentStatus === 'PAID') {
+      return NextResponse.json({ error: 'Une commande déjà payée ne peut plus être annulée.' }, { status: 400 })
+    }
+    if (order.paymentMethod !== 'CASH_ON_DELIVERY' || order.status !== 'PROCESSING') {
       return NextResponse.json({ error: 'La commande ne peut plus être annulée' }, { status: 400 })
     }
+  }
+
+  if (
+    isAdmin &&
+    newStatus === 'PROCESSING' &&
+    order.paymentMethod !== 'CASH_ON_DELIVERY' &&
+    order.paymentStatus !== 'PAID'
+  ) {
+    return NextResponse.json({ error: 'Le paiement doit être confirmé avant la préparation.' }, { status: 400 })
   }
 
   const updateData: any = { status: newStatus as any }
@@ -92,9 +112,27 @@ export async function PATCH(
     updateData.paymentStatus = 'PAID'
   }
 
-  const updated = await prisma.order.update({
-    where: { id: resolvedParams.orderId },
-    data:  updateData,
+  const updated = await prisma.$transaction(async (tx) => {
+    if (newStatus === 'CANCELLED' && !['CANCELLED', 'REFUNDED', 'DELIVERED'].includes(order.status)) {
+      for (const item of order.items) {
+        if (item.variantId) {
+          await tx.productVariant.update({
+            where: { id: item.variantId },
+            data: { stock: { increment: item.quantity } },
+          })
+        } else {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { increment: item.quantity } },
+          })
+        }
+      }
+    }
+
+    return tx.order.update({
+      where: { id: resolvedParams.orderId },
+      data:  updateData,
+    })
   })
 
   try {

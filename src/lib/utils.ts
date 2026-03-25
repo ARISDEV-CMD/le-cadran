@@ -6,8 +6,8 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const ORDER_STATUS_LABELS: Record<string, string> = {
-  PENDING:    'En attente',
-  CONFIRMED:  'Confirmée',
+  PENDING:    'Paiement en attente',
+  CONFIRMED:  'En préparation',
   PROCESSING: 'En préparation',
   SHIPPED:    'Expédiée',
   DELIVERED:  'Livrée',
@@ -17,7 +17,7 @@ export const ORDER_STATUS_LABELS: Record<string, string> = {
 
 export const ORDER_STATUS_COLORS: Record<string, string> = {
   PENDING:    'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20',
-  CONFIRMED:  'bg-blue-500/10 text-blue-400 border border-blue-500/20',
+  CONFIRMED:  'bg-purple-500/10 text-purple-400 border border-purple-500/20',
   PROCESSING: 'bg-purple-500/10 text-purple-400 border border-purple-500/20',
   SHIPPED:    'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20',
   DELIVERED:  'bg-green-500/10 text-green-400 border border-green-500/20',

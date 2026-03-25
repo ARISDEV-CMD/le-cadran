@@ -197,7 +197,12 @@ export default async function AdminOrderDetailPage({
               </div>
             )}
             
-            <AdminOrderActions orderId={order.id} status={order.status} />
+            <AdminOrderActions
+              orderId={order.id}
+              status={order.status}
+              paymentStatus={order.paymentStatus}
+              paymentMethod={order.paymentMethod}
+            />
           </div>
         </div>
       </div>
