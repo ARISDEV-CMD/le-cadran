@@ -41,8 +41,8 @@ function getAppUrl() {
   return (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || 'http://localhost:3000').replace(/\/$/, '')
 }
 
-function getProviderChannel(_provider: MobileMoneyProvider) {
-  return 'cm.mobile'
+function getProviderChannel(provider: MobileMoneyProvider) {
+  return provider === 'ORANGE_CM' ? 'cm.orange' : 'cm.mtn'
 }
 
 function getPaymentMethod(provider: MobileMoneyProvider) {
@@ -109,8 +109,11 @@ async function initializeCollectPayment(input: {
     body: JSON.stringify({
       amount: Math.round(input.amount),
       currency: 'XAF',
-      email: input.customerEmail,
-      phone: normalizedPhone,
+      customer: {
+        name: input.customerName,
+        email: input.customerEmail,
+        phone: normalizedPhone,
+      },
       description: `Paiement commande ${input.orderNumber}`,
       reference,
       callback,
