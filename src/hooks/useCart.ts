@@ -318,7 +318,6 @@ export const useCart = create<CartState>((set, get) => ({
           items: nextItems,
           subtotal: summary.subtotal,
           itemCount: summary.itemCount,
-          isOpen: true,
           hasLoaded: true,
         }
       })
