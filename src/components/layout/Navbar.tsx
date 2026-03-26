@@ -295,14 +295,8 @@ export default function Navbar() {
   const shouldShowStickyPrimaryBar =
     scrollY > 120 && showStickySearchBar && !mobileOpen && !searchOpen
 
-  const renderPrimaryNav = (mode: 'static' | 'sticky') => (
-    <div
-      className={cn(
-        mode === 'sticky'
-          ? 'fixed inset-x-0 top-0 z-[70] bg-[#0d1b3e] shadow-[0_10px_28px_rgba(7,14,30,0.22)]'
-          : 'relative bg-[#0d1b3e]'
-      )}
-    >
+  const renderPrimaryNav = (mode: 'static' | 'sticky') => {
+    const content = (
       <nav className="mx-auto max-w-[1320px] px-4 sm:px-6">
         <div className="flex h-[64px] items-center justify-between gap-2 lg:h-[72px]">
           <div className="flex flex-1 items-center lg:hidden">
@@ -421,8 +415,25 @@ export default function Navbar() {
           </button>
         </div>
       </nav>
-    </div>
-  )
+    )
+
+    if (mode === 'sticky') {
+      return (
+        <motion.div
+          key="sticky-primary-nav"
+          initial={{ opacity: 0, y: -18, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -12, scale: 0.992 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-x-0 top-0 z-[70] bg-[#0d1b3e] shadow-[0_10px_28px_rgba(7,14,30,0.22)]"
+        >
+          {content}
+        </motion.div>
+      )
+    }
+
+    return <div className="relative bg-[#0d1b3e]">{content}</div>
+  }
 
   return (
     <>
@@ -467,7 +478,9 @@ export default function Navbar() {
       >
         {renderPrimaryNav('static')}
 
-        {shouldShowStickyPrimaryBar ? renderPrimaryNav('sticky') : null}
+        <AnimatePresence>
+          {shouldShowStickyPrimaryBar ? renderPrimaryNav('sticky') : null}
+        </AnimatePresence>
 
         <div className="hidden border-t border-white/10 bg-[#0d1b3e] pb-2 lg:block">
           <div className="mx-auto flex h-12 max-w-[1320px] items-center gap-1 px-4 sm:px-6">
