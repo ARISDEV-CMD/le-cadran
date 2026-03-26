@@ -1,0 +1,42 @@
+<svg width="220" height="112" viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="220" height="112" rx="16" fill="#F3C500"/>
+  <g filter="url(#shadow)">
+    <path d="M28 26C28 20.4772 32.4772 16 38 16H132L150 34V84C150 89.5229 145.523 94 140 94H38C32.4772 94 28 89.5229 28 84V26Z" fill="white"/>
+    <path d="M132 16L150 34H138C134.686 34 132 31.3137 132 28V16Z" fill="#FFF4A8"/>
+  </g>
+  <text x="48" y="50" fill="#101010" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="800">MTN</text>
+  <text x="48" y="72" fill="#F42C2C" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700">Mobile</text>
+  <text x="48" y="91" fill="#F42C2C" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700">Money</text>
+
+  <g transform="translate(138 14) rotate(5)">
+    <rect x="20" y="8" width="42" height="76" rx="6" fill="#161616"/>
+    <rect x="18" y="6" width="42" height="76" rx="6" fill="white"/>
+    <rect x="22" y="10" width="34" height="68" rx="4" fill="#EFEFEF"/>
+    <rect x="28" y="18" width="22" height="12" rx="3" fill="#DDEFFF"/>
+    <g fill="#2A2A2A">
+      <rect x="27" y="38" width="7" height="7" rx="1.5"/>
+      <rect x="37" y="38" width="7" height="7" rx="1.5"/>
+      <rect x="47" y="38" width="7" height="7" rx="1.5"/>
+      <rect x="27" y="48" width="7" height="7" rx="1.5"/>
+      <rect x="37" y="48" width="7" height="7" rx="1.5"/>
+      <rect x="47" y="48" width="7" height="7" rx="1.5"/>
+      <rect x="27" y="58" width="7" height="7" rx="1.5"/>
+      <rect x="37" y="58" width="7" height="7" rx="1.5"/>
+      <rect x="47" y="58" width="7" height="7" rx="1.5"/>
+    </g>
+  </g>
+
+  <g transform="translate(150 4)">
+    <path d="M13 3L25 19L6 34L0 16L13 3Z" fill="#E9F7FF"/>
+    <path d="M25 19L39 13L45 36L23 43L25 19Z" fill="#0F7CC0"/>
+    <path d="M6 34L23 43L14 69L0 52L6 34Z" fill="#E31D27"/>
+    <ellipse cx="15" cy="26" rx="11" ry="13" transform="rotate(15 15 26)" fill="#FFFFFF" stroke="#0F7CC0" stroke-width="2"/>
+    <text x="8" y="29" fill="#0F7CC0" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" transform="rotate(-18 8 29)">XAF</text>
+  </g>
+
+  <defs>
+    <filter id="shadow" x="22" y="13" width="133" height="88" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+</svg>

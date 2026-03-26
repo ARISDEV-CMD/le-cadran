@@ -1,0 +1,15 @@
+<svg width="220" height="112" viewBox="0 0 220 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="220" height="112" rx="16" fill="#090909"/>
+  <g filter="url(#shadow)">
+    <path d="M70 26L102 26L102 40L123 19L133 29L112 50L126 50L126 82L112 82L112 62L91 83L81 73L102 52L70 52L70 26Z" fill="#FF7900"/>
+    <path d="M44 26H76V52H62V62L31 31L41 21L62 42V26H44Z" fill="white"/>
+  </g>
+  <text x="52" y="80" fill="white" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700">Orange</text>
+  <text x="52" y="103" fill="white" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700">Money</text>
+
+  <defs>
+    <filter id="shadow" x="25" y="18" width="116" height="73" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+</svg>

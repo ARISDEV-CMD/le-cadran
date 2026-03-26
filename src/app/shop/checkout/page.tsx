@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -176,9 +177,13 @@ export default function CheckoutPage() {
       available: true,
       phone: true,
       icon: (
-        <span className="flex items-center justify-center bg-[#FF7900] text-white text-[10px] font-bold px-2 py-0.5 rounded-sm ring-1 ring-black/5 h-5">
-          orange<span className="text-[#FF7900] bg-white ml-0.5 px-[2px] rounded-sm text-[8px]">OM</span>
-        </span>
+        <Image
+          src="/images/payments/orange-money.svg"
+          alt="Logo Orange Money"
+          width={110}
+          height={56}
+          className="h-12 w-auto rounded-[10px] object-contain sm:h-14"
+        />
       ),
     },
     {
@@ -187,9 +192,13 @@ export default function CheckoutPage() {
       available: true,
       phone: true,
       icon: (
-        <span className="flex items-center justify-center bg-[#ffcc00] text-[#000000] text-[10px] font-bold px-2 py-0.5 rounded-full ring-1 ring-black/10 h-5">
-          MoMo
-        </span>
+        <Image
+          src="/images/payments/mtn-mobile-money.svg"
+          alt="Logo MTN Mobile Money"
+          width={110}
+          height={56}
+          className="h-12 w-auto rounded-[10px] object-contain sm:h-14"
+        />
       ),
     },
     {
