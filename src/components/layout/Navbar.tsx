@@ -76,7 +76,7 @@ function getCategoryCardTeaser(node: NavCategoryNode) {
 export default function Navbar() {
   const pathname = usePathname()
   const { data: session, status } = useSession()
-  const { items, toggleCart, load } = useCart()
+  const { items, isOpen: isCartOpen, toggleCart, load } = useCart()
   const { unreadByType, markAllAsRead } = useNotifications({
     limit: 6,
     refreshMs: 15000,
@@ -293,7 +293,7 @@ export default function Navbar() {
   }
 
   const shouldShowStickyPrimaryBar =
-    scrollY > 120 && showStickySearchBar && !mobileOpen && !searchOpen
+    scrollY > 120 && showStickySearchBar && !mobileOpen && !searchOpen && !isCartOpen
 
   const renderPrimaryNav = (mode: 'static' | 'sticky') => {
     const content = (

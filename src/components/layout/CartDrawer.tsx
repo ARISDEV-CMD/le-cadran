@@ -17,12 +17,12 @@ export default function CartDrawer() {
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50"
+        className="fixed inset-0 z-[80] bg-black/40 backdrop-blur-sm"
         onClick={closeCart}
       />
 
       {/* Drawer */}
-      <div className="fixed right-0 top-0 z-50 flex h-full w-full flex-col border-l border-[#e8eef6] bg-white shadow-none animate-slide-up sm:w-[420px]">
+      <div className="fixed right-0 top-0 z-[81] flex h-full w-full animate-slide-up flex-col border-l border-[#e8eef6] bg-white shadow-none sm:w-[420px]">
 
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#f1f5f9] bg-white px-4 py-4 sm:px-6">
