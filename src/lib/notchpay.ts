@@ -33,6 +33,7 @@ type NotchPayRetrieveResponse = {
     id?: string
     reference?: string
     status?: string
+    amount?: number
     customer_meta?: Record<string, unknown>
   }
 }
@@ -215,46 +216,36 @@ async function removeOrderedItemsFromCart(
 }
 
 async function markPaymentAsPaid(transaction: { orderId: string; reference: string; providerRef: string | null }) {
-  const order = await prisma.order.findUnique({
-    where: { id: transaction.orderId },
-    select: {
-      id: true,
-      userId: true,
-      orderNumber: true,
-      paymentStatus: true,
-      status: true,
-      items: {
-        select: {
-          productId: true,
-          variantId: true,
-          quantity: true,
-        },
-      },
+  // 1. Mise à jour atomique conditionnelle pour éviter la condition de course
+  // La commande n'est mise à jour QUE si elle est encore en PENDING
+  const updateResult = await prisma.order.updateMany({
+    where: { id: transaction.orderId, paymentStatus: 'PENDING' },
+    data: {
+      paymentStatus: 'PAID',
+      status: 'PROCESSING',
+      paymentRef: transaction.reference,
+      mobileMoneyRef: transaction.reference,
     },
   })
 
-  if (!order) return true
-  if (order.paymentStatus === 'PAID') return true
+  if (updateResult.count === 0) {
+    // La commande est déjà payée (ou introuvable), on ignore
+    return true
+  }
 
-  await prisma.$transaction(async (tx) => {
-    await applyStockForOrderItems(tx, order.items, 'decrement')
-    await removeOrderedItemsFromCart(tx, order.userId, order.items)
-
-    await tx.mobileMoneyTransaction.update({
-      where: { reference: transaction.reference },
-      data: { status: 'PAID' },
-    })
-
-    await tx.order.update({
-      where: { id: transaction.orderId },
-      data: {
-        paymentStatus: 'PAID',
-        status: 'PROCESSING',
-        paymentRef: transaction.reference,
-        mobileMoneyRef: transaction.reference,
-      },
-    })
+  // 2. Mettre à jour le statut de la transaction
+  await prisma.mobileMoneyTransaction.update({
+    where: { reference: transaction.reference },
+    data: { status: 'PAID' },
   })
+
+  // 3. Récupérer les données pour l'envoi des notifications
+  const order = await prisma.order.findUnique({
+    where: { id: transaction.orderId },
+    select: { id: true, userId: true, orderNumber: true },
+  })
+
+  if (!order) return true
 
   await Promise.allSettled([
     sendNotificationToUser(
@@ -310,7 +301,7 @@ export async function rollbackPendingMobileOrder(transaction: { orderId: string;
   if (order.paymentStatus === 'PAID') return
 
   const ownerId = userId ?? order.userId
-  const shouldRestoreReservedStock = order.status !== 'PENDING'
+  const shouldRestoreReservedStock = order.status !== 'CANCELLED' && order.status !== 'REFUNDED'
 
   await prisma.$transaction(async (tx) => {
     if (shouldRestoreReservedStock) {
@@ -344,12 +335,17 @@ export async function rollbackPendingMobileOrder(transaction: { orderId: string;
       }
     }
 
-    await tx.mobileMoneyTransaction.deleteMany({
-      where: { orderId: order.id },
+    await tx.mobileMoneyTransaction.updateMany({
+      where: { orderId: order.id, status: 'PENDING' },
+      data: { status: 'FAILED' }
     })
 
-    await tx.order.delete({
+    await tx.order.update({
       where: { id: order.id },
+      data: {
+        status: 'CANCELLED',
+        paymentStatus: 'FAILED',
+      }
     })
   })
 }
@@ -403,7 +399,7 @@ function getEventProviderRef(data: any) {
 async function findTransactionForSync(reference: string) {
   const transaction = await prisma.mobileMoneyTransaction.findUnique({
     where: { reference },
-    select: { orderId: true, reference: true, providerRef: true, status: true },
+    select: { orderId: true, reference: true, providerRef: true, status: true, order: { select: { total: true } } },
   })
 
   return transaction
@@ -474,8 +470,23 @@ export async function syncNotchPayPayment(reference: string) {
   const status = mapNotchPayStatus(payment.transaction?.status)
 
   if (status === 'PAID') {
-    await markPaymentAsPaid(transaction)
-    return { found: true, paid: true, status }
+    // Notch Pay peut renvoyer le montant net (après frais d'environ 6%) 
+    // ou le montant brut. Pour éviter un faux-positif de fraude (et donc un rollback), 
+    // on assouplit la marge (ex: on accepte si le montant est = ou > au total moins 10% de frais)
+    const returnedAmount = Math.round(payment.transaction?.amount ?? 0)
+    const expectedAmount = Math.round(transaction.order.total)
+    
+    // Si le montant retourné couvre au moins 90% de la commande (soit les 100% moins les frais Notch)
+    const isAmountPlausible = returnedAmount >= expectedAmount * 0.9
+
+    if (isAmountPlausible) {
+      await markPaymentAsPaid(transaction)
+      return { found: true, paid: true, status }
+    } else {
+      console.error(`[NOTCHPAY] Fraude potentielle détectée : montant attendu ${expectedAmount}, reçu net ${returnedAmount}`)
+      await markPaymentAsFailed(transaction)
+      return { found: true, paid: false, status: 'FAILED' as NotchPayPaymentStatus }
+    }
   }
 
   if (status === 'FAILED' && transaction.status !== 'FAILED') {
@@ -495,14 +506,14 @@ export async function handleNotchPayWebhook(payload: string) {
   let transaction = reference
     ? await prisma.mobileMoneyTransaction.findUnique({
         where: { reference },
-        select: { orderId: true, reference: true, providerRef: true, status: true },
+        select: { orderId: true, reference: true, providerRef: true, status: true, order: { select: { total: true } } },
       })
     : null
 
   if (!transaction && providerRef) {
     transaction = await prisma.mobileMoneyTransaction.findFirst({
       where: { providerRef },
-      select: { orderId: true, reference: true, providerRef: true, status: true },
+      select: { orderId: true, reference: true, providerRef: true, status: true, order: { select: { total: true } } },
     })
   }
 
@@ -511,7 +522,16 @@ export async function handleNotchPayWebhook(payload: string) {
   }
 
   if (eventType === 'payment.complete') {
-    await markPaymentAsPaid(transaction)
+    const eventAmount = Math.round(data?.amount || data?.transaction?.amount || data?.payment?.amount || 0)
+    const orderTotal = Math.round(transaction.order.total)
+    
+    // Même tolérance que pour syncNotchPayPayment (absorption des frais possibles)
+    if (eventAmount >= orderTotal * 0.9) {
+      await markPaymentAsPaid(transaction)
+    } else {
+      console.error(`[NOTCHPAY_WEBHOOK] Fraude détectée. Attendu ${orderTotal}, reçu ${eventAmount}`)
+      await markPaymentAsFailed(transaction)
+    }
     return { processed: true }
   }
 

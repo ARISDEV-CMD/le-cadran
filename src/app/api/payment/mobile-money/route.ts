@@ -59,9 +59,7 @@ export async function POST(req: NextRequest) {
     await rollbackPendingMobileOrder({ orderId: order.id, reference: order.paymentRef ?? '' }, session.user.id)
 
     return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : 'Impossible d’initialiser le paiement mobile.',
-      },
+      { error: 'Erreur lors de l’initialisation du paiement sécurisé.' },
       { status: 502 }
     )
   }

@@ -159,25 +159,24 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    if (!isMobilePayment) {
-      // Décrémenter les stocks seulement quand la commande est effectivement lancée
-      for (const item of cartItems) {
-        if (item.variantId) {
-          await tx.productVariant.update({
-            where: { id: item.variantId },
-            data:  { stock: { decrement: item.quantity } },
-          })
-        } else {
-          await tx.product.update({
-            where: { id: item.productId },
-            data:  { stock: { decrement: item.quantity } },
-          })
-        }
+    // Décrémenter les stocks et vider le panier pour TOUTES les commandes 
+    // (pour les paiements mobiles, le stock est "réservé". S'il est annulé, il sera restitué par le rollback).
+    for (const item of cartItems) {
+      if (item.variantId) {
+        await tx.productVariant.update({
+          where: { id: item.variantId },
+          data:  { stock: { decrement: item.quantity } },
+        })
+      } else {
+        await tx.product.update({
+          where: { id: item.productId },
+          data:  { stock: { decrement: item.quantity } },
+        })
       }
-
-      // Vider le panier
-      await tx.cartItem.deleteMany({ where: { userId } })
     }
+
+    // Vider le panier
+    await tx.cartItem.deleteMany({ where: { userId } })
 
     return newOrder
   })
