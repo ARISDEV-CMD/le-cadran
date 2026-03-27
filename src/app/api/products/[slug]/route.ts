@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { normalizeProductDescription, normalizeProductVariants } from '@/lib/product-format'
 
 // GET /api/products/[slug]
 export async function GET(
@@ -54,9 +55,11 @@ export async function PUT(
   const updated = await prisma.product.update({
     where: { id: product.id },
     data: {
-      name, description, price,
-      comparePrice: comparePrice || null,
-      sku:          sku || null,
+      name: typeof name === 'string' && name.trim() ? name.trim() : product.name,
+      description: description === undefined ? product.description : normalizeProductDescription(description),
+      price: typeof price === 'number' ? price : Number(price ?? product.price),
+      comparePrice: comparePrice === '' || comparePrice === null || comparePrice === undefined ? null : Number(comparePrice),
+      sku:          typeof sku === 'string' && sku.trim() ? sku.trim() : null,
       stock:        stock ?? product.stock,
       categoryId:   categoryId ?? product.categoryId,
       brandId:      brandId || null,
@@ -68,19 +71,40 @@ export async function PUT(
       // Update relations by clearing and recreating in a single operation
       images: {
         deleteMany: {},
-        create: (images || []).map((img: any) => ({ url: img.url, alt: img.alt, isPrimary: img.isPrimary, position: img.position }))
+        create: Array.isArray(images)
+          ? images
+              .map((img: any, index: number) => ({
+                url: typeof img?.url === 'string' ? img.url.trim() : '',
+                alt: typeof img?.alt === 'string' && img.alt.trim() ? img.alt.trim() : product.name,
+                isPrimary: Boolean(img?.isPrimary),
+                position: typeof img?.position === 'number' ? img.position : index,
+              }))
+              .filter((img) => img.url.length > 0)
+          : [],
       },
       variants: {
         deleteMany: {},
-        create: (variants || []).map((v: any) => ({ name: v.name, value: v.value, price: v.price ? Number(v.price) : null, stock: Number(v.stock) }))
+        create: normalizeProductVariants(Array.isArray(variants) ? variants : [], 'Variante'),
       },
       specs: {
         deleteMany: {},
-        create: (specs || []).map((s: any) => ({ label: s.label, value: s.value }))
+        create: Array.isArray(specs)
+          ? specs
+              .map((spec: any) => ({
+                label: typeof spec?.label === 'string' ? spec.label.trim() : '',
+                value: typeof spec?.value === 'string' ? spec.value.trim() : '',
+              }))
+              .filter((spec) => spec.label.length > 0 && spec.value.length > 0)
+          : [],
       },
       tags: {
         deleteMany: {},
-        create: (tags || []).map((t: string | any) => ({ tag: typeof t === 'string' ? t : t.tag }))
+        create: Array.isArray(tags)
+          ? tags
+              .map((tag: string | any) => (typeof tag === 'string' ? tag.trim() : typeof tag?.tag === 'string' ? tag.tag.trim() : ''))
+              .filter(Boolean)
+              .map((tag: string) => ({ tag }))
+          : [],
       },
     },
     include: {

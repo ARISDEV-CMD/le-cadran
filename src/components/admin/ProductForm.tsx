@@ -1,14 +1,29 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { Plus, Trash2, ArrowLeft, Film, Box, Loader2 } from 'lucide-react'
+import { Plus, Trash2, ArrowLeft, Film, Box, Loader2, Upload, Link2 } from 'lucide-react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { normalizeProductDescription, normalizeProductVariants, parseProductDescriptionBlocks } from '@/lib/product-format'
 
 interface Category { id: string; name: string; slug: string }
 interface Brand    { id: string; name: string; slug: string }
+
+type ProductImageDraft = {
+  url: string
+  alt: string
+  isPrimary: boolean
+  position: number
+}
+
+type VariantDraft = {
+  value: string
+  price: string
+  stock: number
+}
 
 interface ProductFormProps {
   initialData?: any
@@ -17,6 +32,14 @@ interface ProductFormProps {
 
 export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
   const router = useRouter()
+
+  const initialVariantNames = Array.from(
+    new Set(
+      (initialData?.variants ?? [])
+        .map((variant: any) => (typeof variant?.name === 'string' ? variant.name.trim() : ''))
+        .filter(Boolean)
+    )
+  )
 
   const [categories, setCategories] = useState<Category[]>([])
   const [brands,     setBrands]     = useState<Brand[]>([])
@@ -47,21 +70,32 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
     minVipLevel:  initialData?.minVipLevel  ?? 'NONE',
   })
 
-  const [uploadingMedia, setUploadingMedia] = useState<'video' | '3d' | null>(null)
+  const [uploadingMedia, setUploadingMedia] = useState<'image' | 'video' | '3d' | null>(null)
 
-  const [images,   setImages]   = useState<Array<{ url: string; alt: string; isPrimary: boolean; position: number }>>(
-    initialData?.images ?? []
+  const [images,   setImages]   = useState<ProductImageDraft[]>(
+    (initialData?.images ?? []).map((image: any, index: number) => ({
+      url: typeof image?.url === 'string' ? image.url : '',
+      alt: typeof image?.alt === 'string' ? image.alt : initialData?.name ?? '',
+      isPrimary: Boolean(image?.isPrimary),
+      position: typeof image?.position === 'number' ? image.position : index,
+    }))
   )
   const [specs,    setSpecs]    = useState<Array<{ label: string; value: string }>>(
     initialData?.specs  ?? [{ label: '', value: '' }]
   )
-  const [variants, setVariants] = useState<Array<{ name: string; value: string; price: string; stock: number }>>(
-    initialData?.variants ?? []
+  const [variantGroupName, setVariantGroupName] = useState(initialVariantNames[0] ?? '')
+  const [variants, setVariants] = useState<VariantDraft[]>(
+    (initialData?.variants ?? []).map((variant: any) => ({
+      value: typeof variant?.value === 'string' ? variant.value : '',
+      price: variant?.price === null || variant?.price === undefined ? '' : String(variant.price),
+      stock: Number(variant?.stock ?? 0),
+    }))
   )
   const [tags,     setTags]     = useState<string>(
     (initialData?.tags ?? []).map((t: any) => t.tag).join(', ')
   )
   const [imageUrl, setImageUrl] = useState('')
+  const descriptionPreviewBlocks = parseProductDescriptionBlocks(form.description)
 
   useEffect(() => {
     const load = async () => {
@@ -82,6 +116,41 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
     }
     void load()
   }, [])
+
+  const syncImages = (nextImages: ProductImageDraft[]) => {
+    const hasPrimary = nextImages.some((image) => image.isPrimary)
+
+    return nextImages.map((image, index) => ({
+      ...image,
+      alt: image.alt || form.name || `Image produit ${index + 1}`,
+      position: index,
+      isPrimary: hasPrimary ? image.isPrimary : index === 0,
+    }))
+  }
+
+  const uploadFileToSupabase = async (file: File, bucketName: string, folder: string) => {
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'bin'
+    const safeName =
+      file.name
+        .replace(/\.[^.]+$/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 48) || folder
+
+    const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}.${ext}`
+
+    const { data, error } = await supabase.storage.from(bucketName).upload(fileName, file, {
+      cacheControl: '3600',
+      contentType: file.type || undefined,
+      upsert: false,
+    })
+
+    if (error) throw error
+
+    const { data: publicData } = supabase.storage.from(bucketName).getPublicUrl(data.path)
+    return publicData.publicUrl
+  }
 
   const createBrand = async () => {
     const name = newBrandName.trim()
@@ -152,27 +221,78 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
 
   const addImage = () => {
     if (!imageUrl.trim()) return
-    setImages(prev => [...prev, {
-      url:       imageUrl.trim(),
-      alt:       form.name,
-      isPrimary: prev.length === 0,
-      position:  prev.length,
-    }])
+    setImages((prev) =>
+      syncImages([
+        ...prev,
+        {
+          url: imageUrl.trim(),
+          alt: form.name || 'Image produit',
+          isPrimary: prev.length === 0,
+          position: prev.length,
+        },
+      ])
+    )
     setImageUrl('')
+    toast.success('Image ajoutée')
   }
 
   const setPrimary = (index: number) => {
-    setImages(prev => prev.map((img, i) => ({ ...img, isPrimary: i === index })))
+    setImages((prev) => syncImages(prev.map((img, i) => ({ ...img, isPrimary: i === index }))))
   }
 
   const removeImage = (index: number) => {
-    setImages(prev => {
-      const next = prev.filter((_, i) => i !== index)
-      if (next.length > 0 && !next.some(i => i.isPrimary)) {
-        next[0].isPrimary = true
-      }
-      return next
-    })
+    setImages((prev) => syncImages(prev.filter((_, i) => i !== index)))
+  }
+
+  const uploadImagesToSupabase = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    if (files.length === 0) return
+
+    const invalidFile = files.find((file) => !file.type.startsWith('image/'))
+    if (invalidFile) {
+      toast.error('Seules les images sont acceptées')
+      e.target.value = ''
+      return
+    }
+
+    const oversizedFile = files.find((file) => file.size > 10 * 1024 * 1024)
+    if (oversizedFile) {
+      toast.error('Chaque image doit faire moins de 10 Mo')
+      e.target.value = ''
+      return
+    }
+
+    const bucketName = process.env.NEXT_PUBLIC_SUPABASE_IMAGES_BUCKET || 'images'
+
+    setUploadingMedia('image')
+    try {
+      const uploadedUrls = await Promise.all(
+        files.map((file) => uploadFileToSupabase(file, bucketName, 'products'))
+      )
+
+      setImages((prev) =>
+        syncImages([
+          ...prev,
+          ...uploadedUrls.map((url, index) => ({
+            url,
+            alt: form.name || files[index]?.name.replace(/\.[^.]+$/g, '') || 'Image produit',
+            isPrimary: prev.length === 0 && index === 0,
+            position: prev.length + index,
+          })),
+        ])
+      )
+
+      toast.success(
+        uploadedUrls.length > 1
+          ? `${uploadedUrls.length} images importées`
+          : 'Image importée'
+      )
+    } catch (err: any) {
+      toast.error(`Erreur d'upload image: ${err.message}`)
+    } finally {
+      setUploadingMedia(null)
+      e.target.value = ''
+    }
   }
 
   const uploadMediaToSupabase = async (e: React.ChangeEvent<HTMLInputElement>, type: 'video' | '3d') => {
@@ -184,17 +304,14 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
       return
     }
 
-    const bucketName = process.env.NEXT_PUBLIC_SUPABASE_VIDEOS_BUCKET || 'videos'
+    const bucketName =
+      type === 'video'
+        ? process.env.NEXT_PUBLIC_SUPABASE_VIDEOS_BUCKET || 'videos'
+        : process.env.NEXT_PUBLIC_SUPABASE_MODELS_BUCKET || 'models'
     
     setUploadingMedia(type)
     try {
-      const ext = file.name.split('.').pop()
-      const fileName = `${type}_${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`
-      
-      const { data, error } = await supabase.storage.from(bucketName).upload(fileName, file)
-      if (error) throw error
-
-      const { data: { publicUrl } } = supabase.storage.from(bucketName).getPublicUrl(data.path)
+      const publicUrl = await uploadFileToSupabase(file, bucketName, type === 'video' ? 'videos' : 'models')
       
       setForm(f => ({ ...f, [type === 'video' ? 'videoUrl' : 'model3dUrl']: publicUrl }))
       toast.success(`${type === 'video' ? 'Vidéo' : 'Fichier 3D'} prêt(e)`)
@@ -207,23 +324,34 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!form.name || !form.price || !form.categoryId) {
-      toast.error('Nom, prix et catégorie sont requis')
+    if (!form.name || !form.price || !form.categoryId || !normalizeProductDescription(form.description)) {
+      toast.error('Nom, description, prix et catégorie sont requis')
       return
     }
 
     setIsLoading(true)
     try {
+      const normalizedDescription = normalizeProductDescription(form.description)
+      const normalizedVariantGroupName = variantGroupName.trim() || 'Variante'
+
       const payload = {
         ...form,
+        name:         form.name.trim(),
+        description:  normalizedDescription,
         price:        Number(form.price),
         comparePrice: form.comparePrice ? Number(form.comparePrice) : null,
         stock:        Number(form.stock),
-        images,
+        images:       syncImages(images),
         specs:        specs.filter(s => s.label && s.value),
-        variants:     variants.filter(v => v.name && v.value).map(v => ({
-          ...v, price: v.price ? Number(v.price) : null, stock: Number(v.stock),
-        })),
+        variants:     normalizeProductVariants(
+          variants.map((variant) => ({
+            name: normalizedVariantGroupName,
+            value: variant.value,
+            price: variant.price,
+            stock: variant.stock,
+          })),
+          normalizedVariantGroupName
+        ),
         tags: tags.split(',').map(t => t.trim()).filter(Boolean),
       }
 
@@ -241,7 +369,7 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
         throw new Error(err.error || 'Erreur')
       }
 
-      const product = await res.json()
+      await res.json()
       toast.success(isEdit ? 'Produit mis à jour' : 'Produit créé')
       router.push('/admin/products')
     } catch (err: any) {
@@ -290,12 +418,44 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
               />
             ))}
             {field('Description *', (
-              <textarea
-                className="input-luxury h-32 resize-none"
-                value={form.description}
-                onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                placeholder="Description détaillée du produit..."
-              />
+              <div className="space-y-3">
+                <textarea
+                  className="input-luxury min-h-[180px] resize-y leading-7"
+                  value={form.description}
+                  onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                  placeholder={`Décrivez le produit de façon lisible.
+
+Exemple:
+- Boîtier acier inoxydable
+- Bracelet cuir noir
+- Étanche 50 m
+
+Ajoutez une ligne vide pour séparer les paragraphes.`}
+                />
+                <p className="text-[11px] leading-5 text-silver-400">
+                  Les retours à la ligne et les listes avec `-`, `*` ou `1.` seront conservés proprement à l’affichage.
+                </p>
+                <div className="rounded-[18px] border border-dark-200 bg-dark-600/30 p-4">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-500">Aperçu du rendu</p>
+                  <div className="mt-3 space-y-3 text-sm leading-7 text-silver-200">
+                    {descriptionPreviewBlocks.length > 0 ? (
+                      descriptionPreviewBlocks.map((block, index) =>
+                        block.type === 'list' ? (
+                          <ul key={`desc-list-${index}`} className="list-disc space-y-2 pl-5 marker:text-gold-500">
+                            {block.items.map((item, itemIndex) => (
+                              <li key={`desc-list-item-${index}-${itemIndex}`}>{item}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p key={`desc-paragraph-${index}`}>{block.text}</p>
+                        )
+                      )
+                    ) : (
+                      <p className="italic text-silver-500">L’aperçu apparaîtra ici dès que vous commencez à écrire.</p>
+                    )}
+                  </div>
+                </div>
+              </div>
             ))}
             <div className="grid grid-cols-2 gap-4">
               {field('Prix (FCFA) *', (
@@ -333,36 +493,76 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
           {/* Images */}
           <div className="bg-dark-500 border border-dark-200 p-6 space-y-4">
             <h2 className="text-sm font-display text-white">Photos produit</h2>
-            <div className="flex gap-2">
-              <input
-                className="input-luxury flex-1" value={imageUrl}
-                onChange={e => setImageUrl(e.target.value)}
-                placeholder="https://... URL de l'image"
-              />
-              <button type="button" onClick={addImage} className="btn-outline-gold px-4">
-                <Plus size={14} />
-              </button>
+            <div className="rounded-[18px] border border-dark-200 bg-dark-600/30 p-4 space-y-3">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                <label className="btn-outline-gold cursor-pointer px-4 py-3 text-xs uppercase tracking-[0.18em] flex items-center justify-center gap-2">
+                  <input
+                    type="file"
+                    className="hidden"
+                    accept="image/*"
+                    multiple
+                    onChange={uploadImagesToSupabase}
+                    disabled={uploadingMedia !== null}
+                  />
+                  {uploadingMedia === 'image' ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                  Importer depuis l’appareil
+                </label>
+
+                <div className="flex flex-1 gap-2">
+                  <input
+                    className="input-luxury flex-1"
+                    value={imageUrl}
+                    onChange={e => setImageUrl(e.target.value)}
+                    placeholder="https://... URL de l'image"
+                  />
+                  <button type="button" onClick={addImage} className="btn-outline-gold px-4 flex items-center gap-2">
+                    <Link2 size={14} />
+                    Ajouter l’URL
+                  </button>
+                </div>
+              </div>
+              <p className="text-[11px] leading-5 text-silver-400">
+                Importez une ou plusieurs images depuis votre appareil, ou collez une URL. La première image devient automatiquement la photo principale.
+              </p>
             </div>
             {images.length > 0 && (
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                 {images.map((img, i) => (
-                  <div key={i} className="relative group">
-                    <div className="aspect-square bg-dark-600 overflow-hidden border border-dark-200">
-                      <img src={img.url} alt="" className="w-full h-full object-contain" />
+                  <div key={`${img.url}-${i}`} className="relative group overflow-hidden rounded-[18px] border border-dark-200 bg-dark-600/50">
+                    <div className="relative aspect-square overflow-hidden">
+                      <Image
+                        src={img.url}
+                        alt={img.alt || form.name || `Image ${i + 1}`}
+                        fill
+                        className="object-contain"
+                        sizes="(max-width: 768px) 50vw, 25vw"
+                      />
                     </div>
-                    <div className="absolute inset-0 bg-dark-700/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1">
+                    <div className="border-t border-dark-200 px-3 py-2">
+                      <p className="truncate text-[11px] text-silver-300">{img.alt || `Image ${i + 1}`}</p>
+                      <p className="text-[10px] uppercase tracking-[0.16em] text-silver-500">
+                        {img.isPrimary ? 'Image principale' : `Image ${i + 1}`}
+                      </p>
+                    </div>
+                    <div className="absolute inset-0 bg-dark-700/72 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
                       <button
                         type="button" onClick={() => setPrimary(i)}
-                        className={`text-[9px] tracking-widest uppercase px-2 py-1 ${img.isPrimary ? 'text-gold-400' : 'text-silver-400 hover:text-gold-400'}`}
+                        className={`rounded-full border px-3 py-1.5 text-[10px] tracking-[0.16em] uppercase ${img.isPrimary ? 'border-gold-500 text-gold-400' : 'border-silver-500 text-silver-200 hover:border-gold-500 hover:text-gold-400'}`}
                       >
-                        {img.isPrimary ? '★ Principale' : 'Principale'}
+                        {img.isPrimary ? '★ Principale' : 'Définir en principale'}
                       </button>
-                      <button type="button" onClick={() => removeImage(i)} className="text-red-400 hover:text-red-300">
-                        <Trash2 size={12} />
+                      <button
+                        type="button"
+                        onClick={() => removeImage(i)}
+                        className="rounded-full border border-red-500/40 px-3 py-1.5 text-[10px] uppercase tracking-[0.16em] text-red-300 hover:border-red-400 hover:text-red-200"
+                      >
+                        Supprimer
                       </button>
                     </div>
                     {img.isPrimary && (
-                      <span className="absolute top-1 left-1 text-[8px] bg-gold-500 text-dark-700 px-1">★</span>
+                      <span className="absolute left-2 top-2 rounded-full bg-gold-500 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-dark-700">
+                        Principale
+                      </span>
                     )}
                   </div>
                 ))}
@@ -411,30 +611,69 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
               <h2 className="text-sm font-display text-white">Variantes (Déclinaisons)</h2>
               <button
                 type="button"
-                onClick={() => setVariants(v => [...v, { name: '', value: '', price: '', stock: 0 }])}
+                onClick={() => setVariants(v => [...v, { value: '', price: '', stock: 0 }])}
                 className="text-xs text-gold-500 hover:text-gold-300 flex items-center gap-1"
               >
                 <Plus size={12} /> Ajouter
               </button>
+            </div>
+            <div className="grid gap-4 rounded-[18px] border border-dark-200 bg-dark-600/30 p-4 md:grid-cols-[minmax(0,1fr),220px]">
+              <div>
+                <label className="mb-2 block text-[10px] uppercase tracking-[0.2em] text-silver-400">Type de variante</label>
+                <input
+                  className="input-luxury"
+                  value={variantGroupName}
+                  onChange={(e) => setVariantGroupName(e.target.value)}
+                  placeholder="Couleur, Taille, Finition..."
+                />
+              </div>
+              <div className="rounded-[14px] border border-dark-200 bg-dark-500/60 px-3 py-3 text-[11px] leading-5 text-silver-300">
+                Pour une montre, vous pouvez saisir par exemple `Couleur`, puis créer les options `Noir`, `Rouge`, etc.
+              </div>
             </div>
             {variants.length === 0 ? (
               <p className="text-xs text-silver-500 italic">Aucune variante. Le produit sera vendu en modèle unique.</p>
             ) : (
               <div className="space-y-3">
                 {variants.map((v, i) => (
-                  <div key={i} className="flex gap-2 items-center">
-                    <input className="input-luxury flex-1 text-xs" value={v.name} onChange={e => setVariants(arr => arr.map((vv, j) => j === i ? { ...vv, name: e.target.value } : vv))} placeholder="Type (ex: Couleur)" />
-                    <input className="input-luxury flex-1 text-xs" value={v.value} onChange={e => setVariants(arr => arr.map((vv, j) => j === i ? { ...vv, value: e.target.value } : vv))} placeholder="Valeur (ex: Noir)" />
-                    <input type="number" className="input-luxury w-20 text-xs" value={v.price ?? ''} onChange={e => setVariants(arr => arr.map((vv, j) => j === i ? { ...vv, price: e.target.value } : vv))} placeholder="Prix (+)" />
-                    <input type="number" className="input-luxury w-20 text-xs" value={v.stock ?? 0} onChange={e => setVariants(arr => arr.map((vv, j) => j === i ? { ...vv, stock: Number(e.target.value) } : vv))} placeholder="Stock" min="0" />
-                    <button type="button" onClick={() => setVariants(arr => arr.filter((_, j) => j !== i))} className="text-silver-600 hover:text-red-400 transition-colors">
+                  <div key={i} className="grid gap-2 rounded-[18px] border border-dark-200 bg-dark-600/20 p-3 md:grid-cols-[minmax(0,1.4fr),120px,120px,40px] md:items-center">
+                    <input
+                      className="input-luxury text-xs"
+                      value={v.value}
+                      onChange={e => setVariants(arr => arr.map((vv, j) => j === i ? { ...vv, value: e.target.value } : vv))}
+                      placeholder="Nom de la variante (ex: Noir)"
+                    />
+                    <input
+                      type="number"
+                      className="input-luxury text-xs"
+                      value={v.stock ?? 0}
+                      onChange={e => setVariants(arr => arr.map((vv, j) => j === i ? { ...vv, stock: Number(e.target.value) } : vv))}
+                      placeholder="Quantité"
+                      min="0"
+                    />
+                    <input
+                      type="number"
+                      className="input-luxury text-xs"
+                      value={v.price ?? ''}
+                      onChange={e => setVariants(arr => arr.map((vv, j) => j === i ? { ...vv, price: e.target.value } : vv))}
+                      placeholder="Prix spécifique"
+                      min="0"
+                    />
+                    <button type="button" onClick={() => setVariants(arr => arr.filter((_, j) => j !== i))} className="text-silver-600 hover:text-red-400 transition-colors justify-self-end">
                       <Trash2 size={14} />
                     </button>
                   </div>
                 ))}
               </div>
             )}
-            <p className="text-[10px] text-silver-400">Si un 'Prix (+)' est indiqué, il **remplace** le prix de base du produit (pour cette variante).</p>
+            {initialVariantNames.length > 1 ? (
+              <p className="text-[10px] leading-5 text-orange-300">
+                Ce produit contenait plusieurs groupes de variantes. À la prochaine sauvegarde, il sera harmonisé autour d’un seul type commun.
+              </p>
+            ) : null}
+            <p className="text-[10px] leading-5 text-silver-400">
+              Si un prix spécifique est renseigné pour une variante, il remplace le prix du produit pour cette option. Sinon, le prix de base du produit est conservé.
+            </p>
           </div>
 
 

@@ -7,6 +7,7 @@ import ProductInfo from '@/components/shop/ProductInfo'
 import ProductCard from '@/components/shop/ProductCard'
 import { auth } from '@/lib/auth'
 import { getPreferredProductImageUrl } from '@/lib/utils'
+import { getProductDescriptionExcerpt } from '@/lib/product-format'
 
 const levelWeights: Record<string, number> = { NONE: 0, SILVER: 1, GOLD: 2, PLATINUM: 3 }
 
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!product) return { title: 'Produit introuvable' }
   return {
     title:       product.name,
-    description: product.description.slice(0, 160),
+    description: getProductDescriptionExcerpt(product.description, 160),
     openGraph: {
       title:  product.name,
       images: product.images[0] ? [{ url: product.images[0].url }] : [],

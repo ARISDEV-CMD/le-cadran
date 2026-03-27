@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { slugify } from '@/lib/utils'
 import { getDescendantCategoryIds } from '@/lib/category-tree'
+import { normalizeProductDescription, normalizeProductVariants } from '@/lib/product-format'
 import { Prisma } from '@prisma/client'
 
 // GET /api/products
@@ -97,19 +98,26 @@ export async function POST(req: NextRequest) {
     videoUrl, model3dUrl, minVipLevel
   } = body
 
-  if (!name || !description || !price || !categoryId) {
+  const normalizedName = typeof name === 'string' ? name.trim() : ''
+  const normalizedDescription = normalizeProductDescription(description)
+  const normalizedPrice = Number(price)
+
+  if (!normalizedName || !normalizedDescription || !Number.isFinite(normalizedPrice) || !categoryId) {
     return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400 })
   }
 
-  let slug = slugify(name)
+  let slug = slugify(normalizedName)
   const existing = await prisma.product.findUnique({ where: { slug } })
   if (existing) slug = `${slug}-${Date.now()}`
 
   const product = await prisma.product.create({
     data: {
-      name, slug, description, price,
-      comparePrice: comparePrice || null,
-      sku:          sku || null,
+      name: normalizedName,
+      slug,
+      description: normalizedDescription,
+      price: normalizedPrice,
+      comparePrice: comparePrice === '' || comparePrice === null || comparePrice === undefined ? null : Number(comparePrice),
+      sku:          typeof sku === 'string' && sku.trim() ? sku.trim() : null,
       stock:        stock ?? 0,
       categoryId,
       brandId:      brandId || null,
@@ -118,10 +126,39 @@ export async function POST(req: NextRequest) {
       videoUrl:     videoUrl || null,
       model3dUrl:   model3dUrl || null,
       minVipLevel:  minVipLevel ?? 'NONE',
-      images:    { create: images    ?? [] },
-      variants:  { create: variants  ?? [] },
-      specs:     { create: specs     ?? [] },
-      tags:      { create: (tags ?? []).map((t: string) => ({ tag: t })) },
+      images: {
+        create: Array.isArray(images)
+          ? images
+              .map((img: any, index: number) => ({
+                url: typeof img?.url === 'string' ? img.url.trim() : '',
+                alt: typeof img?.alt === 'string' && img.alt.trim() ? img.alt.trim() : normalizedName,
+                isPrimary: Boolean(img?.isPrimary),
+                position: typeof img?.position === 'number' ? img.position : index,
+              }))
+              .filter((img) => img.url.length > 0)
+          : [],
+      },
+      variants: {
+        create: normalizeProductVariants(Array.isArray(variants) ? variants : [], 'Variante'),
+      },
+      specs: {
+        create: Array.isArray(specs)
+          ? specs
+              .map((spec: any) => ({
+                label: typeof spec?.label === 'string' ? spec.label.trim() : '',
+                value: typeof spec?.value === 'string' ? spec.value.trim() : '',
+              }))
+              .filter((spec) => spec.label.length > 0 && spec.value.length > 0)
+          : [],
+      },
+      tags: {
+        create: Array.isArray(tags)
+          ? tags
+              .map((tag: string) => (typeof tag === 'string' ? tag.trim() : ''))
+              .filter(Boolean)
+              .map((tag: string) => ({ tag }))
+          : [],
+      },
     },
     include: {
       images: true, variants: true, specs: true, tags: true,
