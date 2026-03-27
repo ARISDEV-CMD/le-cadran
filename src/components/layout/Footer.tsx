@@ -149,12 +149,6 @@ export default function Footer() {
               </Link>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#ffd3bb] bg-[#fff4ec] px-3 py-1 font-bold text-[#ff7900]">Orange Money</span>
-              <span className="rounded-full border border-[#ffea97] bg-[#fff9db] px-3 py-1 font-bold text-[#9a7a00]">MTN MoMo</span>
-              <span className="rounded-full border border-white/16 bg-white/8 px-3 py-1 font-bold text-white">VISA</span>
-              <span className="rounded-full border border-white/16 bg-white/8 px-3 py-1 font-bold text-white">Mastercard</span>
-            </div>
 
             <div className="mt-5 flex items-end justify-between gap-4">
               <div className="space-y-2 text-sm text-white/84">
@@ -253,12 +247,6 @@ export default function Footer() {
       <div className="hidden border-t border-[#e7edf5] lg:block">
         <div className="mx-auto flex max-w-[1320px] flex-col gap-3 px-4 py-5 text-xs text-[#65718a] sm:px-6 md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} Le Cadran. Tous droits réservés.</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-[#ffd3bb] bg-[#fff4ec] px-3 py-1 font-bold text-[#ff7900]">Orange Money</span>
-            <span className="rounded-full border border-[#ffea97] bg-[#fff9db] px-3 py-1 font-bold text-[#9a7a00]">MTN MoMo</span>
-            <span className="rounded-full border border-[#dfe6f2] bg-[#f8fafc] px-3 py-1 font-bold text-[#0d1b3e]">VISA</span>
-            <span className="rounded-full border border-[#dfe6f2] bg-[#f8fafc] px-3 py-1 font-bold text-[#0d1b3e]">Mastercard</span>
-          </div>
         </div>
       </div>
     </footer>
