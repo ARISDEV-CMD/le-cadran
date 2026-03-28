@@ -1,6 +1,7 @@
 const {
   default: withPWA,
 } = require('@ducanh2912/next-pwa')
+const { PHASE_DEVELOPMENT_SERVER } = require('next/constants')
 
 const PRIVATE_PAGE_PATTERN = /^\/(?:auth(?:\/|$)|admin(?:\/|$)|shop\/(?:checkout|orders(?:\/|$)|profile(?:\/|$)|club(?:\/|$)))/
 const PRIVATE_API_PATTERN = /^\/api\/(?:auth(?:\/|$)|cart(?:\/|$)|wishlist(?:\/|$)|notifications(?:\/|$)|orders(?:\/|$)|users\/me(?:\/|$)|push\/register(?:\/|$)|privacy\/consent(?:\/|$)|support\/conversations(?:\/|$)|payment\/mobile-money(?:\/|$))/
@@ -32,7 +33,8 @@ const withPWAConfig = withPWA({
 })
 
 /** @type {import('next').NextConfig} */
-const nextConfig = {
+const sharedNextConfig = {
+  cleanDistDir: true,
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -48,4 +50,13 @@ const nextConfig = {
   },
 }
 
-module.exports = withPWAConfig(nextConfig)
+module.exports = (phase) => {
+  const isDevelopmentServer = phase === PHASE_DEVELOPMENT_SERVER
+
+  return withPWAConfig({
+    ...sharedNextConfig,
+    // Keep dev and production artifacts isolated so stale server chunks
+    // from a failed build don't break the development server, and vice versa.
+    distDir: isDevelopmentServer ? '.next-dev' : '.next',
+  })
+}

@@ -265,7 +265,7 @@ export default function ProductInfo({
         </div>
       </div>
 
-      <div className="mt-5 rounded-[18px] border border-[#e5ebf4] bg-[#fcfdff] p-4 sm:mt-6 sm:p-5">
+      <div className="mt-5 rounded-[18px]  border-[#e5ebf4] bg-[#fcfdff] p-4 sm:mt-6 sm:p-5">
         <p className="text-[10px] uppercase tracking-[0.18em] text-[#7b849b]">Description</p>
         <div className="mt-3 space-y-3 text-[14px] leading-7 text-[#5f6d88] sm:leading-relaxed">
           {descriptionBlocks.length > 0 ? (

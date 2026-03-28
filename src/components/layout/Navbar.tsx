@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -74,7 +74,11 @@ function getCategoryCardTeaser(node: NavCategoryNode) {
   return `Découvrez les références de ${node.name.toLowerCase()} et ouvrez la catégorie pour voir la suite.`
 }
 
-export default function Navbar() {
+export default function Navbar({
+  initialCategoryRoots = [],
+}: {
+  initialCategoryRoots?: NavCategoryNode[]
+}) {
   const pathname = usePathname()
   const { data: session, status } = useSession()
   const { items, isOpen: isCartOpen, toggleCart, load } = useCart()
@@ -88,22 +92,25 @@ export default function Navbar() {
   const [mobileExpandedRoot, setMobileExpandedRoot] = useState<string | null>(null)
   const [mobileExpandedBranch, setMobileExpandedBranch] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
-  const [categoryRoots, setCategoryRoots] = useState<NavCategoryNode[]>([])
   const [activeRootSlug, setActiveRootSlug] = useState<string | null>(null)
   const megaCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const headerRef = useRef<HTMLDivElement | null>(null)
   const lastScrollY = useRef(0)
-  const [megaTop, setMegaTop] = useState(0)
   const [scrollY, setScrollY] = useState(0)
   const [showStickySearchBar, setShowStickySearchBar] = useState(true)
   const isAuthenticated = Boolean(session?.user?.id)
   const cartBadgeCount = items.length
 
-  const updateMegaTop = useCallback(() => {
-    const el = headerRef.current
-    if (!el) return
-    setMegaTop(el.getBoundingClientRect().bottom)
+  const clearMegaCloseTimer = useCallback(() => {
+    if (!megaCloseTimer.current) return
+    clearTimeout(megaCloseTimer.current)
+    megaCloseTimer.current = null
   }, [])
+
+  const closeMega = useCallback(() => {
+    clearMegaCloseTimer()
+    setActiveRootSlug(null)
+  }, [clearMegaCloseTimer])
 
   useEffect(() => {
     if (status === 'loading') return
@@ -112,11 +119,11 @@ export default function Navbar() {
 
   useEffect(() => {
     setSearchOpen(false)
-    setActiveRootSlug(null)
+    closeMega()
     setMobileOpen(false)
     setMobileExpandedRoot(null)
     setMobileExpandedBranch(null)
-  }, [pathname])
+  }, [closeMega, pathname])
 
   useEffect(() => {
     if (status !== 'authenticated') return
@@ -137,37 +144,15 @@ export default function Navbar() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setSearchOpen(false)
-      setActiveRootSlug(null)
+      closeMega()
     }
 
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [activeRootSlug, searchOpen])
-
-  useLayoutEffect(() => {
-    if (!activeRootSlug) return
-
-    updateMegaTop()
-
-    let frame = 0
-    const onResize = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(updateMegaTop)
-    }
-
-    window.addEventListener('resize', onResize)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('resize', onResize)
-    }
-  }, [activeRootSlug, updateMegaTop])
+  }, [activeRootSlug, closeMega, searchOpen])
 
   useEffect(() => {
     if (!activeRootSlug) return
-
-    const closeMega = () => {
-      setActiveRootSlug(null)
-    }
 
     const onPointerDown = (event: PointerEvent) => {
       if (headerRef.current?.contains(event.target as Node)) return
@@ -179,49 +164,32 @@ export default function Navbar() {
       closeMega()
     }
 
-    const onWheel = () => {
-      closeMega()
-    }
-
-    const onScroll = () => {
-      closeMega()
-    }
+    const onViewportChange = () => closeMega()
 
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('focusin', onFocusIn)
-    window.addEventListener('wheel', onWheel, { passive: true, capture: true })
-    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('wheel', onViewportChange, { passive: true, capture: true })
+    window.addEventListener('touchmove', onViewportChange, { passive: true, capture: true })
+    window.addEventListener('resize', onViewportChange)
+    window.addEventListener('scroll', onViewportChange, { passive: true })
 
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('focusin', onFocusIn)
-      window.removeEventListener('wheel', onWheel, { capture: true })
-      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('wheel', onViewportChange, { capture: true })
+      window.removeEventListener('touchmove', onViewportChange, { capture: true })
+      window.removeEventListener('resize', onViewportChange)
+      window.removeEventListener('scroll', onViewportChange)
     }
-  }, [activeRootSlug])
+  }, [activeRootSlug, closeMega])
+
+  useEffect(() => () => clearMegaCloseTimer(), [clearMegaCloseTimer])
 
   useEffect(() => {
-    let ignore = false
-    const controller = new AbortController()
-
-    fetch('/api/categories', { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) return null
-        return res.json().catch(() => null)
-      })
-      .then((data) => {
-        if (ignore) return
-        setCategoryRoots(Array.isArray(data?.roots) ? (data.roots as NavCategoryNode[]) : [])
-      })
-      .catch(() => {
-        if (!ignore) setCategoryRoots([])
-      })
-
-    return () => {
-      ignore = true
-      controller.abort()
-    }
-  }, [])
+    if (!activeRootSlug) return
+    if (!mobileOpen && !searchOpen && !isCartOpen) return
+    closeMega()
+  }, [activeRootSlug, closeMega, isCartOpen, mobileOpen, searchOpen])
 
   useEffect(() => {
     const threshold = 120
@@ -229,6 +197,10 @@ export default function Navbar() {
     const onScroll = () => {
       const currentScrollY = window.scrollY
       const delta = currentScrollY - lastScrollY.current
+
+      if (activeRootSlug && Math.abs(delta) > 0) {
+        closeMega()
+      }
 
       setScrollY(currentScrollY)
 
@@ -248,9 +220,9 @@ export default function Navbar() {
 
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  }, [activeRootSlug, closeMega])
 
-  const roots = categoryRoots.length > 0 ? categoryRoots : FALLBACK_CATEGORY_ROOTS
+  const roots = initialCategoryRoots.length > 0 ? initialCategoryRoots : FALLBACK_CATEGORY_ROOTS
   const activeRoot = roots.find((root) => root.slug === activeRootSlug) ?? null
   const accountHref = isAuthenticated ? '/shop/profile' : '/auth/connexion'
   const wishlistHref = '/shop/wishlist'
@@ -280,17 +252,17 @@ export default function Navbar() {
   }, [mobileOpen])
 
   const openMega = (slug: string) => {
-    if (megaCloseTimer.current) clearTimeout(megaCloseTimer.current)
+    clearMegaCloseTimer()
     setActiveRootSlug(slug)
   }
 
   const scheduleCloseMega = () => {
-    if (megaCloseTimer.current) clearTimeout(megaCloseTimer.current)
-    megaCloseTimer.current = setTimeout(() => setActiveRootSlug(null), 160)
+    clearMegaCloseTimer()
+    megaCloseTimer.current = setTimeout(closeMega, 120)
   }
 
   const cancelCloseMega = () => {
-    if (megaCloseTimer.current) clearTimeout(megaCloseTimer.current)
+    clearMegaCloseTimer()
   }
 
   const shouldShowStickyPrimaryBar =
@@ -485,9 +457,9 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setActiveRootSlug((current) => (current ? null : roots[0]?.slug ?? null))}
-              className="inline-flex h-8 items-center gap-2 rounded-[6px] px-2.5 text-[13px] font-bold text-white transition-colors hover:bg-white/6"
+              className="inline-flex h-8 items-center gap-2 rounded-[6px] pr-2  text-[13px] font-bold text-white transition-colors hover:bg-white/6"
             >
-              <Menu size={16} />
+              <Menu size={20} />
               Menu
             </button>
 
@@ -507,7 +479,7 @@ export default function Navbar() {
                 onFocus={() => openMega(root.slug)}
                 onClick={() => setActiveRootSlug((current) => (current === root.slug ? null : root.slug))}
                 className={cn(
-                  'inline-flex h-8 items-center gap-2 rounded-[6px] px-2.5 text-[13px] font-bold text-[#d8e0f0] transition-colors hover:bg-white/6 hover:text-white',
+                  'inline-flex h-8 items-center gap-2 rounded-[6px] px-2.5 text-[13px] font-bold text-[#fff] transition-colors hover:bg-white/6 hover:text-white',
                   activeRootSlug === root.slug && 'bg-white/8 text-white'
                 )}
               >

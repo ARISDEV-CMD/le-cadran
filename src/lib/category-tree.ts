@@ -4,6 +4,15 @@ export type CategoryTreeRow = {
   slug: string
 }
 
+export type OrderedCategoryTreeRow = CategoryTreeRow & {
+  name: string
+  order: number
+}
+
+export type CategoryTreeNode = OrderedCategoryTreeRow & {
+  children: CategoryTreeNode[]
+}
+
 export function getDescendantCategoryIds(categories: CategoryTreeRow[], slug: string) {
   const target = categories.find((c) => c.slug === slug)
   if (!target) return null
@@ -29,4 +38,37 @@ export function getDescendantCategoryIds(categories: CategoryTreeRow[], slug: st
   }
 
   return ids
+}
+
+function sortCategoryTree(nodes: CategoryTreeNode[]) {
+  nodes.sort((a, b) => (a.order - b.order) || a.name.localeCompare(b.name, 'fr'))
+  for (const node of nodes) {
+    if (node.children.length > 0) sortCategoryTree(node.children)
+  }
+}
+
+export function buildCategoryTree(categories: OrderedCategoryTreeRow[]) {
+  const byId = new Map<string, CategoryTreeNode>()
+  const nodes: CategoryTreeNode[] = categories.map((category) => ({
+    ...category,
+    children: [],
+  }))
+
+  for (const node of nodes) {
+    byId.set(node.id, node)
+  }
+
+  const roots: CategoryTreeNode[] = []
+  for (const node of nodes) {
+    if (node.parentId && node.parentId !== node.id) {
+      const parent = byId.get(node.parentId)
+      if (parent) parent.children.push(node)
+      else roots.push(node)
+    } else {
+      roots.push(node)
+    }
+  }
+
+  sortCategoryTree(roots)
+  return roots
 }

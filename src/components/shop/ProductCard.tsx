@@ -84,18 +84,16 @@ export default function ProductCard({
   }, [productHref, router])
 
   const handleNavigate = useCallback((event?: React.MouseEvent<HTMLAnchorElement>) => {
-    if (event) {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return
-      }
-      event.preventDefault()
+    if (
+      !event ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return
     }
 
     handlePrefetch()
@@ -108,9 +106,7 @@ export default function ProductCard({
     navigationResetRef.current = window.setTimeout(() => {
       setIsNavigating(false)
     }, 5000)
-
-    router.push(productHref)
-  }, [handlePrefetch, productHref, router])
+  }, [handlePrefetch])
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault()
@@ -157,7 +153,6 @@ export default function ProductCard({
     )} style={{ fontFamily: 'var(--font-dm)' }} onMouseEnter={handlePrefetch} onFocusCapture={handlePrefetch} onTouchStart={handlePrefetch}>
       <Link
         href={productHref}
-        prefetch={false}
         aria-label={`Voir ${name}`}
         aria-busy={isNavigating}
         onClick={handleNavigate}
@@ -220,7 +215,6 @@ export default function ProductCard({
         )}>
           <Link
             href={productHref}
-            prefetch={false}
             aria-label={`Voir ${name}`}
             onClick={handleNavigate}
             className={cn(

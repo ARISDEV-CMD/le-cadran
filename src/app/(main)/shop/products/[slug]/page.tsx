@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Metadata } from 'next'
-import { cache } from 'react'
+import Link from 'next/link'
+import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import ProductGallery from '@/components/shop/ProductGallery'
 import ProductInfo from '@/components/shop/ProductInfo'
@@ -16,7 +17,7 @@ interface PageProps {
   params?: Promise<{ slug: string }>
 }
 
-const getProduct = cache(async (slug: string) => {
+const getProduct = unstable_cache(async (slug: string) => {
   return prisma.product.findFirst({
     where: { slug, isActive: true },
     include: {
@@ -28,7 +29,23 @@ const getProduct = cache(async (slug: string) => {
       tags:     true,
     },
   })
-})
+}, ['product-detail'], { revalidate: 300, tags: ['products'] })
+
+const getRelatedProducts = unstable_cache(async (categoryId: string, productId: string) => {
+  return prisma.product.findMany({
+    where: {
+      categoryId,
+      id:       { not: productId },
+      isActive: true,
+    },
+    take:    4,
+    include: {
+      images:   { orderBy: { position: 'asc' }, take: 1 },
+      category: { select: { name: true } },
+      brand:    { select: { name: true } },
+    },
+  })
+}, ['product-related'], { revalidate: 300, tags: ['products'] })
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const resolvedParams = await params
@@ -67,19 +84,7 @@ export default async function ProductPage({ params }: PageProps) {
   const isVipLocked = levelWeights[minVipLevel] > levelWeights[userVipLevel]
 
   // Produits similaires
-  const related = await prisma.product.findMany({
-    where: {
-      categoryId: product.categoryId,
-      id:         { not: product.id },
-      isActive:   true,
-    },
-    take:    4,
-    include: {
-      images:   { orderBy: { position: 'asc' }, take: 1 },
-      category: { select: { name: true } },
-      brand:    { select: { name: true } },
-    },
-  })
+  const related = await getRelatedProducts(product.categoryId, product.id)
 
   const relatedCards = related.map((p) => ({
     id:           p.id,
@@ -102,16 +107,16 @@ export default async function ProductPage({ params }: PageProps) {
 
         {/* Breadcrumb */}
         <nav className="flex items-center gap-x-2 gap-y-1 overflow-x-auto py-4 text-[10px] uppercase tracking-[0.16em] text-[#7b849b] sm:flex-wrap sm:py-6 sm:text-xs sm:tracking-[0.2em]">
-          <a href="/" className="transition-colors hover:text-[#0f8f85]">Accueil</a>
+          <Link href="/" className="transition-colors hover:text-[#0f8f85]">Accueil</Link>
           <span className="text-[#c7d2e3]">/</span>
-          <a href="/shop/products" className="transition-colors hover:text-[#0f8f85]">Catalogue</a>
+          <Link href="/shop/products" className="transition-colors hover:text-[#0f8f85]">Catalogue</Link>
           <span className="text-[#c7d2e3]">/</span>
-          <a
+          <Link
             href={`/shop/products?category=${product.category.slug}`}
             className="min-w-max transition-colors hover:text-[#0f8f85] sm:min-w-0 sm:break-words"
           >
             {product.category.name}
-          </a>
+          </Link>
           <span className="text-[#c7d2e3]">/</span>
           <span className="min-w-max text-[#0d1b3e] sm:min-w-0 sm:break-words">{product.name}</span>
         </nav>

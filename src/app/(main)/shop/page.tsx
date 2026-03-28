@@ -13,6 +13,7 @@ import {
 import HorizontalProductRow from '@/components/shop/HorizontalProductRow'
 import BrandCarousel from '@/components/shop/BrandCarousel'
 import MobileHeroCarousel from '@/components/shop/MobileHeroCarousel'
+import { unstable_cache } from 'next/cache'
 
 import { prisma } from '@/lib/prisma'
 import { CONTACT } from '@/lib/contact'
@@ -152,7 +153,7 @@ function SectionHeader({
   )
 }
 
-async function getFeaturedProducts() {
+const getFeaturedProducts = unstable_cache(async () => {
   return prisma.product.findMany({
     where: { isActive: true, isFeatured: true },
     take: 8,
@@ -172,9 +173,9 @@ async function getFeaturedProducts() {
       brand: { select: { name: true } },
     },
   })
-}
+}, ['shop-home-featured-products'], { revalidate: 300, tags: ['products'] })
 
-async function getPromoProducts() {
+const getPromoProducts = unstable_cache(async () => {
   return prisma.product.findMany({
     where: { isActive: true, comparePrice: { not: null } },
     take: 4,
@@ -194,9 +195,9 @@ async function getPromoProducts() {
       brand: { select: { name: true } },
     },
   })
-}
+}, ['shop-home-promo-products'], { revalidate: 300, tags: ['products'] })
 
-async function getLatestProducts() {
+const getLatestProducts = unstable_cache(async () => {
   return prisma.product.findMany({
     where: { isActive: true },
     take: 3,
@@ -216,9 +217,9 @@ async function getLatestProducts() {
       brand: { select: { name: true } },
     },
   })
-}
+}, ['shop-home-latest-products'], { revalidate: 300, tags: ['products'] })
 
-async function getCategories() {
+const getCategories = unstable_cache(async () => {
   return prisma.category.findMany({
     where: { parentId: null },
     orderBy: [{ order: 'asc' }, { name: 'asc' }],
@@ -242,15 +243,15 @@ async function getCategories() {
       },
     },
   })
-}
+}, ['shop-home-categories'], { revalidate: 3600, tags: ['categories'] })
 
-async function getBrands() {
+const getBrands = unstable_cache(async () => {
   return prisma.brand.findMany({
     orderBy: { name: 'asc' },
     take: 8,
     select: { id: true, name: true, slug: true },
   })
-}
+}, ['shop-home-brands'], { revalidate: 3600, tags: ['brands'] })
 
 export default async function ShopHomePage() {
   const [featuredProducts, promoProducts, latestProducts, categories, brands] = await Promise.all([
