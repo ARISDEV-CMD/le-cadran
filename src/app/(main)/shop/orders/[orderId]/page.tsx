@@ -11,6 +11,8 @@ import { CheckCircle, Clock, Truck, Package, XCircle, MapPin, MessageCircle } fr
 import OrderActions from '@/components/shop/OrderActions'
 import OrderLiveRefresh from '@/components/orders/OrderLiveRefresh'
 
+export const dynamic = 'force-dynamic'
+
 const STATUS_STEPS = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED']
 
 const STEP_ICONS: Record<string, React.ComponentType<any>> = {

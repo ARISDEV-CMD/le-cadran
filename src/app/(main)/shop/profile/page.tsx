@@ -8,6 +8,7 @@ import { formatPrice, getPreferredProductImageUrl } from '@/lib/utils'
 import { ShoppingBag, Heart, LayoutDashboard, ChevronRight } from 'lucide-react'
 
 export const metadata = { title: 'Mon profil — Le Cadran' }
+export const dynamic = 'force-dynamic'
 
 export default async function ProfilePage() {
   const session = await auth()

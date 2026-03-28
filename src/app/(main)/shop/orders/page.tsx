@@ -9,6 +9,7 @@ import { Package, ChevronRight, ArrowRight } from 'lucide-react'
 import LivePageRefresh from '@/components/live/LivePageRefresh'
 
 export const metadata = { title: 'Mes commandes — Le Cadran' }
+export const dynamic = 'force-dynamic'
 
 const STATUS_PILL: Record<string, string> = {
   PENDING:    'bg-amber-50 text-amber-700 border border-amber-200',

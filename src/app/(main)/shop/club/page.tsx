@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: 'Le Vault — Club Cadran VIP',
   description: 'Garde-temps exclusifs et éditions limitées réservés aux membres VIP du Club Cadran.',
 }
+export const dynamic = 'force-dynamic'
 
 const levelWeights: Record<string, number> = { NONE: 0, SILVER: 1, GOLD: 2, PLATINUM: 3 }
 

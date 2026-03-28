@@ -10,6 +10,7 @@ import { getPreferredProductImageUrl } from '@/lib/utils'
 import { getProductDescriptionExcerpt } from '@/lib/product-format'
 
 const levelWeights: Record<string, number> = { NONE: 0, SILVER: 1, GOLD: 2, PLATINUM: 3 }
+export const dynamic = 'force-dynamic'
 
 interface PageProps {
   params?: Promise<{ slug: string }>

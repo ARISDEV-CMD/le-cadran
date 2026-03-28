@@ -33,7 +33,7 @@ interface ProductFormProps {
 export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
   const router = useRouter()
 
-  const initialVariantNames = Array.from(
+  const initialVariantNames: string[] = Array.from(
     new Set(
       (initialData?.variants ?? [])
         .map((variant: any) => (typeof variant?.name === 'string' ? variant.name.trim() : ''))
@@ -83,7 +83,7 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
   const [specs,    setSpecs]    = useState<Array<{ label: string; value: string }>>(
     initialData?.specs  ?? [{ label: '', value: '' }]
   )
-  const [variantGroupName, setVariantGroupName] = useState(initialVariantNames[0] ?? '')
+  const [variantGroupName, setVariantGroupName] = useState<string>(initialVariantNames[0] ?? '')
   const [variants, setVariants] = useState<VariantDraft[]>(
     (initialData?.variants ?? []).map((variant: any) => ({
       value: typeof variant?.value === 'string' ? variant.value : '',
