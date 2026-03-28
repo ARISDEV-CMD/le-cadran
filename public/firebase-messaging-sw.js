@@ -21,8 +21,8 @@ messaging.onBackgroundMessage((payload) => {
   const notificationData = payload?.data || {}
   const notificationOptions = {
     body: payload?.notification?.body || '',
-    icon: '/images/logo.png',
-    badge: '/images/logo.png',
+    icon: '/logo/high-resolution-color-logo.png',
+    badge: '/logo/high-resolution-color-logo.png',
     data: notificationData,
     requireInteraction: true,
     renotify: true,

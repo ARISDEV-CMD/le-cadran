@@ -75,8 +75,8 @@ function buildMulticastMessage(
           }
         : undefined,
       notification: {
-        icon: '/images/logo.png',
-        badge: '/images/logo.png',
+        icon: '/logo/high-resolution-color-logo.png',
+        badge: '/logo/high-resolution-color-logo.png',
         vibrate: [160, 80, 160],
         requireInteraction: true,
         renotify: true,

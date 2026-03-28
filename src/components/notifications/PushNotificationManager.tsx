@@ -81,8 +81,8 @@ export default function PushNotificationManager() {
         try {
           const notification = new Notification(title, {
             body,
-            icon: '/images/logo.png',
-            badge: '/images/logo.png',
+            icon: '/logo/high-resolution-color-logo.png',
+            badge: '/logo/high-resolution-color-logo.png',
             data: payload?.data || {},
             tag: payload?.data?.notificationId || payload?.data?.type || 'le-cadran',
             requireInteraction: true,

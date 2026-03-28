@@ -4,6 +4,8 @@ import { ArrowUp, ChevronDown, Mail, MapPin, MessageCircleMore } from 'lucide-re
 
 import { CONTACT } from '@/lib/contact'
 
+const PRIMARY_LOGO_SRC = '/logo/default-monochrome.svg'
+
 const footerColumns = [
   {
     title: 'Boutique',
@@ -64,22 +66,21 @@ export default function Footer() {
       <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 lg:hidden">
         <div className="overflow-hidden rounded-[14px] bg-white shadow-[0_20px_40px_rgba(13,27,62,0.08)]">
           <div className="border-b border-[#edf2f7] px-5 py-5">
-            <Link href="/" className="inline-flex items-center gap-3">
-              <span className="relative h-11 w-11 overflow-hidden rounded-[10px] bg-white">
-                <Image
-                  src="/images/logo.png"
-                  alt="Le Cadran"
-                  fill
-                  className="object-cover"
-                  sizes="44px"
-                  quality={100}
-                />
-              </span>
-              <div>
-                <p className="font-playfair text-2xl font-bold tracking-[0.04em] text-[#0d1b3e]">Le Cadran</p>
-                <p className="text-[12px] leading-5 text-[#5a6782]">Montres, bijoux et accessoires pensés pour un achat plus simple.</p>
-              </div>
-            </Link>
+            <div className="space-y-3">
+              <Link href="/" className="inline-flex items-center">
+                <span className="relative inline-flex h-10 w-[138px] shrink-0 overflow-hidden sm:h-11 sm:w-[154px]">
+                  <Image
+                    src={PRIMARY_LOGO_SRC}
+                    alt="Le Cadran"
+                    fill
+                    className="object-contain object-left"
+                    sizes="(max-width: 640px) 138px, 154px"
+                    quality={100}
+                  />
+                </span>
+              </Link>
+              <p className="text-[12px] leading-5 text-[#5a6782]">Montres, bijoux et accessoires pensés pour un achat plus simple.</p>
+            </div>
           </div>
 
           <div className="px-5 py-2">
@@ -188,8 +189,15 @@ export default function Footer() {
       <div className="mx-auto hidden max-w-[1320px] gap-10 px-4 py-10 sm:px-6 lg:grid lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
         <div>
           <Link href="/" className="inline-flex items-center">
-            <span className="font-playfair text-2xl font-bold tracking-[0.12em] text-[#0d1b3e] uppercase leading-none">
-              Le Cadran
+            <span className="relative inline-flex h-12 w-[168px] shrink-0 overflow-hidden xl:h-14 xl:w-[184px]">
+              <Image
+                src={PRIMARY_LOGO_SRC}
+                alt="Le Cadran"
+                fill
+                className="object-contain object-left"
+                sizes="(max-width: 1280px) 168px, 184px"
+                quality={100}
+              />
             </span>
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-7 text-[#55627a]">

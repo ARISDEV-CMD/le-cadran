@@ -50,6 +50,7 @@ const UTILITY_LINKS = [
 
 const SEASONAL_PROMO_MESSAGE =
   '✨ Fête de Pâques : idées cadeaux, montres et bijoux à offrir • Sélections exclusives • Découvrez nos plus belles offres ✨'
+const PRIMARY_LOGO_SRC = '/logo/default-monochrome.svg'
 
 function categoryHref(slug: string) {
   const params = new URLSearchParams()
@@ -313,22 +314,19 @@ export default function Navbar() {
           <div className="flex flex-none items-center lg:flex-none">
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-1.5 sm:gap-2"
+              className="flex shrink-0 items-center"
               aria-label="Retour à l'accueil"
             >
-              <span className="relative inline-flex h-12 w-12 shrink-0 overflow-hidden rounded-[12px] sm:h-14 sm:w-14">
+              <span className="relative inline-flex h-10 w-[138px] shrink-0 overflow-hidden sm:h-11 sm:w-[154px] lg:h-12 lg:w-[168px]">
                 <Image
-                  src="/images/logo.png"
+                  src={PRIMARY_LOGO_SRC}
                   alt="Le Cadran"
                   fill
                   priority
                   quality={100}
-                  className="object-cover object-center"
-                  sizes="(max-width: 640px) 48px, 56px"
+                  className="object-contain object-left"
+                  sizes="(max-width: 640px) 138px, (max-width: 1024px) 154px, 168px"
                 />
-              </span>
-              <span className="font-playfair text-[0.95rem] font-bold tracking-[0.06em] text-white uppercase leading-none sm:text-[1.2rem]">
-                Le Cadran
               </span>
             </Link>
           </div>
