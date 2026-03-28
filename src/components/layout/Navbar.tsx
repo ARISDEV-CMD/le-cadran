@@ -298,8 +298,8 @@ export default function Navbar() {
 
   const renderPrimaryNav = (mode: 'static' | 'sticky') => {
     const content = (
-      <nav className="mx-auto max-w-[1320px] px-4 sm:px-6">
-        <div className="flex h-[64px] items-center justify-between gap-2 lg:h-[72px]">
+      <nav className="mx-auto max-w-[1320px] px-4 sm:px-5">
+        <div className="flex h-[60px] items-center justify-between gap-2 lg:h-[66px]">
           <div className="flex flex-1 items-center lg:hidden">
             <button
               type="button"
@@ -331,23 +331,23 @@ export default function Navbar() {
             </Link>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveRootSlug(null)
-              setSearchOpen(true)
-            }}
-            className="mx-4 hidden min-w-0 flex-1 items-center gap-3 rounded-full bg-white px-5 py-3 text-left text-[15px] text-slate-500 transition-all hover:bg-slate-50 md:flex lg:mx-6"
+            <button
+              type="button"
+              onClick={() => {
+                setActiveRootSlug(null)
+                setSearchOpen(true)
+              }}
+            className="mx-3 hidden min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-left text-[14px] text-slate-500 transition-all hover:bg-slate-50 md:flex lg:mx-5"
             aria-label="Ouvrir la recherche"
           >
-            <Search size={18} className="shrink-0 text-slate-400" />
+            <Search size={17} className="shrink-0 text-slate-400" />
             <span className="min-w-0 flex-1 truncate">Que recherchez-vous ?</span>
           </button>
 
-          <div className="flex flex-none items-center justify-end gap-1.5 pr-1 sm:gap-2 sm:pr-0">
+          <div className="flex flex-none items-center justify-end gap-1 pr-1 sm:gap-1.5 sm:pr-0">
             <Link
               href="/shop/club"
-              className="hidden rounded-full bg-[#f5d000] px-3.5 py-2 text-[13px] font-extrabold text-[#0d1b3e] transition-transform hover:scale-[1.02] lg:inline-flex"
+              className="hidden rounded-full bg-[#f5d000] px-3 py-1.5 text-[13px] font-extrabold text-[#0d1b3e] transition-transform hover:scale-[1.02] lg:inline-flex"
             >
               Club
             </Link>
@@ -357,7 +357,7 @@ export default function Navbar() {
             ) : (
               <Link
                 href="/auth/connexion"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc]"
                 aria-label="Se connecter pour voir les notifications"
               >
                 <Bell size={18} />
@@ -366,7 +366,7 @@ export default function Navbar() {
 
             <Link
               href={accountHref}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:w-auto sm:gap-2 sm:px-3"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:w-auto sm:gap-2 sm:px-2.5"
             >
               <User size={16} />
               <span className="hidden text-xs font-bold sm:inline">{isAuthenticated ? 'Mon compte' : 'Connexion'}</span>
@@ -374,7 +374,7 @@ export default function Navbar() {
 
             <Link
               href={wishlistHref}
-              className="hidden h-10 w-10 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:inline-flex"
+              className="hidden h-9 w-9 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:inline-flex"
               aria-label="Favoris"
             >
               <Heart size={16} />
@@ -383,7 +383,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={toggleCart}
-              className="inline-flex h-10 items-center gap-2 rounded-[8px] px-3 text-xs font-bold text-white transition-colors hover:bg-white/6"
+              className="inline-flex h-9 items-center gap-2 rounded-[8px] px-2.5 text-xs font-bold text-white transition-colors hover:bg-white/6"
             >
               <div className="relative inline-flex items-center justify-center">
                 <ShoppingCart size={16} />
@@ -398,7 +398,7 @@ export default function Navbar() {
           </div>
         </div>
 
-        <div className="pb-3 lg:hidden">
+        <div className="pb-2 lg:hidden">
           <button
             type="button"
             onClick={() => {
@@ -406,7 +406,7 @@ export default function Navbar() {
               setActiveRootSlug(null)
               setSearchOpen(true)
             }}
-            className="flex w-full items-center gap-3 rounded-[8px] bg-white px-4 py-2.5 text-left text-sm text-slate-500 transition-all active:scale-[0.98]"
+            className="flex w-full items-center gap-2.5 rounded-[8px] bg-white px-3.5 py-2 text-left text-sm text-slate-500 transition-all active:scale-[0.98]"
           >
             <Search size={16} className="shrink-0 text-slate-400" />
             <span className="flex-1 truncate">Rechercher une montre, un bijou...</span>
@@ -480,12 +480,12 @@ export default function Navbar() {
           {shouldShowStickyPrimaryBar ? renderPrimaryNav('sticky') : null}
         </AnimatePresence>
 
-        <div className="hidden border-t border-white/10 bg-[#0d1b3e] pb-2 lg:block">
-          <div className="mx-auto flex h-12 max-w-[1320px] items-center gap-1 px-4 sm:px-6">
+        <div className="hidden bg-[#0d1b3e] pb-1 lg:block">
+          <div className="mx-auto flex h-10 max-w-[1320px] items-center gap-1 px-4 sm:px-5">
             <button
               type="button"
               onClick={() => setActiveRootSlug((current) => (current ? null : roots[0]?.slug ?? null))}
-              className="inline-flex h-9 items-center gap-2 rounded-[6px] px-3 text-[13px] font-bold text-white transition-colors hover:bg-white/6"
+              className="inline-flex h-8 items-center gap-2 rounded-[6px] px-2.5 text-[13px] font-bold text-white transition-colors hover:bg-white/6"
             >
               <Menu size={16} />
               Menu
@@ -494,7 +494,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => openSupportChat()}
-              className="mr-1 inline-flex items-center gap-2 rounded-full bg-[#1ecfc4] px-4 py-2 text-[13px] font-extrabold text-[#0d1b3e] transition-opacity hover:opacity-90"
+              className="mr-1 inline-flex items-center gap-2 rounded-full bg-[#1ecfc4] px-3.5 py-1.5 text-[13px] font-extrabold text-[#0d1b3e] transition-opacity hover:opacity-90"
             >
               ✦ Assistant
             </button>
@@ -507,7 +507,7 @@ export default function Navbar() {
                 onFocus={() => openMega(root.slug)}
                 onClick={() => setActiveRootSlug((current) => (current === root.slug ? null : root.slug))}
                 className={cn(
-                  'inline-flex h-9 items-center gap-2 rounded-[6px] px-3 text-[13px] font-bold text-[#d8e0f0] transition-colors hover:bg-white/6 hover:text-white',
+                  'inline-flex h-8 items-center gap-2 rounded-[6px] px-2.5 text-[13px] font-bold text-[#d8e0f0] transition-colors hover:bg-white/6 hover:text-white',
                   activeRootSlug === root.slug && 'bg-white/8 text-white'
                 )}
               >
@@ -523,7 +523,7 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="inline-flex h-9 items-center rounded-[6px] px-3 text-[13px] font-bold text-[#d8e0f0] transition-colors hover:bg-white/6 hover:text-white"
+                  className="inline-flex h-8 items-center rounded-[6px] px-2.5 text-[13px] font-bold text-[#d8e0f0] transition-colors hover:bg-white/6 hover:text-white"
                 >
                   {link.label}
                 </Link>
@@ -534,7 +534,7 @@ export default function Navbar() {
 
             <a
               href={`mailto:${CONTACT.email}`}
-              className="inline-flex items-center gap-2 rounded-[6px] px-3 py-2 text-[13px] font-bold text-[#d8e0f0] transition-colors hover:bg-white/6 hover:text-white"
+              className="inline-flex items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[13px] font-bold text-[#d8e0f0] transition-colors hover:bg-white/6 hover:text-white"
             >
               <Headphones size={15} />
               Vous êtes pro ?
