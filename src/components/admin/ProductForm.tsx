@@ -8,6 +8,13 @@ import { Plus, Trash2, ArrowLeft, Film, Box, Loader2, Upload, Link2 } from 'luci
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { normalizeProductDescription, normalizeProductVariants, parseProductDescriptionBlocks } from '@/lib/product-format'
+import {
+  filterOutHomeSectionTags,
+  hasHomeSectionTag,
+  HOME_SELECTION_TAG,
+  HOME_SPOTLIGHT_TAG,
+  mergeHomeSectionTags,
+} from '@/lib/home-sections'
 
 interface Category { id: string; name: string; slug: string }
 interface Brand    { id: string; name: string; slug: string }
@@ -69,6 +76,12 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
     model3dUrl:   initialData?.model3dUrl   ?? '',
     minVipLevel:  initialData?.minVipLevel  ?? 'NONE',
   })
+  const [showInHomeSelection, setShowInHomeSelection] = useState(
+    hasHomeSectionTag(initialData?.tags, HOME_SELECTION_TAG)
+  )
+  const [showInHomeSpotlight, setShowInHomeSpotlight] = useState(
+    hasHomeSectionTag(initialData?.tags, HOME_SPOTLIGHT_TAG)
+  )
 
   const [uploadingMedia, setUploadingMedia] = useState<'image' | 'video' | '3d' | null>(null)
 
@@ -92,7 +105,7 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
     }))
   )
   const [tags,     setTags]     = useState<string>(
-    (initialData?.tags ?? []).map((t: any) => t.tag).join(', ')
+    filterOutHomeSectionTags(initialData?.tags).join(', ')
   )
   const [imageUrl, setImageUrl] = useState('')
   const descriptionPreviewBlocks = parseProductDescriptionBlocks(form.description)
@@ -352,7 +365,13 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
           })),
           normalizedVariantGroupName
         ),
-        tags: tags.split(',').map(t => t.trim()).filter(Boolean),
+        tags: mergeHomeSectionTags(
+          tags.split(',').map(t => t.trim()).filter(Boolean),
+          {
+            selection: showInHomeSelection,
+            spotlight: showInHomeSpotlight,
+          }
+        ),
       }
 
       const url    = isEdit ? `/api/products/${initialData.slug}` : '/api/products'
@@ -875,6 +894,9 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
 
           <div className="bg-dark-500 border border-dark-200 p-5 space-y-3">
             <h2 className="text-sm font-display text-white mb-2">Visibilité</h2>
+            <p className="text-[11px] leading-5 text-silver-500">
+              “Produits vedettes” dépend de “Mis en avant”, “Offres du moment” dépend du prix barré, “Top ventes” se calcule sur les commandes, et les deux placements ci-dessous sont éditoriaux.
+            </p>
             <label className="flex items-center gap-3 cursor-pointer">
               <div className={`w-9 h-5 rounded-full transition-colors ${form.isActive ? 'bg-gold-500' : 'bg-dark-200'}`}>
                 <div className={`w-4 h-4 bg-white rounded-full mt-0.5 transition-transform ${form.isActive ? 'translate-x-4 ml-0.5' : 'ml-0.5'}`} />
@@ -887,7 +909,40 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
                 <div className={`w-4 h-4 bg-white rounded-full mt-0.5 transition-transform ${form.isFeatured ? 'translate-x-4 ml-0.5' : 'ml-0.5'}`} />
               </div>
               <input type="checkbox" className="sr-only" checked={form.isFeatured} onChange={e => setForm(f => ({ ...f, isFeatured: e.target.checked }))} />
-              <span className="text-xs text-silver-300 uppercase tracking-widest">Mis en avant</span>
+              <div>
+                <p className="text-xs text-silver-300 uppercase tracking-widest">Mis en avant</p>
+                <p className="mt-1 text-[11px] leading-5 text-silver-500">Alimente automatiquement la section “Les produits vedettes”.</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <div className={`w-9 h-5 rounded-full transition-colors ${showInHomeSelection ? 'bg-gold-500' : 'bg-dark-200'}`}>
+                <div className={`w-4 h-4 bg-white rounded-full mt-0.5 transition-transform ${showInHomeSelection ? 'translate-x-4 ml-0.5' : 'ml-0.5'}`} />
+              </div>
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={showInHomeSelection}
+                onChange={e => setShowInHomeSelection(e.target.checked)}
+              />
+              <div>
+                <p className="text-xs text-silver-300 uppercase tracking-widest">Sélection maison</p>
+                <p className="mt-1 text-[11px] leading-5 text-silver-500">Ajoute ce produit à la section éditoriale “Notre sélection maison”.</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <div className={`w-9 h-5 rounded-full transition-colors ${showInHomeSpotlight ? 'bg-gold-500' : 'bg-dark-200'}`}>
+                <div className={`w-4 h-4 bg-white rounded-full mt-0.5 transition-transform ${showInHomeSpotlight ? 'translate-x-4 ml-0.5' : 'ml-0.5'}`} />
+              </div>
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={showInHomeSpotlight}
+                onChange={e => setShowInHomeSpotlight(e.target.checked)}
+              />
+              <div>
+                <p className="text-xs text-silver-300 uppercase tracking-widest">À la une</p>
+                <p className="mt-1 text-[11px] leading-5 text-silver-500">Met le produit dans la section “À la une” sur la page d’accueil.</p>
+              </div>
             </label>
           </div>
         </div>

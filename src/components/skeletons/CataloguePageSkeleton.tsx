@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 
 export default function CataloguePageSkeleton() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-full bg-white">
       <div className="page-shell pt-4 pb-1 sm:pt-8 sm:pb-2">
         <div className="surface-card overflow-hidden">
           <div className="px-4 py-4 sm:px-7 sm:py-6 lg:py-7">

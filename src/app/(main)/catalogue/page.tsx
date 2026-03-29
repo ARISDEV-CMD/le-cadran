@@ -1,8 +1,5 @@
 import { Suspense } from 'react'
 import { Metadata } from 'next'
-import Navbar from '@/components/layout/Navbar'
-import Footer from '@/components/layout/Footer'
-import CartDrawer from '@/components/layout/CartDrawer'
 import CatalogueClient from './CatalogueClient'
 import { buildProductSearchOr } from '@/lib/product-search'
 import prisma from '@/lib/prisma'
@@ -37,6 +34,9 @@ async function getProducts(searchParams: Record<string, string | undefined>) {
   }
   if (searchParams.featured === 'true') {
     where.isFeatured = true
+  }
+  if (searchParams.promo === 'true' || searchParams.sale === 'true') {
+    where.comparePrice = { not: null }
   }
   if (searchParams.search) {
     where.OR = buildProductSearchOr(searchParams.search)
@@ -106,26 +106,21 @@ export default async function CataloguePage({
   }))
 
   return (
-    <>
-      <Navbar />
-      <CartDrawer />
-      <main className="min-h-screen bg-white">
-        <div className="page-shell pt-4 pb-0 sm:pt-7 sm:pb-0">
-          <div className="px-1 py-2 sm:px-0 sm:py-3">
-            <p className="page-kicker text-[10px] sm:text-[11px]">Catalogue</p>
-            <h1 className="mt-2 text-[1.5rem] font-bold leading-tight text-[#0d1b3e] sm:mt-2.5 sm:text-[2.2rem] md:page-title">
-              Notre collection
-            </h1>
-            <p className="mt-2 max-w-2xl text-[13px] leading-5 text-[#5b6880] sm:mt-2.5 sm:text-[15px] sm:leading-6 md:page-copy">
-              Montres, bijoux et accessoires organisés pour une exploration plus claire, avec filtres rapides et navigation marchande.
-            </p>
-          </div>
+    <div className="min-h-full bg-white">
+      <div className="page-shell pt-4 pb-0 sm:pt-7 sm:pb-0">
+        <div className="px-1 py-2 sm:px-0 sm:py-3">
+          <p className="page-kicker text-[10px] sm:text-[11px]">Catalogue</p>
+          <h1 className="mt-2 text-[1.5rem] font-bold leading-tight text-[#0d1b3e] sm:mt-2.5 sm:text-[2.2rem] md:page-title">
+            Notre collection
+          </h1>
+          <p className="mt-2 max-w-2xl text-[13px] leading-5 text-[#5b6880] sm:mt-2.5 sm:text-[15px] sm:leading-6 md:page-copy">
+            Montres, bijoux et accessoires organisés pour une exploration plus claire, avec filtres rapides et navigation marchande.
+          </p>
         </div>
-        <Suspense fallback={<div className="py-20 text-center text-[#66748d]">Chargement...</div>}>
-          <CatalogueClient products={mappedProducts} total={total} categories={categories} />
-        </Suspense>
-      </main>
-      <Footer />
-    </>
+      </div>
+      <Suspense fallback={<div className="py-20 text-center text-[#66748d]">Chargement...</div>}>
+        <CatalogueClient products={mappedProducts} total={total} categories={categories} />
+      </Suspense>
+    </div>
   )
 }

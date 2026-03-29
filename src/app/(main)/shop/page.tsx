@@ -14,11 +14,13 @@ import HorizontalProductRow from '@/components/shop/HorizontalProductRow'
 import BrandCarousel from '@/components/shop/BrandCarousel'
 import MobileHeroCarousel from '@/components/shop/MobileHeroCarousel'
 import { unstable_cache } from 'next/cache'
+import type { Gender } from '@prisma/client'
 
 import { prisma } from '@/lib/prisma'
 import { CONTACT } from '@/lib/contact'
 import ProductCard from '@/components/shop/ProductCard'
 import OffersProductCarousel from '@/components/shop/OffersProductCarousel'
+import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG } from '@/lib/home-sections'
 import { cn, formatPrice, getDiscountPercent, getPreferredProductImageUrl } from '@/lib/utils'
 
 export const revalidate = 300
@@ -40,7 +42,7 @@ type ProductLite = {
   comparePrice: number | null
   stock: number
   isFeatured: boolean
-  gender: string
+  gender: Gender
   images: Array<{ url: string; isPrimary?: boolean; position?: number }>
   category: { name: string }
   brand: { name: string } | null
@@ -153,7 +155,7 @@ function SectionHeader({
   )
 }
 
-const getFeaturedProducts = unstable_cache(async () => {
+const getFeaturedProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   return prisma.product.findMany({
     where: { isActive: true, isFeatured: true },
     take: 8,
@@ -175,10 +177,35 @@ const getFeaturedProducts = unstable_cache(async () => {
   })
 }, ['shop-home-featured-products'], { revalidate: 300, tags: ['products'] })
 
-const getPromoProducts = unstable_cache(async () => {
+const getHomeSelectionProducts = unstable_cache(async (): Promise<ProductLite[]> => {
+  return prisma.product.findMany({
+    where: {
+      isActive: true,
+      tags: { some: { tag: HOME_SELECTION_TAG } },
+    },
+    take: 8,
+    orderBy: [{ isFeatured: 'desc' }, { updatedAt: 'desc' }, { createdAt: 'desc' }],
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      slug: true,
+      price: true,
+      comparePrice: true,
+      stock: true,
+      isFeatured: true,
+      gender: true,
+      images: { orderBy: { position: 'asc' }, take: 4, select: { url: true, isPrimary: true, position: true } },
+      category: { select: { name: true } },
+      brand: { select: { name: true } },
+    },
+  })
+}, ['shop-home-selection-products'], { revalidate: 300, tags: ['products'] })
+
+const getPromoProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   return prisma.product.findMany({
     where: { isActive: true, comparePrice: { not: null } },
-    take: 4,
+    take: 8,
     orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
     select: {
       id: true,
@@ -197,7 +224,32 @@ const getPromoProducts = unstable_cache(async () => {
   })
 }, ['shop-home-promo-products'], { revalidate: 300, tags: ['products'] })
 
-const getLatestProducts = unstable_cache(async () => {
+const getSpotlightProducts = unstable_cache(async (): Promise<ProductLite[]> => {
+  return prisma.product.findMany({
+    where: {
+      isActive: true,
+      tags: { some: { tag: HOME_SPOTLIGHT_TAG } },
+    },
+    take: 8,
+    orderBy: [{ isFeatured: 'desc' }, { updatedAt: 'desc' }, { createdAt: 'desc' }],
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      slug: true,
+      price: true,
+      comparePrice: true,
+      stock: true,
+      isFeatured: true,
+      gender: true,
+      images: { orderBy: { position: 'asc' }, take: 4, select: { url: true, isPrimary: true, position: true } },
+      category: { select: { name: true } },
+      brand: { select: { name: true } },
+    },
+  })
+}, ['shop-home-spotlight-products'], { revalidate: 300, tags: ['products'] })
+
+const getLatestProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   return prisma.product.findMany({
     where: { isActive: true },
     take: 3,
@@ -218,6 +270,54 @@ const getLatestProducts = unstable_cache(async () => {
     },
   })
 }, ['shop-home-latest-products'], { revalidate: 300, tags: ['products'] })
+
+const TOP_SELLER_ORDER_STATUSES = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] as const
+
+const getTopSellingProducts = unstable_cache(async (): Promise<ProductLite[]> => {
+  const topSales = await prisma.orderItem.groupBy({
+    by: ['productId'],
+    where: {
+      order: {
+        status: { in: [...TOP_SELLER_ORDER_STATUSES] },
+      },
+    },
+    _sum: { quantity: true },
+    orderBy: {
+      _sum: { quantity: 'desc' },
+    },
+    take: 8,
+  })
+
+  if (topSales.length === 0) return []
+
+  const products = await prisma.product.findMany({
+    where: {
+      id: { in: topSales.map((item) => item.productId) },
+      isActive: true,
+    },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      slug: true,
+      price: true,
+      comparePrice: true,
+      stock: true,
+      isFeatured: true,
+      gender: true,
+      images: { orderBy: { position: 'asc' }, take: 4, select: { url: true, isPrimary: true, position: true } },
+      category: { select: { name: true } },
+      brand: { select: { name: true } },
+    },
+  })
+
+  const productMap = new Map(products.map((product) => [product.id, product]))
+
+  return topSales.flatMap((item) => {
+    const product = productMap.get(item.productId)
+    return product ? [product] : []
+  })
+}, ['shop-home-top-selling-products'], { revalidate: 300, tags: ['orders', 'products'] })
 
 const getCategories = unstable_cache(async () => {
   return prisma.category.findMany({
@@ -254,16 +354,31 @@ const getBrands = unstable_cache(async () => {
 }, ['shop-home-brands'], { revalidate: 3600, tags: ['brands'] })
 
 export default async function ShopHomePage() {
-  const [featuredProducts, promoProducts, latestProducts, categories, brands] = await Promise.all([
+  const [
+    featuredProducts,
+    homeSelectionProducts,
+    promoProducts,
+    spotlightProducts,
+    topSellingProducts,
+    latestProducts,
+    categories,
+    brands,
+  ] = await Promise.all([
     getFeaturedProducts(),
+    getHomeSelectionProducts(),
     getPromoProducts(),
+    getSpotlightProducts(),
+    getTopSellingProducts(),
     getLatestProducts(),
     getCategories(),
     getBrands(),
   ])
 
   const featuredCards = featuredProducts.map(mapProductCard)
+  const homeSelectionCards = homeSelectionProducts.map(mapProductCard)
   const promoCards = promoProducts.map(mapProductCard)
+  const spotlightCards = spotlightProducts.map(mapProductCard)
+  const topSellingCards = topSellingProducts.map(mapProductCard)
   const latestCards = latestProducts.map(mapProductCard)
   const carouselProducts = Array.from(
     new Map([...promoCards, ...latestCards, ...featuredCards].map((product) => [product.id, product])).values()
@@ -334,28 +449,6 @@ export default async function ShopHomePage() {
       imageOverlay: 'from-[#0d1b3e]/15 via-[#0d1b3e]/20 to-[#0d1b3e]',
     },
   ] as const
-
-  const montresMaison = [
-    { id: 'm1', name: 'Geneva Luxury Gold', slug: 'geneva-luxury-gold', price: 45000, comparePrice: 65000, image: '/images/Montres/GENEVA Luxury Gold Mens Stainless Steel Three Eyes Automatic Quartz Business Wristwatch Men Watch Relo for Men.jpeg', category: 'Montres', stock: 10 },
-    { id: 'm2', name: 'Relógio Geneva Luxo', slug: 'relogio-geneva-luxo', price: 38000, comparePrice: 50000, image: '/images/Montres/Relógio Geneva Luxo Masculino – Elegância Atemporal em Cada Detalhe.jpeg', category: 'Montres', stock: 5 },
-    { id: 'm3', name: 'Casio Standard Business', slug: 'casio-standard-business', price: 25000, comparePrice: 35000, image: '/images/Montres/Casio montres pour hommes série STANDARD affaires décontractées, mouvement à quartz bracelet en.jpeg', category: 'Montres', stock: 15 },
-    { id: 'm4', name: 'Lacoste 12_12 Classic', slug: 'lacoste-12-12-classic', price: 55000, comparePrice: 75000, image: '/images/Montres/Lacoste 12_12 Men\'s Classic Water Resistant Quartz Watch.jpeg', category: 'Montres', stock: 8 },
-    { id: 'm5', name: 'Tommy Hilfiger Rose Gold', slug: 'tommy-hilfiger-rose-gold', price: 85000, comparePrice: 110000, image: '/images/Montres/Tommy Hilfiger Rose Gold Chronograph Watch for Women _ Luxury Stainless Steel Ladies Watch.jpeg', category: 'Montres', stock: 3 },
-    { id: 'm6', name: 'SKMEI Rose Gold Bracelet', slug: 'skmei-rose-gold', price: 22000, comparePrice: 30000, image: '/images/Montres/SKMEI Rose Gold Bracelet Watch for Women _ Diamond Dial Elegant Ladies Analog Watch.jpeg', category: 'Montres', stock: 12 },
-  ]
-
-  const topVentes = [
-    { id: 't1', name: 'OLEVS Gold Business', slug: 'olevs-gold-business', price: 42000, comparePrice: 58000, image: '/images/Montres/OLEVS Hommes Montre en Cuir Brun BoîTier en Or Analogique Quartz Mode Casual Business Dress Montre - Bracelet Date Night Light ImperméAble.jpeg', category: 'Montres', stock: 20 },
-    { id: 't2', name: 'Titan Raga Showstopper', slug: 'titan-raga', price: 65000, comparePrice: 85000, image: '/images/Montres/Titan Raga Showstopper Rose Gold Watch for Women _ Crystal Bezel Bracelet Ladies Watch.jpeg', category: 'Montres', stock: 7 },
-    { id: 't3', name: 'CIVO Women Luxury', slug: 'civo-women-luxury', price: 28000, comparePrice: 40000, image: '/images/Montres/CIVO Montre Femme Acier Inoxydable Bracelets de Etanche Luxe Analogique Quartz Mode Décontractée Cadeaux.jpeg', category: 'Montres', stock: 15 },
-    { id: 't4', name: 'Quartz Sport Calendar', slug: 'quartz-sport-calendar', price: 18000, comparePrice: 25000, image: '/images/Montres/Alloy Steel Band Men\'s Sports Casual Watch With Calendar, Suitable For Daily Life.jpeg', category: 'Montres', stock: 30 },
-  ]
-
-  const alaune = [
-    { id: 'a1', name: 'Smartwatch Connectée', slug: 'smartwatch-connectee', price: 35000, comparePrice: 45000, image: '/images/Montres/connecté.jpeg', category: 'Montres', stock: 10 },
-    { id: 'a2', name: 'Alloy Steel Sport', slug: 'alloy-steel-sport', price: 20000, comparePrice: 28000, image: '/images/Montres/1772969016676.png', category: 'Montres', stock: 25 },
-    { id: 'a3', name: 'Luxury Business Watch', slug: 'luxury-business-watch', price: 48000, comparePrice: 70000, image: '/images/Montres/1772968991107.png', category: 'Montres', stock: 12 },
-  ]
 
   return (
     <div className="bg-white text-charcoal" style={{ fontFamily: 'var(--font-dm)' }}>
@@ -558,13 +651,17 @@ export default async function ShopHomePage() {
 
       <section className="bg-white py-8 sm:py-12">
         <div className="mx-auto max-w-[1320px] px-3 sm:px-6">
-          <SectionHeader
-            eyebrow="Shopping"
-            title="Notre sélection maison"
-            description="Le meilleur de l'horlogerie sélectionné par nos experts."
-            href="/catalogue"
-          />
-          <HorizontalProductRow title="" products={montresMaison} />
+          {homeSelectionCards.length > 0 ? (
+            <>
+              <SectionHeader
+                eyebrow="Shopping"
+                title="Notre sélection maison"
+                description="Les pièces que vous avez choisies manuellement pour représenter l’univers de la boutique."
+                href="/catalogue"
+              />
+              <HorizontalProductRow title="" products={homeSelectionCards} />
+            </>
+          ) : null}
 
           <section className="bg-white pt-2 pb-8 sm:pt-3 sm:pb-12">
             <div className="mx-auto max-w-[1320px] px-0 sm:px-0">
@@ -582,58 +679,46 @@ export default async function ShopHomePage() {
                 ))}
               </div>
 
-              <div className="mt-6 sm:mt-8">
-                <SectionHeader
-                  eyebrow="Tendance"
-                  title="Nos offres du moment"
-                  description="Profitez de nos sélections exclusives et promotions limitées."
-                />
-              </div>
-
-              <div className="mb-10 mt-4 grid grid-cols-1 gap-3 md:mb-14 md:grid-cols-3 md:gap-4">
-                <Link href="/catalogue?featured=true" className="group relative aspect-[2.3/1] overflow-hidden rounded-[10px] bg-slate-100 md:aspect-[16/10] md:rounded-xl">
-                  <Image
-                    src="/images/banair/im1.png"
-                    alt="Offre 1"
-                    fill
-                    className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-                  />
-                </Link>
-                <Link href="/catalogue?status=second-life" className="group relative aspect-[2.3/1] overflow-hidden rounded-[10px] bg-slate-100 md:aspect-[16/10] md:rounded-xl">
-                  <Image
-                    src="/images/banair/im2.png"
-                    alt="Offre 2"
-                    fill
-                    className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-                  />
-                </Link>
-                <Link href="/catalogue?promo=true" className="group relative aspect-[2.3/1] overflow-hidden rounded-[10px] bg-slate-100 md:aspect-[16/10] md:rounded-xl">
-                  <Image
-                    src="/images/banair/im3.png"
-                    alt="Offre 3"
-                    fill
-                    className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-                  />
-                </Link>
-              </div>
+              {promoCards.length > 0 ? (
+                <>
+                  <div className="mt-6 sm:mt-8">
+                    <SectionHeader
+                      eyebrow="Tendance"
+                      title="Nos offres du moment"
+                      description="Les produits affichés ici sont ceux qui ont un prix barré actif dans l’admin."
+                      href="/catalogue?promo=true"
+                      cta="Voir les promos"
+                    />
+                  </div>
+                  <HorizontalProductRow title="" products={promoCards} />
+                </>
+              ) : null}
             </div>
           </section>
 
-          <SectionHeader
-            eyebrow="Tendance"
-            title="Nos top ventes"
-            description="Les modèles qui font vibrer la communauté Le Cadran."
-            href="/catalogue?sort=popular"
-          />
-          <HorizontalProductRow title="" products={topVentes} />
+          {topSellingCards.length > 0 ? (
+            <>
+              <SectionHeader
+                eyebrow="Tendance"
+                title="Nos top ventes"
+                description="Classement automatique basé sur les commandes confirmées, en préparation, expédiées ou livrées."
+                href="/catalogue"
+              />
+              <HorizontalProductRow title="" products={topSellingCards} />
+            </>
+          ) : null}
 
-          <SectionHeader
-            eyebrow="Exclusif"
-            title="À la une"
-            description="Découvrez les pièces maîtresses de notre collection actuelle."
-            href="/catalogue?featured=true"
-          />
-          <HorizontalProductRow title="" products={alaune} />
+          {spotlightCards.length > 0 ? (
+            <>
+              <SectionHeader
+                eyebrow="Exclusif"
+                title="À la une"
+                description="Les pièces mises en lumière manuellement depuis l’administration."
+                href="/catalogue"
+              />
+              <HorizontalProductRow title="" products={spotlightCards} />
+            </>
+          ) : null}
 
           <div className="-mt-3 sm:-mt-4">
             <BrandCarousel />

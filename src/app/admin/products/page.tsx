@@ -35,6 +35,7 @@ export default async function AdminProductsPage({
         images:   { orderBy: { position: 'asc' }, take: 1 },
         category: true,
         brand:    true,
+        tags:     true,
       },
     }),
   ])

@@ -6,10 +6,11 @@ import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { Edit, Trash2, Eye, TrendingDown } from 'lucide-react'
 import { formatPrice, cn } from '@/lib/utils'
+import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG, hasHomeSectionTag } from '@/lib/home-sections'
 import { Product } from '@/types'
 
 interface Props {
-  products: Array<Product & { images: any[]; category: any; brand: any }>
+  products: Array<Product & { images: any[]; category: any; brand: any; tags: Array<{ tag: string }> }>
   total: number
   page: number
   pageSize: number
@@ -67,6 +68,8 @@ export default function ProductAdminTable({ products, total, page, pageSize }: P
             )}
             {products.map((product) => {
               const image = product.images[0]?.url
+              const inHomeSelection = hasHomeSectionTag(product.tags, HOME_SELECTION_TAG)
+              const inHomeSpotlight = hasHomeSectionTag(product.tags, HOME_SPOTLIGHT_TAG)
               return (
                 <tr key={product.id} className="border-b border-dark-200 hover:bg-dark-400 transition-colors group">
                   {/* Product */}
@@ -132,6 +135,16 @@ export default function ProductAdminTable({ products, total, page, pageSize }: P
                     {product.isFeatured && (
                       <span className="text-[10px] px-2 py-0.5 uppercase tracking-widest bg-gold-500/10 text-gold-400 block mt-1 w-fit">
                         Mis en avant
+                      </span>
+                    )}
+                    {inHomeSelection && (
+                      <span className="text-[10px] px-2 py-0.5 uppercase tracking-widest bg-sky-500/10 text-sky-300 block mt-1 w-fit">
+                        Sélection maison
+                      </span>
+                    )}
+                    {inHomeSpotlight && (
+                      <span className="text-[10px] px-2 py-0.5 uppercase tracking-widest bg-emerald-500/10 text-emerald-300 block mt-1 w-fit">
+                        À la une
                       </span>
                     )}
                   </td>
