@@ -1,4 +1,4 @@
-// File: /home/arisdev/Téléchargements/le-cadran-ecommerce/le-cadran/src/app/(main)/shop/products/[slug]/page.tsx
+// File: C:\Users\arist\refonte_le-cadran\src\app\(main)\shop\products\[slug]\page.tsx
 import * as entry from '../../../../../../../src/app/(main)/shop/products/[slug]/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

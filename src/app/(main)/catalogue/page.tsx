@@ -35,6 +35,9 @@ async function getProducts(searchParams: Record<string, string | undefined>) {
   if (searchParams.featured === 'true') {
     where.isFeatured = true
   }
+  if (searchParams.inStock === 'true') {
+    where.stock = { gt: 0 }
+  }
   if (searchParams.promo === 'true' || searchParams.sale === 'true') {
     where.comparePrice = { not: null }
   }

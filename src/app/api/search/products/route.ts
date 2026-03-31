@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { buildProductSearchOr } from '@/lib/product-search'
+import { buildProductSearchOr, searchProductsByPostgres } from '@/lib/product-search'
 import { prisma } from '@/lib/prisma'
-import { searchProductsInTypesense } from '@/lib/typesense/products'
 import { getPreferredProductImageUrl } from '@/lib/utils'
 
 type SearchItem = {
@@ -43,34 +42,6 @@ function mapProductToSearchItem(product: {
     image: getPreferredProductImageUrl(product.images) || null,
     inStock: product.stock > 0,
     featured: product.isFeatured,
-  }
-}
-
-function mapTypesenseItem(document: {
-  id: string
-  name: string
-  slug: string
-  description?: string
-  brand_name?: string
-  category_name: string
-  price: number
-  compare_price?: number
-  image?: string
-  in_stock: boolean
-  is_featured: boolean
-}): SearchItem {
-  return {
-    id: document.id,
-    name: document.name,
-    slug: document.slug,
-    description: document.description || '',
-    brand: document.brand_name || null,
-    category: document.category_name,
-    price: document.price,
-    comparePrice: document.compare_price || null,
-    image: document.image || null,
-    inStock: document.in_stock,
-    featured: document.is_featured,
   }
 }
 
@@ -126,31 +97,50 @@ export async function GET(req: NextRequest) {
   const limit = Math.min(Number(searchParams.get('limit') || '8') || 8, 12)
 
   try {
-    const result = await searchProductsInTypesense({ q: query, perPage: limit })
-    const typesenseItems = (result.hits || []).map((hit) => mapTypesenseItem(hit.document))
-
-    if (!query || typesenseItems.length >= limit) {
+    if (!query) {
+      const fallback = await searchProductsFallback(query, limit)
       return NextResponse.json({
         query,
-        total: result.found || 0,
-        items: typesenseItems,
-        source: 'typesense',
+        total: fallback.total,
+        items: fallback.items,
+        source: 'postgres',
+      })
+    }
+
+    const result = await searchProductsByPostgres(query, limit)
+
+    if (result.ids.length > 0) {
+      const products = await prisma.product.findMany({
+        where: {
+          id: { in: result.ids },
+          isActive: true,
+        },
+        include: {
+          images: { orderBy: { position: 'asc' }, take: 4 },
+          category: true,
+          brand: true,
+        },
+      })
+
+      const order = new Map(result.ids.map((id, index) => [id, index]))
+      const items = products
+        .sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0))
+        .map(mapProductToSearchItem)
+
+      return NextResponse.json({
+        query,
+        total: result.total,
+        items,
+        source: 'postgres',
       })
     }
 
     const fallback = await searchProductsFallback(query, limit)
-    const merged = new Map<string, SearchItem>()
-
-    for (const item of typesenseItems) merged.set(item.id, item)
-    for (const item of fallback.items) {
-      if (!merged.has(item.id)) merged.set(item.id, item)
-    }
-
     return NextResponse.json({
       query,
-      total: Math.max(result.found || 0, fallback.total, merged.size),
-      items: Array.from(merged.values()).slice(0, limit),
-      source: typesenseItems.length > 0 ? 'hybrid' : fallback.source,
+      total: fallback.total,
+      items: fallback.items,
+      source: fallback.source,
     })
   } catch {
     const fallback = await searchProductsFallback(query, limit)

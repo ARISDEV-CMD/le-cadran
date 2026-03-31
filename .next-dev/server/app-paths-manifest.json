@@ -1,9 +1,9 @@
 {
+  "/_not-found/page": "app/_not-found/page.js",
   "/api/privacy/consent/route": "app/api/privacy/consent/route.js",
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/api/cart/route": "app/api/cart/route.js",
-  "/catalogue/page": "app/catalogue/page.js",
-  "/auth/connexion/page": "app/auth/connexion/page.js",
+  "/(main)/shop/products/[slug]/page": "app/(main)/shop/products/[slug]/page.js",
   "/(main)/page": "app/(main)/page.js",
-  "/(main)/shop/products/[slug]/page": "app/(main)/shop/products/[slug]/page.js"
+  "/(main)/catalogue/page": "app/(main)/catalogue/page.js"
 }

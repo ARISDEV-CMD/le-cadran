@@ -7,6 +7,7 @@ workflow:
 stages:
   - validate
   - build
+  - package
   - deploy
 
 default:
@@ -28,23 +29,21 @@ default:
     DIRECT_URL: "postgresql://postgres:postgres@localhost:5432/postgres"
     NEXTAUTH_URL: "http://localhost:3000"
     NEXTAUTH_SECRET: "ci-placeholder-ci-placeholder-ci-placeholder-ci"
+    AUTH_SECRET: "ci-placeholder-ci-placeholder-ci-placeholder-ci"
     NEXT_PUBLIC_APP_URL: "http://localhost:3000"
     NEXT_PUBLIC_APP_NAME: "Le Cadran"
+    NEXT_SERVER_ACTIONS_ALLOWED_ORIGINS: "localhost:3000"
     NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co"
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV4YW1wbGUiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTY0MDk5NTIwMCwiZXhwIjoxOTU2NTcxMjAwfQ.QmxnaPH3I6mFCU9SHrU2X4pV8ey1l7AACRE_MxfbzXk"
-    SUPABASE_SERVICE_ROLE_KEY: "ci-service-role-key"
-    # Stripe (placeholders for build)
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "supabase-anon-placeholder"
+    SUPABASE_SERVICE_ROLE_KEY: "supabase-service-role-placeholder"
     STRIPE_SECRET_KEY: "sk_test_placeholder"
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_placeholder"
     STRIPE_WEBHOOK_SECRET: "whsec_placeholder"
-    # Email
     RESEND_API_KEY: "re_placeholder"
     EMAIL_FROM: "noreply@example.com"
-    # Supabase Storage Buckets
     NEXT_PUBLIC_SUPABASE_IMAGES_BUCKET: "images"
     NEXT_PUBLIC_SUPABASE_VIDEOS_BUCKET: "videos"
     NEXT_PUBLIC_SUPABASE_MODELS_BUCKET: "models"
-    # Mobile Money
     NOTCHPAY_PUBLIC_KEY: "ci-placeholder"
     NOTCHPAY_PRIVATE_KEY: "ci-placeholder"
     NOTCHPAY_WEBHOOK_SECRET: "ci-placeholder"
@@ -74,26 +73,45 @@ build:
   script:
     - npm run db:generate
     - npm run build
+  artifacts:
+    expire_in: 1 day
+    paths:
+      - .next
+      - public
+      - prisma
 
-vercel:preview:
-  stage: deploy
-  needs: ["build"]
-  rules:
-    - if: $VERCEL_TOKEN && $VERCEL_ORG_ID && $VERCEL_PROJECT_ID && $CI_PIPELINE_SOURCE == "merge_request_event"
+docker:build:
+  stage: package
+  image: docker:27
+  services:
+    - name: docker:27-dind
+      command: ["--tls=false"]
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script: []
   script:
-    - npx --yes vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
-    - npx --yes vercel@latest deploy --yes --token="$VERCEL_TOKEN"
+    - docker build --pull -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
+  rules:
+    - if: $CI_COMMIT_BRANCH
 
-vercel:production:
+docker:publish:
   stage: deploy
-  needs: ["build"]
-  allow_failure: false
-  rules:
-    - if: $VERCEL_TOKEN && $VERCEL_ORG_ID && $VERCEL_PROJECT_ID && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      when: manual
+  image: docker:27
+  services:
+    - name: docker:27-dind
+      command: ["--tls=false"]
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script: []
   script:
-    - npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
-    - npx --yes vercel@latest deploy --yes --prod --token="$VERCEL_TOKEN"
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build --pull -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+    - docker push "$CI_REGISTRY_IMAGE:latest"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 db:migrate:deploy:
   stage: deploy

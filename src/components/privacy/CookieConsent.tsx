@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -14,6 +14,7 @@ import {
   getOrCreateCookieConsentAnonymousId,
   loadCookieConsent,
   saveCookieConsent,
+  shouldReopenCookieConsent,
 } from '@/lib/cookie-consent'
 import { cn } from '@/lib/utils'
 
@@ -42,8 +43,8 @@ function CookieToggle({ checked, disabled, label, onChange }: CookieToggleProps)
         disabled={disabled}
         onChange={(e) => onChange?.(e.target.checked)}
       />
-      <span className="h-6 w-11 rounded-full border border-[#e2e8f0] bg-[#f1f5f9] transition-colors peer-checked:bg-[#24bcb8]/30 peer-checked:border-[#24bcb8]/40" />
-      <span className="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm border border-[#e2e8f0] transition-transform peer-checked:translate-x-5 peer-checked:border-[#24bcb8]/40" />
+      <span className="h-6 w-11 rounded-full border border-[#e2e8f0] bg-[#f1f5f9] transition-colors peer-checked:border-[#24bcb8]/40 peer-checked:bg-[#24bcb8]/30" />
+      <span className="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full border border-[#e2e8f0] bg-white shadow-sm transition-transform peer-checked:translate-x-5 peer-checked:border-[#24bcb8]/40" />
     </label>
   )
 }
@@ -85,7 +86,7 @@ export default function CookieConsent() {
         personalization: saved.personalization,
       })
       void syncConsentToDb(saved)
-      setUi('hidden')
+      setUi(shouldReopenCookieConsent(saved) ? 'banner' : 'hidden')
       return
     }
 
@@ -149,21 +150,12 @@ export default function CookieConsent() {
 
   const showOverlay = ui !== 'hidden'
 
-  const reopenLabel = useMemo(() => {
-    if (!consent) return 'Préférences cookies'
-    const enabled = Number(consent.analytics) + Number(consent.marketing) + Number(consent.personalization)
-    if (enabled === 0) return 'Cookies: refusés'
-    if (enabled === 3) return 'Cookies: acceptés'
-    return 'Cookies: personnalisés'
-  }, [consent])
-
   if (!mounted) return null
 
   return (
     <>
       <ConsentScripts consent={consent} />
 
-      {/* Overlay */}
       <AnimatePresence>
         {showOverlay && (
           <motion.div
@@ -172,36 +164,13 @@ export default function CookieConsent() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[10000]"
+            className="fixed inset-0 z-[10000] bg-black/40 backdrop-blur-sm"
             onClick={overlayClick}
             aria-hidden="true"
           />
         )}
       </AnimatePresence>
 
-      {/* Reopen button (small pill) */}
-      <AnimatePresence>
-        {consent && ui === 'hidden' && (
-          <motion.button
-            key="cookie-reopen"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            type="button"
-            onClick={openPanel}
-            className="fixed bottom-4 right-4 z-[9990] px-4 py-2.5 border border-[#e2e8f0] bg-white rounded-lg text-xs font-bold text-[#0d1b3e] hover:border-[#24bcb8] hover:text-[#24bcb8] transition-all shadow-sm"
-            aria-label="Ouvrir les préférences cookies"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Cookie size={14} className="text-[#24bcb8]" />
-              {reopenLabel}
-            </span>
-          </motion.button>
-        )}
-      </AnimatePresence>
-
-      {/* Banner */}
       <AnimatePresence>
         {ui === 'banner' && (
           <motion.div
@@ -215,23 +184,23 @@ export default function CookieConsent() {
             aria-modal="true"
             aria-label="Bandeau de consentement cookies"
           >
-            <div className="mx-auto max-w-3xl bg-white border border-[#e2e8f0] rounded-lg shadow-lg">
+            <div className="mx-auto max-w-3xl rounded-lg border border-[#e2e8f0] bg-white shadow-lg">
               <div className="p-5 sm:p-6">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#f4f7fb] border border-[#e2e8f0] rounded-lg">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#e2e8f0] bg-[#f4f7fb]">
                     <Cookie size={18} className="text-[#24bcb8]" />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-bold text-lg text-[#0d1b3e]">Ce site utilise des cookies</p>
-                    <p className="mt-1 text-sm text-[#637089] leading-relaxed">
+                    <p className="text-lg font-bold text-[#0d1b3e]">Ce site utilise des cookies</p>
+                    <p className="mt-1 text-sm leading-relaxed text-[#637089]">
                       Nous utilisons des cookies pour assurer le bon fonctionnement du site, mesurer l&apos;audience et
-                      personnaliser votre expérience. Vous pouvez accepter, refuser ou personnaliser vos choix.
+                      personnaliser votre experience. Vous pouvez accepter, refuser ou personnaliser vos choix.
                       <span className="ml-1">
                         <Link
                           href="/politique-confidentialite"
-                          className="font-bold text-[#0d1b3e] hover:text-[#24bcb8] underline underline-offset-4 transition-colors"
+                          className="font-bold text-[#0d1b3e] underline underline-offset-4 transition-colors hover:text-[#24bcb8]"
                         >
-                          Politique de confidentialité
+                          Politique de confidentialite
                         </Link>
                         .
                       </span>
@@ -239,25 +208,25 @@ export default function CookieConsent() {
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-end">
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
                   <button
                     type="button"
                     onClick={refuseAll}
-                    className="px-5 py-2.5 border border-[#e2e8f0] rounded-md text-sm font-bold text-[#637089] hover:border-[#0d1b3e] hover:text-[#0d1b3e] transition-all"
+                    className="rounded-md border border-[#e2e8f0] px-5 py-2.5 text-sm font-bold text-[#637089] transition-all hover:border-[#0d1b3e] hover:text-[#0d1b3e]"
                   >
                     Tout refuser
                   </button>
                   <button
                     type="button"
                     onClick={openPanel}
-                    className="px-5 py-2.5 border border-[#e2e8f0] rounded-md text-sm font-bold text-[#0d1b3e] hover:border-[#24bcb8] hover:text-[#24bcb8] transition-all"
+                    className="rounded-md border border-[#e2e8f0] px-5 py-2.5 text-sm font-bold text-[#0d1b3e] transition-all hover:border-[#24bcb8] hover:text-[#24bcb8]"
                   >
                     Personnaliser
                   </button>
                   <button
                     type="button"
                     onClick={acceptAll}
-                    className="px-5 py-2.5 bg-[#0d1b3e] rounded-md text-sm font-bold text-white hover:bg-[#1a2d5e] transition-all"
+                    className="rounded-md bg-[#0d1b3e] px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-[#1a2d5e]"
                   >
                     Tout accepter
                   </button>
@@ -268,7 +237,6 @@ export default function CookieConsent() {
         )}
       </AnimatePresence>
 
-      {/* Panel */}
       <AnimatePresence>
         {ui === 'panel' && (
           <motion.div
@@ -280,53 +248,50 @@ export default function CookieConsent() {
             className="fixed inset-x-0 bottom-0 z-[10010] p-4 sm:p-6"
             role="dialog"
             aria-modal="true"
-            aria-label="Préférences cookies"
+            aria-label="Preferences cookies"
           >
-            <div className="mx-auto max-w-xl bg-white border border-[#e2e8f0] rounded-lg shadow-lg max-h-[80vh] overflow-hidden flex flex-col">
-              {/* Panel Header */}
-              <div className="shrink-0 flex items-center justify-between gap-4 border-b border-[#f1f5f9] px-5 sm:px-6 py-4">
+            <div className="mx-auto flex max-h-[80vh] max-w-xl flex-col overflow-hidden rounded-lg border border-[#e2e8f0] bg-white shadow-lg">
+              <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#f1f5f9] px-5 py-4 sm:px-6">
                 <div className="min-w-0">
-                  <p className="font-bold text-xl text-[#0d1b3e]">Personnaliser les cookies</p>
-                  <p className="mt-0.5 text-xs text-[#637089]">
-                    Vous pouvez modifier vos choix à tout moment.
-                  </p>
+                  <p className="text-xl font-bold text-[#0d1b3e]">Personnaliser les cookies</p>
+                  <p className="mt-0.5 text-xs text-[#637089]">Vous pouvez modifier vos choix a tout moment.</p>
                 </div>
                 <button
                   ref={closeBtnRef}
                   type="button"
                   onClick={() => setUi('banner')}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-[#637089] hover:text-[#0d1b3e] hover:bg-[#f1f5f9] transition-all"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#637089] transition-all hover:bg-[#f1f5f9] hover:text-[#0d1b3e]"
                   aria-label="Fermer"
                 >
                   <X size={16} />
                 </button>
               </div>
 
-              {/* Panel Body */}
-              <div className="flex-1 min-h-0 p-5 sm:p-6 overflow-y-auto space-y-3">
-                {/* Essential */}
-                <div className="border border-[#e2e8f0] bg-[#f8fafc] rounded-lg p-4">
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5 sm:p-6">
+                <div className="rounded-lg border border-[#e2e8f0] bg-[#f8fafc] p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="text-sm font-bold text-[#0d1b3e]">Cookies essentiels</p>
-                      <p className="mt-1 text-xs text-[#637089] leading-relaxed">
-                        Nécessaires au fonctionnement du site (session, panier, sécurité). Ils ne peuvent pas être désactivés.
+                      <p className="mt-1 text-xs leading-relaxed text-[#637089]">
+                        Necessaires au fonctionnement du site, au panier et a la securite. Ils ne peuvent pas etre
+                        desactives.
                       </p>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="px-2.5 py-1 bg-[#24bcb8]/10 text-[#24bcb8] text-[10px] font-bold uppercase tracking-wider rounded-md border border-[#24bcb8]/20">Obligatoires</span>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className="rounded-md border border-[#24bcb8]/20 bg-[#24bcb8]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#24bcb8]">
+                        Obligatoires
+                      </span>
                       <CookieToggle checked label="Cookies essentiels" disabled />
                     </div>
                   </div>
                 </div>
 
-                {/* Analytics */}
-                <div className="border border-[#e2e8f0] bg-white rounded-lg p-4">
+                <div className="rounded-lg border border-[#e2e8f0] bg-white p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="text-sm font-bold text-[#0d1b3e]">Cookies analytiques</p>
-                      <p className="mt-1 text-xs text-[#637089] leading-relaxed">
-                        Mesurent l&apos;audience et les performances afin d&apos;améliorer le site (données agrégées).
+                      <p className="mt-1 text-xs leading-relaxed text-[#637089]">
+                        Mesurent l&apos;audience et les performances afin d&apos;ameliorer le site.
                       </p>
                     </div>
                     <CookieToggle
@@ -337,13 +302,12 @@ export default function CookieConsent() {
                   </div>
                 </div>
 
-                {/* Marketing */}
-                <div className="border border-[#e2e8f0] bg-white rounded-lg p-4">
+                <div className="rounded-lg border border-[#e2e8f0] bg-white p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="text-sm font-bold text-[#0d1b3e]">Cookies marketing</p>
-                      <p className="mt-1 text-xs text-[#637089] leading-relaxed">
-                        Permettent d&apos;afficher des publicités plus pertinentes selon votre navigation.
+                      <p className="mt-1 text-xs leading-relaxed text-[#637089]">
+                        Permettent d&apos;afficher des publicites plus pertinentes selon votre navigation.
                       </p>
                     </div>
                     <CookieToggle
@@ -354,13 +318,12 @@ export default function CookieConsent() {
                   </div>
                 </div>
 
-                {/* Personalization */}
-                <div className="border border-[#e2e8f0] bg-white rounded-lg p-4">
+                <div className="rounded-lg border border-[#e2e8f0] bg-white p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="text-sm font-bold text-[#0d1b3e]">Cookies de personnalisation</p>
-                      <p className="mt-1 text-xs text-[#637089] leading-relaxed">
-                        Mémorisent vos préférences (ex. devise, langue) pour une expérience plus fluide.
+                      <p className="mt-1 text-xs leading-relaxed text-[#637089]">
+                        Memorisent vos preferences pour une experience plus fluide.
                       </p>
                     </div>
                     <CookieToggle
@@ -371,28 +334,26 @@ export default function CookieConsent() {
                   </div>
                 </div>
 
-                {/* Info */}
-                <div className="bg-[#f8fafc] border border-[#e2e8f0] rounded-lg p-4">
-                  <p className="text-xs text-[#637089] leading-relaxed">
-                    En cliquant sur « Enregistrer mes choix », vous enregistrez votre préférence pour une durée maximale de{' '}
+                <div className="rounded-lg border border-[#e2e8f0] bg-[#f8fafc] p-4">
+                  <p className="text-xs leading-relaxed text-[#637089]">
+                    En cliquant sur "Enregistrer mes choix", votre preference est memorisee pour une duree maximale de{' '}
                     {COOKIE_CONSENT_MAX_AGE_MONTHS} mois.
                   </p>
                 </div>
               </div>
 
-              {/* Panel Footer */}
-              <div className="shrink-0 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-end border-t border-[#f1f5f9] px-5 sm:px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+              <div className="flex shrink-0 flex-col gap-3 border-t border-[#f1f5f9] px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-end sm:px-6">
                 <button
                   type="button"
                   onClick={refuseAll}
-                  className="px-5 py-2.5 border border-[#e2e8f0] rounded-md text-sm font-bold text-[#637089] hover:border-[#0d1b3e] hover:text-[#0d1b3e] transition-all"
+                  className="rounded-md border border-[#e2e8f0] px-5 py-2.5 text-sm font-bold text-[#637089] transition-all hover:border-[#0d1b3e] hover:text-[#0d1b3e]"
                 >
                   Tout refuser
                 </button>
                 <button
                   type="button"
                   onClick={saveCustom}
-                  className="px-5 py-2.5 bg-[#0d1b3e] rounded-md text-sm font-bold text-white hover:bg-[#1a2d5e] transition-all"
+                  className="rounded-md bg-[#0d1b3e] px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-[#1a2d5e]"
                 >
                   Enregistrer mes choix
                 </button>

@@ -35,6 +35,7 @@ const withPWAConfig = withPWA({
 /** @type {import('next').NextConfig} */
 const sharedNextConfig = {
   cleanDistDir: true,
+  output: 'standalone',
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -46,7 +47,14 @@ const sharedNextConfig = {
     ],
   },
   experimental: {
-    serverActions: { allowedOrigins: ['localhost:3000'] },
+    serverActions: {
+      allowedOrigins: (
+        process.env.NEXT_SERVER_ACTIONS_ALLOWED_ORIGINS || 'localhost:3000'
+      )
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    },
   },
 }
 

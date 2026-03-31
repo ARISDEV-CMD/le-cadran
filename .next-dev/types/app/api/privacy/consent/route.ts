@@ -1,4 +1,4 @@
-// File: /home/arisdev/Téléchargements/le-cadran-ecommerce/le-cadran/src/app/api/privacy/consent/route.ts
+// File: C:\Users\arist\refonte_le-cadran\src\app\api\privacy\consent\route.ts
 import * as entry from '../../../../../../src/app/api/privacy/consent/route.js'
 import type { NextRequest } from 'next/server.js'
 

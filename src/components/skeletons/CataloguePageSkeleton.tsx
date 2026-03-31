@@ -18,9 +18,8 @@ export default function CataloguePageSkeleton() {
       </div>
 
       <div className="page-shell pt-1 pb-8 sm:pt-2 sm:pb-12">
-        <div className="mb-4 flex flex-col gap-3 sm:mb-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mb-4 hidden flex-col gap-3 sm:mb-6 sm:flex lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-3">
-            <Skeleton className="h-10 w-28 rounded-full" />
             <div className="flex gap-1.5 overflow-hidden sm:flex-wrap">
               {Array.from({ length: 5 }).map((_, index) => (
                 <Skeleton key={index} className="h-9 w-20 rounded-full" />
@@ -38,6 +37,10 @@ export default function CataloguePageSkeleton() {
           {Array.from({ length: 10 }).map((_, index) => (
             <ProductCardSkeleton key={index} flat />
           ))}
+        </div>
+
+        <div className="fixed bottom-5 left-1/2 z-30 h-12 w-[190px] -translate-x-1/2 rounded-full sm:hidden">
+          <Skeleton className="h-full w-full rounded-full" />
         </div>
       </div>
     </div>

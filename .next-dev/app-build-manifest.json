@@ -21,16 +21,6 @@
       "static/chunks/main-app.js",
       "static/chunks/app/(main)/page.js"
     ],
-    "/api/privacy/consent/route": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/api/privacy/consent/route.js"
-    ],
-    "/api/auth/[...nextauth]/route": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/api/auth/[...nextauth]/route.js"
-    ],
     "/(main)/shop/products/loading": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
@@ -46,25 +36,45 @@
       "static/chunks/main-app.js",
       "static/chunks/app/(main)/shop/products/[slug]/page.js"
     ],
+    "/api/auth/[...nextauth]/route": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/api/auth/[...nextauth]/route.js"
+    ],
     "/api/cart/route": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/api/cart/route.js"
     ],
-    "/catalogue/loading": [
+    "/api/privacy/consent/route": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/catalogue/loading.js"
+      "static/chunks/app/api/privacy/consent/route.js"
     ],
-    "/catalogue/page": [
+    "/(main)/catalogue/loading": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/catalogue/page.js"
+      "static/chunks/app/(main)/catalogue/loading.js"
     ],
-    "/auth/connexion/page": [
+    "/(main)/catalogue/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/auth/connexion/page.js"
+      "static/chunks/app/(main)/catalogue/page.js"
+    ],
+    "/api/search/products/route": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/api/search/products/route.js"
+    ],
+    "/(main)/shop/products/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/(main)/shop/products/page.js"
+    ],
+    "/_not-found/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/_not-found/page.js"
     ]
   }
 }

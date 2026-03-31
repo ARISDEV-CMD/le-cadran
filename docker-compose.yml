@@ -1,9 +1,10 @@
 services:
-  typesense:
-    image: typesense/typesense:29.0
-    restart: on-failure
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
     ports:
-      - '8008:8008'
-    volumes:
-      - ./typesense-data:/data
-    command: '--data-dir /data --api-key=${TYPESENSE_ADMIN_API_KEY:-xyz} --enable-cors'
+      - '3000:3000'
+    restart: unless-stopped

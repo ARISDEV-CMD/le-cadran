@@ -35,7 +35,7 @@ type SearchResponse = {
   query: string
   total: number
   items: SearchItem[]
-  source: 'typesense' | 'prisma' | 'hybrid'
+  source: 'postgres' | 'prisma'
 }
 
 const POPULAR_SEARCHES = ['Montre automatique', 'Montre femme', 'Chaîne', 'Bracelet cuir', 'Montre connectée', 'Coffret cadeau']
@@ -91,7 +91,7 @@ export default function SearchOverlay({
     query: '',
     total: 0,
     items: [],
-    source: 'prisma',
+    source: 'postgres',
   })
 
   const quickLinks = useMemo(() => flattenQuickLinks(categories), [categories])
@@ -132,7 +132,7 @@ export default function SearchOverlay({
       .then((data) => setResults(data))
       .catch((error) => {
         if (error?.name === 'AbortError') return
-        setResults({ query: debouncedQuery, total: 0, items: [], source: 'prisma' })
+        setResults({ query: debouncedQuery, total: 0, items: [], source: 'postgres' })
       })
       .finally(() => setLoading(false))
 

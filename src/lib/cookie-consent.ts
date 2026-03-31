@@ -2,6 +2,7 @@ export const COOKIE_CONSENT_STORAGE_KEY = 'cookie_consent'
 export const COOKIE_CONSENT_ANONYMOUS_ID_KEY = 'cookie_consent_anonymous_id'
 export const COOKIE_CONSENT_VERSION = '1.0'
 export const COOKIE_CONSENT_MAX_AGE_MONTHS = 13
+export const COOKIE_CONSENT_REPROMPT_AFTER_MS = 24 * 60 * 60 * 1000
 
 export type CookieConsentCategories = {
   analytics: boolean
@@ -39,6 +40,16 @@ export function isCookieConsentExpired(consent: CookieConsentRecord): boolean {
   const expiresAt = new Date(savedAt)
   expiresAt.setMonth(expiresAt.getMonth() + COOKIE_CONSENT_MAX_AGE_MONTHS)
   return Date.now() > expiresAt.getTime()
+}
+
+export function shouldReopenCookieConsent(
+  consent: CookieConsentRecord,
+  now: Date = new Date()
+): boolean {
+  const savedAt = new Date(consent.date)
+  if (Number.isNaN(savedAt.valueOf())) return true
+
+  return now.getTime() - savedAt.getTime() >= COOKIE_CONSENT_REPROMPT_AFTER_MS
 }
 
 function setConsentCookie(consent: CookieConsentRecord) {
