@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { z } from 'zod'
 
 import { auth } from '@/lib/auth'
 import {
@@ -9,26 +8,38 @@ import {
 
 const isAdmin = (role?: unknown) => role === 'ADMIN' || role === 'SUPER_ADMIN'
 
-const payloadSchema = z.object({
-  name: z.string().trim().min(2).max(180),
-  categoryName: z.string().trim().max(120).optional().nullable(),
-  brandName: z.string().trim().max(120).optional().nullable(),
-  price: z.number().finite().nonnegative().optional().nullable(),
-  comparePrice: z.number().finite().nonnegative().optional().nullable(),
-  currentDescription: z.string().trim().max(6000).optional().nullable(),
-  tags: z.array(z.string().trim().min(1).max(60)).max(12).optional().default([]),
-  imageUrls: z.array(z.string().url().max(2000)).max(4).optional().default([]),
-  specs: z
-    .array(
-      z.object({
-        label: z.string().trim().min(1).max(80),
-        value: z.string().trim().min(1).max(200),
-      })
-    )
-    .max(10)
-    .optional()
-    .default([]),
-})
+function asOptionalString(value: unknown, maxLength = 6000) {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return trimmed ? trimmed.slice(0, maxLength) : null
+}
+
+function asOptionalNumber(value: unknown) {
+  if (value === null || value === undefined || value === '') return null
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function asStringArray(value: unknown, limit: number, maxLength: number) {
+  if (!Array.isArray(value)) return []
+
+  return value
+    .map((item) => asOptionalString(item, maxLength))
+    .filter((item): item is string => Boolean(item))
+    .slice(0, limit)
+}
+
+function asSpecs(value: unknown) {
+  if (!Array.isArray(value)) return []
+
+  return value
+    .map((item) => ({
+      label: asOptionalString((item as { label?: unknown })?.label, 80),
+      value: asOptionalString((item as { value?: unknown })?.value, 200),
+    }))
+    .filter((item): item is { label: string; value: string } => Boolean(item.label && item.value))
+    .slice(0, 10)
+}
 
 export async function POST(req: NextRequest) {
   const session = await auth()
@@ -46,21 +57,29 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const body = await req.json().catch(() => null)
-  const parsed = payloadSchema.safeParse(body)
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
+  const currentDescription = asOptionalString(body.currentDescription)
+  const fallbackNameFromDescription = currentDescription
+    ? currentDescription
+        .split('\n')
+        .map((line) => line.trim())
+        .find(Boolean)
+    : null
 
-  if (!parsed.success) {
-    return NextResponse.json(
-      {
-        error: 'Informations insuffisantes pour générer une description.',
-        details: parsed.error.flatten(),
-      },
-      { status: 400 }
-    )
+  const payload = {
+    name: asOptionalString(body.name, 180) || fallbackNameFromDescription || 'Produit Le Cadran',
+    categoryName: asOptionalString(body.categoryName, 120),
+    brandName: asOptionalString(body.brandName, 120),
+    price: asOptionalNumber(body.price),
+    comparePrice: asOptionalNumber(body.comparePrice),
+    currentDescription,
+    tags: asStringArray(body.tags, 12, 60),
+    imageUrls: asStringArray(body.imageUrls, 4, 2000),
+    specs: asSpecs(body.specs),
   }
 
   try {
-    const result = await generateProductDescription(parsed.data)
+    const result = await generateProductDescription(payload)
 
     return NextResponse.json({
       ...result,

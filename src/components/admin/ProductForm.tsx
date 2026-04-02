@@ -404,11 +404,6 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
   const generateDescriptionWithAi = async () => {
     const productName = form.name.trim()
 
-    if (!productName) {
-      toast.error("Renseignez d'abord le nom du produit")
-      return
-    }
-
     const cleanedTags = tags
       .split(',')
       .map((tag) => tag.trim())
@@ -439,7 +434,7 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: productName,
+          name: productName || null,
           categoryName: selectedCategory?.name ?? null,
           brandName: selectedBrand?.name ?? null,
           price: Number.isFinite(parsedPrice) ? parsedPrice : null,
@@ -623,7 +618,7 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
                   <button
                     type="button"
                     onClick={() => void generateDescriptionWithAi()}
-                    disabled={isGeneratingDescription || isLoading || !form.name.trim()}
+                    disabled={isGeneratingDescription || isLoading}
                     className="btn-outline-gold !px-4 !py-2 text-[10px] uppercase tracking-[0.18em] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <span className="inline-flex items-center gap-2">
