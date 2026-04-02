@@ -123,3 +123,29 @@ db:migrate:deploy:
   script:
     - npm run db:generate
     - npx prisma migrate deploy
+
+typesense:reindex:remote:
+  stage: deploy
+  image: curlimages/curl:8.8.0
+  before_script: []
+  variables:
+    TYPESENSE_REINDEX_DELAY_SECONDS: "0"
+  rules:
+    - if: $RUN_TYPESENSE_REINDEX == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $TYPESENSE_REINDEX_ENDPOINT && $TYPESENSE_REINDEX_TOKEN
+      when: on_success
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $TYPESENSE_REINDEX_ENDPOINT && $TYPESENSE_REINDEX_TOKEN
+      when: manual
+  script:
+    - |
+      if [ "${TYPESENSE_REINDEX_DELAY_SECONDS}" != "0" ]; then
+        echo "Waiting ${TYPESENSE_REINDEX_DELAY_SECONDS}s before remote reindex..."
+        sleep "${TYPESENSE_REINDEX_DELAY_SECONDS}"
+      fi
+    - |
+      curl --fail-with-body \
+        --retry 5 \
+        --retry-delay 10 \
+        --retry-all-errors \
+        -X POST "${TYPESENSE_REINDEX_ENDPOINT}" \
+        -H "Authorization: Bearer ${TYPESENSE_REINDEX_TOKEN}" \
+        -H "Content-Type: application/json"

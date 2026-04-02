@@ -1,13 +1,49 @@
-import { NextResponse } from 'next/server'
+import { timingSafeEqual } from 'crypto'
+
+import { NextRequest, NextResponse } from 'next/server'
 
 import { auth } from '@/lib/auth'
 import { isTypesenseConfigured } from '@/lib/typesense/config'
 import { rebuildTypesenseProductsIndex } from '@/lib/typesense/products'
 
-export async function POST() {
+function getPresentedReindexToken(req: NextRequest) {
+  const authHeader = req.headers.get('authorization') || ''
+  const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i)
+
+  return (
+    bearerMatch?.[1]?.trim() ||
+    req.headers.get('x-typesense-reindex-token')?.trim() ||
+    req.headers.get('x-reindex-token')?.trim() ||
+    ''
+  )
+}
+
+function tokensMatch(expected: string, presented: string) {
+  const left = Buffer.from(expected)
+  const right = Buffer.from(presented)
+
+  if (left.length !== right.length) return false
+
+  return timingSafeEqual(left, right)
+}
+
+async function isAuthorized(req: NextRequest) {
   const session = await auth()
 
-  if (!session?.user || !['ADMIN', 'SUPER_ADMIN'].includes((session.user as any).role)) {
+  if (session?.user && ['ADMIN', 'SUPER_ADMIN'].includes((session.user as any).role)) {
+    return true
+  }
+
+  const expectedToken = (process.env.TYPESENSE_REINDEX_TOKEN || '').trim()
+  const presentedToken = getPresentedReindexToken(req)
+
+  if (!expectedToken || !presentedToken) return false
+
+  return tokensMatch(expectedToken, presentedToken)
+}
+
+export async function POST(req: NextRequest) {
+  if (!(await isAuthorized(req))) {
     return NextResponse.json({ error: 'Non autorise' }, { status: 403 })
   }
 

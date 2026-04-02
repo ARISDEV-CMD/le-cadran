@@ -57,12 +57,41 @@ Selon vos modules actifs, ajoutez aussi:
 - `NEXT_PUBLIC_SUPABASE_IMAGES_BUCKET`
 - `NEXT_PUBLIC_SUPABASE_VIDEOS_BUCKET`
 - `NEXT_PUBLIC_SUPABASE_MODELS_BUCKET`
+- `TYPESENSE_REINDEX_ENDPOINT`
+- `TYPESENSE_REINDEX_TOKEN`
+- `RUN_TYPESENSE_REINDEX` (optionnel, mettez `true` pour l'executer automatiquement sur la branche par defaut)
+- `TYPESENSE_REINDEX_DELAY_SECONDS` (optionnel, utile si Vercel a besoin d'un delai avant de servir la nouvelle version)
 
 ## Fonctionnement de la pipeline
 
 - chaque branche: validation + build + test du build Docker
 - branche principale: build et push de l'image vers `CI_REGISTRY_IMAGE`
 - migration Prisma: job manuel si `RUN_DB_MIGRATIONS=true`
+- reindexation Typesense distante:
+  - manuelle par defaut si `TYPESENSE_REINDEX_ENDPOINT` et `TYPESENSE_REINDEX_TOKEN` sont definis
+  - automatique si `RUN_TYPESENSE_REINDEX=true` sur la branche par defaut
+
+## Reindexation distante Typesense
+
+La route `POST /api/admin/search/reindex` accepte maintenant soit:
+
+- une session admin classique
+- un token CI via `Authorization: Bearer <token>`
+
+En production Vercel, vous pouvez par exemple definir:
+
+```env
+TYPESENSE_REINDEX_TOKEN="un-token-long-et-aleatoire"
+```
+
+Puis, dans GitLab CI/CD:
+
+```env
+TYPESENSE_REINDEX_ENDPOINT="https://votre-app.vercel.app/api/admin/search/reindex"
+TYPESENSE_REINDEX_TOKEN="le-meme-token"
+```
+
+Ainsi, la pipeline peut lancer une reindexation sans dependre d'une session navigateur admin.
 
 ## Deploiement sur un serveur
 

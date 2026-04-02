@@ -1,7 +1,7 @@
 {
-  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
-  "/api/privacy/consent/route": "app/api/privacy/consent/route.js",
   "/api/search/products/route": "app/api/search/products/route.js",
+  "/api/privacy/consent/route": "app/api/privacy/consent/route.js",
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/api/cart/route": "app/api/cart/route.js",
   "/(main)/page": "app/(main)/page.js"
 }
