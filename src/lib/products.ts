@@ -117,25 +117,9 @@ export async function getProductListing(filters: ProductListFilters) {
     gender,
   })
 
-  if (typesenseResult) {
-    if (typesenseResult.total === 0 || typesenseResult.ids.length === 0) {
-      logProductListingSource('typesense', filters, {
-        total: typesenseResult.total,
-        page,
-        pageSize,
-        reason: 'typesense_empty',
-      })
+  let postgresFallbackReason = 'typesense_unavailable_or_fallback'
 
-      return {
-        data: [],
-        total: typesenseResult.total,
-        page,
-        pageSize,
-        totalPages: Math.ceil(typesenseResult.total / pageSize),
-        source: 'typesense' as const,
-      }
-    }
-
+  if (typesenseResult && typesenseResult.total > 0 && typesenseResult.ids.length > 0) {
     const order = new Map(typesenseResult.ids.map((id, index) => [id, index]))
     const products = await prisma.product.findMany({
       where: {
@@ -152,20 +136,28 @@ export async function getProductListing(filters: ProductListFilters) {
       },
     })
 
-    logProductListingSource('typesense', filters, {
-      total: typesenseResult.total,
-      page,
-      pageSize,
-    })
+    if (products.length === 0) {
+      postgresFallbackReason = 'typesense_stale_ids_then_postgres'
+    } else {
+      logProductListingSource('typesense', filters, {
+        total: typesenseResult.total,
+        page,
+        pageSize,
+      })
 
-    return {
-      data: products.sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0)),
-      total: typesenseResult.total,
-      page,
-      pageSize,
-      totalPages: Math.ceil(typesenseResult.total / pageSize),
-      source: 'typesense' as const,
+      return {
+        data: products.sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0)),
+        total: typesenseResult.total,
+        page,
+        pageSize,
+        totalPages: Math.ceil(typesenseResult.total / pageSize),
+        source: 'typesense' as const,
+      }
     }
+  }
+
+  if (typesenseResult) {
+    postgresFallbackReason = typesenseResult.total === 0 ? 'typesense_empty_then_postgres' : 'typesense_ids_empty_then_postgres'
   }
 
   const orderBy: Prisma.ProductOrderByWithRelationInput =
@@ -199,7 +191,7 @@ export async function getProductListing(filters: ProductListFilters) {
     total,
     page,
     pageSize,
-    reason: 'typesense_unavailable_or_fallback',
+    reason: postgresFallbackReason,
   })
 
   return {
