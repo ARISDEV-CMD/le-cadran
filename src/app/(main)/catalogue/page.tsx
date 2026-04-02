@@ -1,10 +1,9 @@
 import { Suspense } from 'react'
 import { Metadata } from 'next'
 import CatalogueClient from './CatalogueClient'
-import { buildProductSearchOr } from '@/lib/product-search'
+import SearchEngineConsoleLog from '@/components/debug/SearchEngineConsoleLog'
+import { getProductListing } from '@/lib/products'
 import prisma from '@/lib/prisma'
-import { Prisma } from '@prisma/client'
-import { getDescendantCategoryIds } from '@/lib/category-tree'
 import { unstable_cache } from 'next/cache'
 import { getPreferredProductImageUrl } from '@/lib/utils'
 
@@ -27,69 +26,34 @@ export const metadata: Metadata = {
 export const revalidate = 60
 
 async function getProducts(searchParams: Record<string, string | undefined>) {
-  const where: Prisma.ProductWhereInput = { isActive: true }
-
-  if (searchParams.genre && searchParams.genre !== 'all') {
-    where.gender = searchParams.genre.toUpperCase() as any
-  }
-  if (searchParams.featured === 'true') {
-    where.isFeatured = true
-  }
-  if (searchParams.inStock === 'true') {
-    where.stock = { gt: 0 }
-  }
-  if (searchParams.promo === 'true' || searchParams.sale === 'true') {
-    where.comparePrice = { not: null }
-  }
-  if (searchParams.search) {
-    where.OR = buildProductSearchOr(searchParams.search)
-  }
-
-  const minPrice = searchParams.minPrice ? parseFloat(searchParams.minPrice) : undefined
-  const maxPrice = searchParams.maxPrice ? parseFloat(searchParams.maxPrice) : undefined
-  if (minPrice || maxPrice) {
-    where.price = { ...(minPrice ? { gte: minPrice } : {}), ...(maxPrice ? { lte: maxPrice } : {}) }
-  }
-
-  let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: 'desc' }
-  if (searchParams.sort === 'price-asc') orderBy = { price: 'asc' }
-  else if (searchParams.sort === 'price-desc') orderBy = { price: 'desc' }
-  else if (searchParams.sort === 'newest') orderBy = { createdAt: 'desc' }
-
   try {
-    const categories = await getCachedCategories()
-
-    if (searchParams.categorie) {
-      const ids = getDescendantCategoryIds(categories, searchParams.categorie)
-      where.categoryId = { in: ids ?? [] }
-    }
-
-    const [products, total] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        select: {
-          id: true,
-          name: true,
-          description: true,
-          slug: true,
-          price: true,
-          comparePrice: true,
-          stock: true,
-          isFeatured: true,
-          gender: true,
-          category: { select: { name: true } },
-          brand: { select: { name: true } },
-          images: { orderBy: { position: 'asc' }, take: 4, select: { url: true, isPrimary: true, position: true } }
-        },
-        orderBy,
-        take: 25,
-        skip: searchParams.page ? (parseInt(searchParams.page) - 1) * 25 : 0,
+    const [categories, listing] = await Promise.all([
+      getCachedCategories(),
+      getProductListing({
+        page: searchParams.page,
+        pageSize: 25,
+        category: searchParams.categorie,
+        search: searchParams.search,
+        minPrice: searchParams.minPrice,
+        maxPrice: searchParams.maxPrice,
+        inStock: searchParams.inStock,
+        featured: searchParams.featured,
+        sale: searchParams.promo === 'true' || searchParams.sale === 'true',
+        sortBy:
+          searchParams.sort === 'price-asc'
+            ? 'price_asc'
+            : searchParams.sort === 'price-desc'
+              ? 'price_desc'
+              : searchParams.sort === 'featured'
+                ? 'featured'
+                : 'newest',
+        gender: searchParams.genre,
       }),
-      prisma.product.count({ where }),
     ])
-    return { products, total, categories }
+
+    return { products: listing.data, total: listing.total, categories, source: listing.source }
   } catch {
-    return { products: [], total: 0, categories: [] }
+    return { products: [], total: 0, categories: [], source: 'postgres' as const }
   }
 }
 
@@ -99,7 +63,7 @@ export default async function CataloguePage({
   searchParams?: Promise<Record<string, string | undefined>>
 }) {
   const resolved = (await searchParams) ?? {}
-  const { products, total, categories } = await getProducts(resolved)
+  const { products, total, categories, source } = await getProducts(resolved)
 
   const mappedProducts = products.map(p => ({
     id: p.id, name: p.name, description: p.description, slug: p.slug, price: p.price,
@@ -110,6 +74,15 @@ export default async function CataloguePage({
 
   return (
     <div className="min-h-full bg-white">
+      <SearchEngineConsoleLog
+        scope="catalogue-page"
+        source={source}
+        details={{
+          query: resolved.search ?? '',
+          category: resolved.categorie ?? null,
+          total,
+        }}
+      />
       <div className="page-shell pt-4 pb-0 sm:pt-7 sm:pb-0">
         <div className="px-1 py-2 sm:px-0 sm:py-3">
           <p className="page-kicker text-[10px] sm:text-[11px]">Catalogue</p>

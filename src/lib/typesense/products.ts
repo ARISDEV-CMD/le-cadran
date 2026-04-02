@@ -11,6 +11,7 @@ export type TypesenseProductDocument = {
   slug: string
   description: string
   brand: string
+  brandSlug?: string
   category: string
   categorySlug: string
   price: number
@@ -18,6 +19,7 @@ export type TypesenseProductDocument = {
   image?: string
   inStock: boolean
   featured: boolean
+  onSale: boolean
   featuredScore: number
   createdAt: number
   tags: string[]
@@ -53,6 +55,7 @@ function mapProductToTypesenseDocument(product: IndexedProduct): TypesenseProduc
     slug: product.slug,
     description: product.description,
     brand: product.brand?.name ?? '',
+    ...(product.brand?.slug ? { brandSlug: product.brand.slug } : {}),
     category: product.category.name,
     categorySlug: product.category.slug,
     price: product.price,
@@ -60,6 +63,7 @@ function mapProductToTypesenseDocument(product: IndexedProduct): TypesenseProduc
     ...(image ? { image } : {}),
     inStock: product.stock > 0,
     featured: product.isFeatured,
+    onSale: product.comparePrice !== null && product.comparePrice !== undefined && product.comparePrice > product.price,
     featuredScore: product.isFeatured ? 1 : 0,
     createdAt: Math.floor(product.createdAt.getTime() / 1000),
     tags: product.tags.map((tag) => tag.tag).filter(Boolean),
@@ -92,13 +96,15 @@ export async function ensureTypesenseProductsCollection() {
       { name: 'slug', type: 'string', infix: true },
       { name: 'description', type: 'string', optional: true },
       { name: 'brand', type: 'string', optional: true, facet: true, infix: true },
+      { name: 'brandSlug', type: 'string', optional: true, facet: true },
       { name: 'category', type: 'string', facet: true, infix: true },
-      { name: 'categorySlug', type: 'string', optional: true },
+      { name: 'categorySlug', type: 'string', optional: true, facet: true },
       { name: 'price', type: 'float', sort: true },
       { name: 'comparePrice', type: 'float', optional: true, sort: true },
       { name: 'image', type: 'string', optional: true, index: false },
       { name: 'inStock', type: 'bool', facet: true },
       { name: 'featured', type: 'bool', facet: true },
+      { name: 'onSale', type: 'bool', facet: true },
       { name: 'featuredScore', type: 'int32', sort: true },
       { name: 'createdAt', type: 'int64', sort: true },
       { name: 'tags', type: 'string[]', optional: true, facet: true },
@@ -252,5 +258,127 @@ export async function searchProductsByTypesense(query: string, limit = 8) {
       featured: hit.document.featured,
     })),
     source: 'typesense' as const,
+  }
+}
+
+export type TypesenseProductListingFilters = {
+  query?: string | null
+  page?: number
+  pageSize?: number
+  categorySlugs?: string[]
+  brandSlug?: string | null
+  minPrice?: number
+  maxPrice?: number
+  inStock?: boolean
+  featured?: boolean
+  sale?: boolean
+  tag?: string | null
+  sortBy?: string | null
+  gender?: string | null
+}
+
+function escapeFilterValue(value: string) {
+  return `\`${value.replace(/`/g, '\\`')}\``
+}
+
+function buildExactFilter(fieldName: string, values: string[]) {
+  if (values.length === 1) return `${fieldName}:=${escapeFilterValue(values[0])}`
+  return `${fieldName}:=[${values.map(escapeFilterValue).join(',')}]`
+}
+
+function buildListingFilterBy(filters: TypesenseProductListingFilters) {
+  const clauses: string[] = []
+
+  if (filters.categorySlugs && filters.categorySlugs.length > 0) {
+    clauses.push(buildExactFilter('categorySlug', filters.categorySlugs))
+  }
+
+  if (filters.brandSlug) {
+    clauses.push(buildExactFilter('brandSlug', [filters.brandSlug]))
+  }
+
+  if (filters.inStock) {
+    clauses.push('inStock:=true')
+  }
+
+  if (filters.featured) {
+    clauses.push('featured:=true')
+  }
+
+  if (filters.sale) {
+    clauses.push('onSale:=true')
+  }
+
+  if (filters.tag) {
+    clauses.push(buildExactFilter('tags', [filters.tag]))
+  }
+
+  if (filters.gender && filters.gender !== 'all') {
+    clauses.push(buildExactFilter('gender', [filters.gender.toUpperCase()]))
+  }
+
+  if (filters.minPrice !== undefined) {
+    clauses.push(`price:>=${filters.minPrice}`)
+  }
+
+  if (filters.maxPrice !== undefined) {
+    clauses.push(`price:<=${filters.maxPrice}`)
+  }
+
+  return clauses.join(' && ')
+}
+
+function buildListingSort(sortBy: string | null | undefined, hasQuery: boolean) {
+  const textMatch = hasQuery ? ['_text_match:desc'] : []
+
+  if (sortBy === 'price_asc' || sortBy === 'price-asc') {
+    return [...textMatch, 'price:asc', 'featuredScore:desc']
+  }
+
+  if (sortBy === 'price_desc' || sortBy === 'price-desc') {
+    return [...textMatch, 'price:desc', 'featuredScore:desc']
+  }
+
+  if (sortBy === 'featured') {
+    return [...textMatch, 'featuredScore:desc', 'createdAt:desc']
+  }
+
+  return [...textMatch, 'createdAt:desc', 'featuredScore:desc']
+}
+
+export async function searchProductIdsByTypesense(filters: TypesenseProductListingFilters) {
+  if (!isTypesenseConfigured()) return null
+
+  const safePage = Number.isFinite(filters.page) ? Math.max(1, Math.floor(filters.page as number)) : 1
+  const safePageSize = Number.isFinite(filters.pageSize) ? Math.max(1, Math.min(Math.floor(filters.pageSize as number), 50)) : 12
+  const cleanedQuery = (filters.query || '').replace(/\s+/g, ' ').trim()
+  const hasQuery = cleanedQuery.length > 0
+
+  try {
+    await ensureTypesenseProductsCollection()
+
+    const result = (await getProductsCollection().documents().search({
+      q: hasQuery ? cleanedQuery : '*',
+      query_by: ['name', 'brand', 'category', 'tags', 'material', 'description', 'slug'],
+      query_by_weights: '6,5,4,3,2,1,5',
+      prefix: [true, true, true, false, false, false, true],
+      prioritize_exact_match: hasQuery ? true : undefined,
+      prioritize_token_position: hasQuery ? true : undefined,
+      typo_tokens_threshold: hasQuery ? 1 : undefined,
+      page: safePage,
+      per_page: safePageSize,
+      include_fields: ['id'],
+      filter_by: buildListingFilterBy(filters) || undefined,
+      sort_by: buildListingSort(filters.sortBy, hasQuery),
+    })) as SearchResponse<Pick<TypesenseProductDocument, 'id'>>
+
+    return {
+      ids: (result.hits ?? []).map((hit) => hit.document.id),
+      total: result.found ?? 0,
+      source: 'typesense' as const,
+    }
+  } catch (error) {
+    console.error('Typesense listing search failed, falling back to Prisma.', error)
+    return null
   }
 }

@@ -18,6 +18,20 @@ type SearchItem = {
   featured: boolean
 }
 
+function logSearchEngine(
+  source: 'typesense' | 'postgres' | 'prisma',
+  query: string,
+  details: { total: number; limit: number; reason?: string }
+) {
+  console.info('[search-api]', {
+    source,
+    query,
+    total: details.total,
+    limit: details.limit,
+    reason: details.reason ?? null,
+  })
+}
+
 function mapProductToSearchItem(product: {
   id: string
   name: string
@@ -100,6 +114,11 @@ export async function GET(req: NextRequest) {
   try {
     if (!query) {
       const fallback = await searchProductsFallback(query, limit)
+      logSearchEngine('postgres', query, {
+        total: fallback.total,
+        limit,
+        reason: 'empty_query_featured_fallback',
+      })
       return NextResponse.json({
         query,
         total: fallback.total,
@@ -110,6 +129,10 @@ export async function GET(req: NextRequest) {
 
     const typesenseResult = await searchProductsByTypesense(query, limit)
     if (typesenseResult && typesenseResult.total > 0) {
+      logSearchEngine('typesense', query, {
+        total: typesenseResult.total,
+        limit,
+      })
       return NextResponse.json({
         query,
         total: typesenseResult.total,
@@ -138,6 +161,12 @@ export async function GET(req: NextRequest) {
         .sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0))
         .map(mapProductToSearchItem)
 
+      logSearchEngine('postgres', query, {
+        total: result.total,
+        limit,
+        reason: typesenseResult ? 'typesense_empty_then_postgres' : 'typesense_unavailable_then_postgres',
+      })
+
       return NextResponse.json({
         query,
         total: result.total,
@@ -147,6 +176,11 @@ export async function GET(req: NextRequest) {
     }
 
     const fallback = await searchProductsFallback(query, limit)
+    logSearchEngine(fallback.source, query, {
+      total: fallback.total,
+      limit,
+      reason: 'postgres_fallback_after_no_match',
+    })
     return NextResponse.json({
       query,
       total: fallback.total,
@@ -155,6 +189,11 @@ export async function GET(req: NextRequest) {
     })
   } catch {
     const fallback = await searchProductsFallback(query, limit)
+    logSearchEngine(fallback.source, query, {
+      total: fallback.total,
+      limit,
+      reason: 'exception_fallback',
+    })
     return NextResponse.json({
       query,
       total: fallback.total,

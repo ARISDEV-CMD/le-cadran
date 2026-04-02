@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Search, Sparkles, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { CONTACT } from '@/lib/contact'
 import { formatPrice } from '@/lib/utils'
@@ -73,6 +73,117 @@ function getCardTeaser(item: SearchItem) {
   return `Découvrez cette pièce ${item.category.toLowerCase()} et cliquez pour continuer la découverte.`
 }
 
+function normalizeForHighlight(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
+function getHighlightTokens(query: string) {
+  const cleaned = query.replace(/\s+/g, ' ').trim()
+  if (!cleaned) return []
+
+  return Array.from(
+    new Set(
+      cleaned
+        .split(' ')
+        .map((token) => normalizeForHighlight(token))
+        .filter((token) => token.length >= 2)
+    )
+  ).sort((left, right) => right.length - left.length)
+}
+
+function getNormalizedCharMap(text: string) {
+  const chars = Array.from(text)
+  let normalized = ''
+  const normalizedIndexToCharIndex: number[] = []
+
+  chars.forEach((char, charIndex) => {
+    const normalizedChar = normalizeForHighlight(char)
+
+    for (const piece of normalizedChar) {
+      normalized += piece
+      normalizedIndexToCharIndex.push(charIndex)
+    }
+  })
+
+  return { chars, normalized, normalizedIndexToCharIndex }
+}
+
+function mergeRanges(ranges: Array<{ start: number; end: number }>) {
+  if (ranges.length === 0) return []
+
+  const sorted = [...ranges].sort((left, right) => left.start - right.start || left.end - right.end)
+  const merged = [sorted[0]]
+
+  for (const range of sorted.slice(1)) {
+    const previous = merged[merged.length - 1]
+
+    if (range.start <= previous.end) {
+      previous.end = Math.max(previous.end, range.end)
+      continue
+    }
+
+    merged.push({ ...range })
+  }
+
+  return merged
+}
+
+function renderHighlightedText(text: string, query: string) {
+  const tokens = getHighlightTokens(query)
+  if (!text || tokens.length === 0) return text
+
+  const { chars, normalized, normalizedIndexToCharIndex } = getNormalizedCharMap(text)
+  const ranges: Array<{ start: number; end: number }> = []
+
+  for (const token of tokens) {
+    let searchFrom = 0
+
+    while (searchFrom < normalized.length) {
+      const foundAt = normalized.indexOf(token, searchFrom)
+      if (foundAt === -1) break
+
+      const start = normalizedIndexToCharIndex[foundAt]
+      const end = normalizedIndexToCharIndex[foundAt + token.length - 1] + 1
+      ranges.push({ start, end })
+      searchFrom = foundAt + token.length
+    }
+  }
+
+  const mergedRanges = mergeRanges(ranges)
+  if (mergedRanges.length === 0) return text
+
+  const nodes: ReactNode[] = []
+  let cursor = 0
+
+  mergedRanges.forEach((range, index) => {
+    if (cursor < range.start) {
+      nodes.push(
+        <span key={`text-${cursor}-${range.start}`}>{chars.slice(cursor, range.start).join('')}</span>
+      )
+    }
+
+    nodes.push(
+      <span
+        key={`highlight-${range.start}-${range.end}-${index}`}
+        className="rounded-[0.32rem] bg-gradient-to-r from-[#24d5d1]/16 via-[#86f3e0]/24 to-[#ffd56f]/34 px-[0.08rem] text-[#0f8f85] shadow-[inset_0_-0.5em_0_rgba(134,243,224,0.22)] transition-all duration-300"
+      >
+        {chars.slice(range.start, range.end).join('')}
+      </span>
+    )
+
+    cursor = range.end
+  })
+
+  if (cursor < chars.length) {
+    nodes.push(<span key={`text-${cursor}-end`}>{chars.slice(cursor).join('')}</span>)
+  }
+
+  return nodes
+}
+
 export default function SearchOverlay({
   open,
   onClose,
@@ -96,6 +207,7 @@ export default function SearchOverlay({
 
   const quickLinks = useMemo(() => flattenQuickLinks(categories), [categories])
   const hasQuery = debouncedQuery.trim().length > 0
+  const liveHighlightQuery = query.trim() || debouncedQuery
 
   useEffect(() => {
     if (!open) return
@@ -138,6 +250,15 @@ export default function SearchOverlay({
 
     return () => controller.abort()
   }, [debouncedQuery, open])
+
+  useEffect(() => {
+    if (!open || loading) return
+
+    console.info('[search-overlay] Search engine:', results.source, {
+      query: results.query,
+      total: results.total,
+    })
+  }, [loading, open, results])
 
   const submitSearch = (value = query) => {
     const next = value.trim()
@@ -418,16 +539,20 @@ export default function SearchOverlay({
                             <div className="p-2.5 lg:p-3">
                               <div className="flex items-center justify-between gap-2">
                                 {item.brand ? (
-                                  <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[#1d2850]">{item.brand}</p>
+                                  <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[#1d2850]">
+                                    {renderHighlightedText(item.brand, liveHighlightQuery)}
+                                  </p>
                                 ) : <span />}
                                 <span className="rounded-[3px] bg-[#86f3e0] px-2 py-1 text-[10px] font-extrabold uppercase text-[#0c6f68]">
                                   Top Prix
                                 </span>
                               </div>
 
-                              <p className="mt-2 min-h-[52px] line-clamp-3 text-[13px] leading-5 text-[#1d2850] lg:min-h-[58px] lg:text-[14px]">{item.name}</p>
+                              <p className="mt-2 min-h-[52px] line-clamp-3 text-[13px] leading-5 text-[#1d2850] lg:min-h-[58px] lg:text-[14px]">
+                                {renderHighlightedText(item.name, liveHighlightQuery)}
+                              </p>
                               <p className="mt-2 line-clamp-2 text-[12px] leading-5 text-[#7582a5]">
-                                {getCardTeaser(item)}
+                                {renderHighlightedText(getCardTeaser(item), liveHighlightQuery)}
                               </p>
 
                               <div className="mt-3 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">

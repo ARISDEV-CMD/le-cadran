@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { prisma } from '@/lib/prisma'
+import SearchEngineConsoleLog from '@/components/debug/SearchEngineConsoleLog'
 import ProductCard from '@/components/shop/ProductCard'
 import ProductFilters from '@/components/shop/ProductFilters'
 import ProductSort from '@/components/shop/ProductSort'
@@ -35,7 +36,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
   const page = Number((resolved as any).page ?? 1)
   const filters: Filters = { ...(resolved as any), page, pageSize: 12 }
 
-  const [{ data: products, total, totalPages }, categories, brands] = await Promise.all([
+  const [{ data: products, total, totalPages, source }, categories, brands] = await Promise.all([
     getProducts(filters),
     getCategories(),
     getBrands(),
@@ -58,6 +59,17 @@ export default async function ProductsPage({ searchParams }: PageProps) {
 
   return (
     <div className="min-h-screen bg-white pt-24 pb-20">
+      <SearchEngineConsoleLog
+        scope="shop-products-page"
+        source={source}
+        details={{
+          query: filters.search ?? '',
+          category: filters.category ?? null,
+          brand: filters.brand ?? null,
+          total,
+          page,
+        }}
+      />
       <div className="max-w-7xl mx-auto px-4 md:px-8">
 
         {/* ── Header ── */}

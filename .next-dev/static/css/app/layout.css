@@ -1782,6 +1782,9 @@ video {
 .rounded-xl{
   border-radius: 0.75rem;
 }
+.rounded-\[0\.32rem\]{
+  border-radius: 0.32rem;
+}
 .rounded-t-\[24px\]{
   border-top-left-radius: 24px;
   border-top-right-radius: 24px;
@@ -2842,6 +2845,10 @@ video {
   padding-top: 52px;
   padding-bottom: 52px;
 }
+.px-\[0\.08rem\]{
+  padding-left: 0.08rem;
+  padding-right: 0.08rem;
+}
 .\!pl-10{
   padding-left: 2.5rem !important;
 }
@@ -3893,6 +3900,11 @@ video {
 .shadow-sm{
   --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+.shadow-\[inset_0_-0\.5em_0_rgba\(134\2c 243\2c 224\2c 0\.22\)\]{
+  --tw-shadow: inset 0 -0.5em 0 rgba(134,243,224,0.22);
+  --tw-shadow-colored: inset 0 -0.5em 0 var(--tw-shadow-color);
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 .outline-none{

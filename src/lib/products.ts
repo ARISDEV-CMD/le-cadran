@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client'
 import { buildProductSearchOr } from '@/lib/product-search'
 import { prisma } from '@/lib/prisma'
 import { getDescendantCategoryIds } from '@/lib/category-tree'
+import { searchProductIdsByTypesense } from '@/lib/typesense/products'
 
 export type ProductListFilters = {
   page?: string | number | null
@@ -16,6 +17,25 @@ export type ProductListFilters = {
   tag?: string | null
   sale?: string | boolean | null
   sortBy?: string | null
+  gender?: string | null
+}
+
+function logProductListingSource(
+  source: 'typesense' | 'postgres',
+  filters: ProductListFilters,
+  details: { total: number; page: number; pageSize: number; reason?: string }
+) {
+  console.info('[product-listing]', {
+    source,
+    query: filters.search?.trim() || '',
+    category: filters.category?.trim() || null,
+    brand: filters.brand?.trim() || null,
+    sortBy: filters.sortBy ?? 'newest',
+    page: details.page,
+    pageSize: details.pageSize,
+    total: details.total,
+    reason: details.reason ?? null,
+  })
 }
 
 function toPositiveInt(value: string | number | null | undefined, fallback: number) {
@@ -47,14 +67,17 @@ export async function getProductListing(filters: ProductListFilters) {
   const tag = filters.tag?.trim()
   const sale = toBoolean(filters.sale)
   const sortBy = filters.sortBy ?? 'newest'
+  const gender = filters.gender?.trim()
 
   const where: Prisma.ProductWhereInput = { isActive: true }
+  let categorySlugs: string[] | undefined
 
   if (category) {
     const categories = await prisma.category.findMany({
       select: { id: true, parentId: true, slug: true },
     })
     const ids = getDescendantCategoryIds(categories, category)
+    categorySlugs = categories.filter((item) => (ids ?? []).includes(item.id)).map((item) => item.slug)
     where.categoryId = { in: ids ?? [] }
   }
 
@@ -62,6 +85,7 @@ export async function getProductListing(filters: ProductListFilters) {
   if (featured) where.isFeatured = true
   if (inStock) where.stock = { gt: 0 }
   if (sale) where.comparePrice = { not: null }
+  if (gender && gender !== 'all') where.gender = gender.toUpperCase() as Prisma.ProductWhereInput['gender']
 
   if (minPrice !== undefined || maxPrice !== undefined) {
     where.price = {}
@@ -75,6 +99,73 @@ export async function getProductListing(filters: ProductListFilters) {
 
   if (tag) {
     where.tags = { some: { tag: { contains: tag, mode: 'insensitive' } } }
+  }
+
+  const typesenseResult = await searchProductIdsByTypesense({
+    query: search,
+    page,
+    pageSize,
+    categorySlugs,
+    brandSlug: brand,
+    minPrice,
+    maxPrice,
+    inStock,
+    featured,
+    sale,
+    tag,
+    sortBy,
+    gender,
+  })
+
+  if (typesenseResult) {
+    if (typesenseResult.total === 0 || typesenseResult.ids.length === 0) {
+      logProductListingSource('typesense', filters, {
+        total: typesenseResult.total,
+        page,
+        pageSize,
+        reason: 'typesense_empty',
+      })
+
+      return {
+        data: [],
+        total: typesenseResult.total,
+        page,
+        pageSize,
+        totalPages: Math.ceil(typesenseResult.total / pageSize),
+        source: 'typesense' as const,
+      }
+    }
+
+    const order = new Map(typesenseResult.ids.map((id, index) => [id, index]))
+    const products = await prisma.product.findMany({
+      where: {
+        id: { in: typesenseResult.ids },
+        isActive: true,
+      },
+      include: {
+        images: { orderBy: { position: 'asc' } },
+        category: true,
+        brand: true,
+        variants: true,
+        tags: true,
+        specs: true,
+      },
+    })
+
+    logProductListingSource('typesense', filters, {
+      total: typesenseResult.total,
+      page,
+      pageSize,
+    })
+
+    return {
+      data: products.sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0)),
+      total: typesenseResult.total,
+      page,
+      pageSize,
+      totalPages: Math.ceil(typesenseResult.total / pageSize),
+      source: 'typesense' as const,
+    }
   }
 
   const orderBy: Prisma.ProductOrderByWithRelationInput =
@@ -104,11 +195,19 @@ export async function getProductListing(filters: ProductListFilters) {
     }),
   ])
 
+  logProductListingSource('postgres', filters, {
+    total,
+    page,
+    pageSize,
+    reason: 'typesense_unavailable_or_fallback',
+  })
+
   return {
     data: products,
     total,
     page,
     pageSize,
     totalPages: Math.ceil(total / pageSize),
+    source: 'postgres' as const,
   }
 }
