@@ -1,5 +1,10 @@
 {
-  "/api/search/products/route": "app/api/search/products/route.js",
-  "/(main)/page": "app/(main)/page.js",
-  "/(main)/catalogue/page": "app/(main)/catalogue/page.js"
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/api/privacy/consent/route": "app/api/privacy/consent/route.js",
+  "/api/notifications/route": "app/api/notifications/route.js",
+  "/api/wishlist/route": "app/api/wishlist/route.js",
+  "/api/cart/route": "app/api/cart/route.js",
+  "/auth/connexion/page": "app/auth/connexion/page.js",
+  "/auth/login/page": "app/auth/login/page.js",
+  "/(main)/page": "app/(main)/page.js"
 }

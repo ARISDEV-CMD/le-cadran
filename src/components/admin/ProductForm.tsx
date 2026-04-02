@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { Plus, Trash2, ArrowLeft, Film, Box, Loader2, Upload, Link2 } from 'lucide-react'
+import { Plus, Trash2, ArrowLeft, Film, Box, Loader2, Upload, Link2, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { normalizeProductDescription, normalizeProductVariants, parseProductDescriptionBlocks } from '@/lib/product-format'
@@ -51,6 +51,7 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
   const [categories, setCategories] = useState<Category[]>([])
   const [brands,     setBrands]     = useState<Brand[]>([])
   const [isLoading,  setIsLoading]  = useState(false)
+  const [isGeneratingDescription, setIsGeneratingDescription] = useState(false)
 
   const [addingBrand,   setAddingBrand]   = useState(false)
   const [newBrandName,  setNewBrandName]  = useState('')
@@ -109,6 +110,8 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
   )
   const [imageUrl, setImageUrl] = useState('')
   const descriptionPreviewBlocks = parseProductDescriptionBlocks(form.description)
+  const selectedCategory = categories.find((category) => category.id === form.categoryId) ?? null
+  const selectedBrand = brands.find((brand) => brand.id === form.brandId) ?? null
 
   useEffect(() => {
     const load = async () => {
@@ -335,6 +338,68 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
     }
   }
 
+  const generateDescriptionWithAi = async () => {
+    const productName = form.name.trim()
+
+    if (!productName) {
+      toast.error("Renseignez d'abord le nom du produit")
+      return
+    }
+
+    const cleanedTags = tags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean)
+      .slice(0, 12)
+
+    const cleanedSpecs = specs
+      .map((spec) => ({
+        label: spec.label.trim(),
+        value: spec.value.trim(),
+      }))
+      .filter((spec) => spec.label && spec.value)
+      .slice(0, 10)
+
+    const parsedPrice = form.price === '' ? null : Number(form.price)
+    const parsedComparePrice = form.comparePrice === '' ? null : Number(form.comparePrice)
+
+    setIsGeneratingDescription(true)
+
+    try {
+      const res = await fetch('/api/admin/ai/product-description', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: productName,
+          categoryName: selectedCategory?.name ?? null,
+          brandName: selectedBrand?.name ?? null,
+          price: Number.isFinite(parsedPrice) ? parsedPrice : null,
+          comparePrice: Number.isFinite(parsedComparePrice) ? parsedComparePrice : null,
+          currentDescription: form.description.trim() || null,
+          tags: cleanedTags,
+          specs: cleanedSpecs,
+        }),
+      })
+
+      const data = await res.json().catch(() => null)
+
+      if (!res.ok) {
+        throw new Error(data?.error || 'Impossible de générer la description')
+      }
+
+      setForm((current) => ({
+        ...current,
+        description: typeof data?.description === 'string' ? data.description : current.description,
+      }))
+
+      toast.success(form.description.trim() ? 'Description améliorée avec IA' : 'Description générée avec IA')
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Erreur pendant la génération IA')
+    } finally {
+      setIsGeneratingDescription(false)
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.name || !form.price || !form.categoryId || !normalizeProductDescription(form.description)) {
@@ -438,6 +503,25 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
             ))}
             {field('Description *', (
               <div className="space-y-3">
+                <div className="flex flex-col gap-2 rounded-[18px] border border-dark-200 bg-dark-600/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-500">Assistant rédactionnel</p>
+                    <p className="text-[11px] leading-5 text-silver-400">
+                      L’IA s’appuie sur le nom, la catégorie, la marque, le prix, les tags et les caractéristiques déjà saisis.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void generateDescriptionWithAi()}
+                    disabled={isGeneratingDescription || isLoading || !form.name.trim()}
+                    className="btn-outline-gold !px-4 !py-2 text-[10px] uppercase tracking-[0.18em] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {isGeneratingDescription ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                      {form.description.trim() ? 'Améliorer avec IA' : 'Générer avec IA'}
+                    </span>
+                  </button>
+                </div>
                 <textarea
                   className="input-luxury min-h-[180px] resize-y leading-7"
                   value={form.description}
