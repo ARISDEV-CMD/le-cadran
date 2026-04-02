@@ -267,6 +267,15 @@ function parseJsonText<T>(value: string): T {
   return JSON.parse(json) as T
 }
 
+function tryParseJsonText<T>(value: string) {
+  try {
+    return parseJsonText<T>(value)
+  } catch (error) {
+    console.warn('[PRODUCT_VISUAL_ANALYSIS_JSON_PARSE]', error)
+    return null
+  }
+}
+
 function normalizeStringList(value: unknown, limit = 6) {
   if (!Array.isArray(value)) return []
 
@@ -306,20 +315,25 @@ async function analyzeProductVisuals(
 ) {
   if (imageParts.length === 0) return null
 
-  const response = await ai.models.generateContent({
-    model,
-    contents: createUserContent([buildVisualAnalysisPrompt(input), ...imageParts]),
-    config: {
-      temperature: 0.2,
-      topP: 0.8,
-      maxOutputTokens: 700,
-      responseMimeType: 'application/json',
-      responseSchema: visualAnalysisSchema,
-    },
-  })
+  try {
+    const response = await ai.models.generateContent({
+      model,
+      contents: createUserContent([buildVisualAnalysisPrompt(input), ...imageParts]),
+      config: {
+        temperature: 0.2,
+        topP: 0.8,
+        maxOutputTokens: 700,
+        responseMimeType: 'application/json',
+        responseSchema: visualAnalysisSchema,
+      },
+    })
 
-  const rawAnalysis = parseJsonText<Record<string, unknown>>(response.text ?? '{}')
-  return sanitizeVisualAnalysis(rawAnalysis)
+    const rawAnalysis = tryParseJsonText<Record<string, unknown>>(response.text ?? '{}')
+    return rawAnalysis ? sanitizeVisualAnalysis(rawAnalysis) : null
+  } catch (error) {
+    console.warn('[PRODUCT_VISUAL_ANALYSIS_FAILED]', error)
+    return null
+  }
 }
 
 export async function generateProductDescription(input: ProductDescriptionGenerationInput) {
