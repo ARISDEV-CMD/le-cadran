@@ -5,6 +5,7 @@ import crypto from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { sendNotificationToAdmins, sendNotificationToUser } from '@/lib/notifications'
 import { extractDigits } from '@/lib/phone'
+import { syncProductsInTypesenseByIds } from '@/lib/typesense/products'
 import { generateReference } from '@/lib/utils'
 import type { MobileMoneyPaymentRequest, MobileMoneyPaymentResponse, MobileMoneyProvider } from '@/types'
 
@@ -185,7 +186,7 @@ async function applyStockForOrderItems(
   }
 }
 
-async function removeOrderedItemsFromCart(
+async function _removeOrderedItemsFromCart(
   tx: Omit<typeof prisma, '$connect' | '$disconnect' | '$on' | '$transaction' | '$extends' | '$use'>,
   userId: string,
   items: Array<{ productId: string; variantId: string | null; quantity: number }>
@@ -348,6 +349,12 @@ export async function rollbackPendingMobileOrder(transaction: { orderId: string;
       }
     })
   })
+
+  try {
+    await syncProductsInTypesenseByIds(order.items.map((item) => item.productId))
+  } catch (error) {
+    console.error('Typesense sync failed after mobile payment rollback', error)
+  }
 }
 
 async function markPaymentAsFailed(transaction: { orderId: string; reference: string }) {

@@ -35,7 +35,7 @@ type SearchResponse = {
   query: string
   total: number
   items: SearchItem[]
-  source: 'postgres' | 'prisma'
+  source: 'postgres' | 'prisma' | 'typesense'
 }
 
 const POPULAR_SEARCHES = ['Montre automatique', 'Montre femme', 'Chaîne', 'Bracelet cuir', 'Montre connectée', 'Coffret cadeau']

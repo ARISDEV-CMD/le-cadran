@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { syncProductsInTypesenseByIds } from '@/lib/typesense/products'
 import { ORDER_STATUS_LABELS } from '@/lib/utils'
 
 // GET /api/orders/[orderId]/status
@@ -134,6 +135,14 @@ export async function PATCH(
       data:  updateData,
     })
   })
+
+  if (newStatus === 'CANCELLED' && !['CANCELLED', 'REFUNDED', 'DELIVERED'].includes(order.status)) {
+    try {
+      await syncProductsInTypesenseByIds(order.items.map((item) => item.productId))
+    } catch (error) {
+      console.error('Typesense sync failed after order cancellation', error)
+    }
+  }
 
   try {
     const { sendNotificationToAdmins, sendNotificationToUser } = await import('@/lib/notifications')

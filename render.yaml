@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: lecadran-typesense
+    runtime: docker
+    dockerfilePath: ./deploy/typesense/Dockerfile
+    dockerContext: .
+    plan: starter
+    region: frankfurt
+    autoDeployTrigger: commit
+    healthCheckPath: /health
+    disk:
+      name: typesense-data
+      mountPath: /data
+      sizeGB: 10
+    envVars:
+      - key: TYPESENSE_DATA_DIR
+        value: /data
+      - key: TYPESENSE_API_KEY
+        sync: false
+

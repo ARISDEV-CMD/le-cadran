@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { removeProductFromTypesense, syncProductInTypesenseById } from '@/lib/typesense/products'
 import { normalizeProductDescription, normalizeProductVariants } from '@/lib/product-format'
 
 // GET /api/products/[slug]
@@ -113,6 +114,12 @@ export async function PUT(
     },
   })
 
+  try {
+    await syncProductInTypesenseById(updated.id)
+  } catch (error) {
+    console.error('Typesense sync failed after product update', error)
+  }
+
   return NextResponse.json(updated)
 }
 
@@ -135,6 +142,12 @@ export async function DELETE(
     where: { id: product.id },
     data:  { isActive: false },
   })
+
+  try {
+    await removeProductFromTypesense(product.id)
+  } catch (error) {
+    console.error('Typesense sync failed after product deletion', error)
+  }
 
   return NextResponse.json({ success: true })
 }

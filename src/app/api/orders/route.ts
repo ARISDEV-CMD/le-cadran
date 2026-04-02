@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { syncProductsInTypesenseByIds } from '@/lib/typesense/products'
 import { generateOrderNumber } from '@/lib/utils'
 import { parseStoredPhone, validatePhoneForCountry } from '@/lib/phone'
 
@@ -180,6 +181,12 @@ export async function POST(req: NextRequest) {
 
     return newOrder
   })
+
+  try {
+    await syncProductsInTypesenseByIds(cartItems.map((item) => item.productId))
+  } catch (error) {
+    console.error('Typesense sync failed after order creation', error)
+  }
 
   // Envoyer notification aux admins
   try {

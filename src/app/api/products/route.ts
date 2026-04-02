@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { syncProductInTypesenseById } from '@/lib/typesense/products'
 import { slugify } from '@/lib/utils'
 import { getDescendantCategoryIds } from '@/lib/category-tree'
 import { normalizeProductDescription, normalizeProductVariants } from '@/lib/product-format'
@@ -165,6 +166,12 @@ export async function POST(req: NextRequest) {
       category: true, brand: true,
     },
   })
+
+  try {
+    await syncProductInTypesenseById(product.id)
+  } catch (error) {
+    console.error('Typesense sync failed after product creation', error)
+  }
 
   return NextResponse.json(product, { status: 201 })
 }

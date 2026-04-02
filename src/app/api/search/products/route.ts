@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { buildProductSearchOr, searchProductsByPostgres } from '@/lib/product-search'
 import { prisma } from '@/lib/prisma'
+import { searchProductsByTypesense } from '@/lib/typesense/products'
 import { getPreferredProductImageUrl } from '@/lib/utils'
 
 type SearchItem = {
@@ -104,6 +105,16 @@ export async function GET(req: NextRequest) {
         total: fallback.total,
         items: fallback.items,
         source: 'postgres',
+      })
+    }
+
+    const typesenseResult = await searchProductsByTypesense(query, limit)
+    if (typesenseResult && typesenseResult.total > 0) {
+      return NextResponse.json({
+        query,
+        total: typesenseResult.total,
+        items: typesenseResult.items,
+        source: typesenseResult.source,
       })
     }
 
