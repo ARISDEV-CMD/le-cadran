@@ -17,6 +17,7 @@ const payloadSchema = z.object({
   comparePrice: z.number().finite().nonnegative().optional().nullable(),
   currentDescription: z.string().trim().max(6000).optional().nullable(),
   tags: z.array(z.string().trim().min(1).max(60)).max(12).optional().default([]),
+  imageUrls: z.array(z.string().url().max(2000)).max(4).optional().default([]),
   specs: z
     .array(
       z.object({

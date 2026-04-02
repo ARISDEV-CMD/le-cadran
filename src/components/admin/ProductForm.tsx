@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { Plus, Trash2, ArrowLeft, Film, Box, Loader2, Upload, Link2, Sparkles } from 'lucide-react'
@@ -52,6 +52,17 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
   const [brands,     setBrands]     = useState<Brand[]>([])
   const [isLoading,  setIsLoading]  = useState(false)
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false)
+  const [isTypingAiDescription, setIsTypingAiDescription] = useState(false)
+  const [lastAiDescriptionStatus, setLastAiDescriptionStatus] = useState<{
+    changed: boolean
+    model?: string | null
+    pipeline?: string | null
+    analysisSummary?: string | null
+    analysisConfidence?: 'low' | 'medium' | 'high' | null
+    timestamp: number
+  } | null>(null)
+  const descriptionTextareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const descriptionTypingTimeoutRef = useRef<number | null>(null)
 
   const [addingBrand,   setAddingBrand]   = useState(false)
   const [newBrandName,  setNewBrandName]  = useState('')
@@ -131,6 +142,14 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
       }
     }
     void load()
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (descriptionTypingTimeoutRef.current !== null) {
+        window.clearTimeout(descriptionTypingTimeoutRef.current)
+      }
+    }
   }, [])
 
   const syncImages = (nextImages: ProductImageDraft[]) => {
@@ -338,6 +357,50 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
     }
   }
 
+  const stopDescriptionTyping = () => {
+    if (descriptionTypingTimeoutRef.current !== null) {
+      window.clearTimeout(descriptionTypingTimeoutRef.current)
+      descriptionTypingTimeoutRef.current = null
+    }
+    setIsTypingAiDescription(false)
+  }
+
+  const animateDescriptionInsertion = (nextDescription: string) => {
+    stopDescriptionTyping()
+
+    const segments = nextDescription.match(/[^\s]+\s*|\n+/g) ?? [nextDescription]
+    const totalSegments = segments.length
+
+    if (totalSegments <= 1) {
+      setForm((current) => ({ ...current, description: nextDescription }))
+      return
+    }
+
+    const chunkSize = Math.max(1, Math.ceil(totalSegments / 42))
+    let cursor = 0
+    setIsTypingAiDescription(true)
+    setForm((current) => ({ ...current, description: '' }))
+
+    const tick = () => {
+      cursor = Math.min(totalSegments, cursor + chunkSize)
+      const partial = segments.slice(0, cursor).join('')
+
+      setForm((current) => ({ ...current, description: partial }))
+
+      if (cursor >= totalSegments) {
+        descriptionTypingTimeoutRef.current = null
+        setIsTypingAiDescription(false)
+        descriptionTextareaRef.current?.focus()
+        descriptionTextareaRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        return
+      }
+
+      descriptionTypingTimeoutRef.current = window.setTimeout(tick, 28)
+    }
+
+    tick()
+  }
+
   const generateDescriptionWithAi = async () => {
     const productName = form.name.trim()
 
@@ -360,6 +423,12 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
       .filter((spec) => spec.label && spec.value)
       .slice(0, 10)
 
+    const aiImageUrls = syncImages(images)
+      .filter((image) => image.url)
+      .sort((left, right) => Number(right.isPrimary) - Number(left.isPrimary) || left.position - right.position)
+      .map((image) => image.url)
+      .slice(0, 2)
+
     const parsedPrice = form.price === '' ? null : Number(form.price)
     const parsedComparePrice = form.comparePrice === '' ? null : Number(form.comparePrice)
 
@@ -377,6 +446,7 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
           comparePrice: Number.isFinite(parsedComparePrice) ? parsedComparePrice : null,
           currentDescription: form.description.trim() || null,
           tags: cleanedTags,
+          imageUrls: aiImageUrls,
           specs: cleanedSpecs,
         }),
       })
@@ -387,12 +457,52 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
         throw new Error(data?.error || 'Impossible de générer la description')
       }
 
+      const generatedDescription =
+        typeof data?.description === 'string' ? normalizeProductDescription(data.description) : ''
+
+      if (!generatedDescription) {
+        throw new Error("L'IA n'a renvoyé aucun texte exploitable")
+      }
+
+      const currentDescription = normalizeProductDescription(form.description)
+      const changed = generatedDescription !== currentDescription
+
       setForm((current) => ({
         ...current,
-        description: typeof data?.description === 'string' ? data.description : current.description,
+        description: generatedDescription,
       }))
 
-      toast.success(form.description.trim() ? 'Description améliorée avec IA' : 'Description générée avec IA')
+      setLastAiDescriptionStatus({
+        changed,
+        model: typeof data?.model === 'string' ? data.model : null,
+        pipeline: typeof data?.pipeline === 'string' ? data.pipeline : null,
+        analysisSummary:
+          typeof data?.analysis?.summary === 'string' && data.analysis.summary.trim()
+            ? data.analysis.summary.trim()
+            : null,
+        analysisConfidence:
+          data?.analysis?.confidence === 'low' || data?.analysis?.confidence === 'medium' || data?.analysis?.confidence === 'high'
+            ? data.analysis.confidence
+            : null,
+        timestamp: Date.now(),
+      })
+
+      if (changed) {
+        animateDescriptionInsertion(generatedDescription)
+      } else {
+        window.setTimeout(() => {
+          descriptionTextareaRef.current?.focus()
+          descriptionTextareaRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        }, 40)
+      }
+
+      toast.success(
+        changed
+          ? form.description.trim()
+            ? 'Description améliorée, insertion progressive en cours'
+            : 'Description générée, insertion progressive en cours'
+          : 'La proposition IA est très proche du texte déjà présent'
+      )
     } catch (err: any) {
       toast.error(err?.message ?? 'Erreur pendant la génération IA')
     } finally {
@@ -522,10 +632,39 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
                     </span>
                   </button>
                 </div>
+                {lastAiDescriptionStatus ? (
+                  <div className="rounded-[16px] border border-dark-200 bg-dark-600/20 px-4 py-3 text-[11px] leading-5 text-silver-300">
+                    <p className="font-semibold text-gold-500">
+                      {lastAiDescriptionStatus.changed
+                        ? 'La dernière génération IA a bien été injectée dans la description.'
+                        : 'La dernière génération IA a renvoyé un texte très proche du contenu actuel.'}
+                    </p>
+                    <p className="mt-1 text-silver-400">
+                      {lastAiDescriptionStatus.model ? `Modèle: ${lastAiDescriptionStatus.model}. ` : ''}
+                      {lastAiDescriptionStatus.pipeline ? `Pipeline: ${lastAiDescriptionStatus.pipeline}. ` : ''}
+                      {isTypingAiDescription
+                        ? 'Insertion progressive en cours dans le champ de description.'
+                        : 'Vérifiez le champ juste dessous et l’aperçu du rendu.'}
+                    </p>
+                    {lastAiDescriptionStatus.analysisSummary ? (
+                      <p className="mt-2 text-silver-400">
+                        Analyse visuelle
+                        {lastAiDescriptionStatus.analysisConfidence
+                          ? ` (${lastAiDescriptionStatus.analysisConfidence})`
+                          : ''}
+                        : {lastAiDescriptionStatus.analysisSummary}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 <textarea
+                  ref={descriptionTextareaRef}
                   className="input-luxury min-h-[180px] resize-y leading-7"
                   value={form.description}
-                  onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                  onChange={e => {
+                    stopDescriptionTyping()
+                    setForm(f => ({ ...f, description: e.target.value }))
+                  }}
                   placeholder={`Décrivez le produit de façon lisible.
 
 Exemple:
