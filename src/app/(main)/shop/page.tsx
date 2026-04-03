@@ -15,7 +15,6 @@ import ProductCard from '@/components/shop/ProductCard'
 import OffersProductCarousel from '@/components/shop/OffersProductCarousel'
 import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG } from '@/lib/home-sections'
 import { cn, formatPrice, getDiscountPercent, getPreferredProductImageUrl } from '@/lib/utils'
-import ScrollFocusIn from '@/components/motion/ScrollFocusIn'
 
 export const revalidate = 300
 
@@ -388,8 +387,8 @@ export default async function ShopHomePage() {
               const theme = sideCardThemes[index % sideCardThemes.length]
 
               return (
-                <ScrollFocusIn key={product.id} index={index}>
                   <Link
+                    key={product.id}
                     href={`/shop/products/${product.slug}`}
                     className={cn(
                       'group relative min-h-[116px] overflow-hidden rounded-[10px] px-4 py-3 transition-all hover:-translate-y-0.5 sm:min-h-[126px] sm:rounded-[12px] sm:px-5 sm:py-3.5',
@@ -449,7 +448,6 @@ export default async function ShopHomePage() {
                     </div>
                   </div>
                   </Link>
-                </ScrollFocusIn>
               )
             })}
           </div>
@@ -579,10 +577,8 @@ export default async function ShopHomePage() {
               />
 
               <div className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-4 xl:gap-3">
-                {featuredCards.map((product, index) => (
-                  <ScrollFocusIn key={product.id} index={index}>
-                    <ProductCard {...product} flat />
-                  </ScrollFocusIn>
+                {featuredCards.map((product) => (
+                  <ProductCard key={product.id} {...product} flat />
                 ))}
               </div>
 

@@ -5,7 +5,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import useEmblaCarousel from 'embla-carousel-react'
 import { cn } from '@/lib/utils'
 import ProductCard from './ProductCard'
-import ScrollFocusIn from '@/components/motion/ScrollFocusIn'
 
 interface HorizontalProductRowProps {
   title?: string
@@ -73,23 +72,20 @@ export default function HorizontalProductRow({ title = '', products }: Horizonta
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:hidden">
-        {products.map((product, index) => (
-          <ScrollFocusIn key={product.id} index={index}>
-            <ProductCard {...product} flat />
-          </ScrollFocusIn>
+        {products.map((product) => (
+          <ProductCard key={product.id} {...product} flat />
         ))}
       </div>
 
       <div ref={emblaRef} className="hidden overflow-hidden lg:block">
         <div className="flex gap-2.5 pb-2">
-          {products.map((product, index) => (
-            <ScrollFocusIn
+          {products.map((product) => (
+            <div
               key={product.id}
-              index={index}
               className="min-w-[188px] flex-[0_0_188px] xl:min-w-[calc(20%-10px)] xl:flex-[0_0_calc(20%-10px)]"
             >
               <ProductCard {...product} flat />
-            </ScrollFocusIn>
+            </div>
           ))}
         </div>
       </div>

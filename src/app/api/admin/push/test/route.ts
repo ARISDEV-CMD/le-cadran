@@ -14,16 +14,16 @@ const payloadSchema = z.object({
 export async function POST(req: NextRequest) {
   const session = await auth()
   if (!session?.user || !isAdmin((session.user as any).role)) {
-    return NextResponse.json({ error: 'Non autorisé' }, { status: 403 })
+    return NextResponse.json({ error: 'Non autorise' }, { status: 403 })
   }
 
   const body = await req.json().catch(() => ({}))
   const parsed = payloadSchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Données invalides' }, { status: 400 })
+    return NextResponse.json({ error: 'Donnees invalides' }, { status: 400 })
   }
 
-  const title = parsed.data.title || 'Test push • Le Cadran'
+  const title = parsed.data.title || 'Test push - Le Cadran'
   const message = parsed.data.body || 'Si vous voyez cette notification, le flux push fonctionne correctement.'
   const url = parsed.data.url || '/admin/settings'
 
@@ -42,17 +42,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          'Aucun appareil enregistré pour ce compte. Autorisez les notifications sur cet appareil puis rechargez la page.',
+          'Aucun appareil enregistre pour ce compte. Autorisez les notifications sur cet appareil puis rechargez la page.',
         result,
       },
       { status: 409 }
     )
   }
 
+  if (result.skipped === 'firebase_unavailable') {
+    return NextResponse.json(
+      {
+        error:
+          'Firebase Admin n est pas configure cote serveur. Verifiez FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL et FIREBASE_PRIVATE_KEY sur Vercel.',
+        result,
+      },
+      { status: 500 }
+    )
+  }
+
   if (!result.success) {
     return NextResponse.json(
       {
-        error: 'La notification n’a pas pu être envoyée.',
+        error: 'La notification n a pas pu etre envoyee.',
         result,
       },
       { status: 500 }
@@ -60,7 +71,7 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({
-    message: 'Notification de test envoyée.',
+    message: 'Notification de test envoyee.',
     result,
   })
 }

@@ -1,11 +1,14 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import { toast } from 'react-hot-toast'
 import { subscribeToForegroundMessages } from '@/lib/firebase'
 import { syncPushDeviceWithReason } from '@/lib/push-client'
 import { emitNotificationsChanged } from '@/hooks/useNotifications'
+
+const PUSH_SYNC_MIN_INTERVAL_MS = 60_000
+const PUSH_SYNC_KEEPALIVE_MS = 5 * 60_000
 
 function playForegroundNotificationTone() {
   if (typeof window === 'undefined') return
@@ -44,11 +47,21 @@ function playForegroundNotificationTone() {
 
 export default function PushNotificationManager() {
   const { status, data: session } = useSession()
+  const lastSyncAttemptAtRef = useRef(0)
 
   useEffect(() => {
     let cancelled = false
 
-    async function registerCurrentToken() {
+    async function syncCurrentDevice(force = false) {
+      if (cancelled) return
+
+      const now = Date.now()
+      if (!force && now - lastSyncAttemptAtRef.current < PUSH_SYNC_MIN_INTERVAL_MS) {
+        return
+      }
+
+      lastSyncAttemptAtRef.current = now
+
       try {
         const result = await syncPushDeviceWithReason('session_sync')
         if (cancelled || result.ok) return
@@ -63,7 +76,7 @@ export default function PushNotificationManager() {
 
     let unsubscribeForeground: (() => void) | undefined
 
-    registerCurrentToken()
+    void syncCurrentDevice(true)
 
     void subscribeToForegroundMessages((payload: any) => {
       if (cancelled) return
@@ -118,11 +131,47 @@ export default function PushNotificationManager() {
       void syncPushDeviceWithReason('visitor_sync')
     }
 
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      ) {
+        void syncCurrentDevice()
+      }
+    }
+
+    const handleOnline = () => {
+      if (
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      ) {
+        void syncCurrentDevice()
+      }
+    }
+
+    const keepAliveInterval = window.setInterval(() => {
+      if (
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      ) {
+        void syncCurrentDevice()
+      }
+    }, PUSH_SYNC_KEEPALIVE_MS)
+
     window.addEventListener('lc:push-context-changed', handlePushContextChanged)
+    window.addEventListener('online', handleOnline)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
       cancelled = true
+      window.clearInterval(keepAliveInterval)
       window.removeEventListener('lc:push-context-changed', handlePushContextChanged)
+      window.removeEventListener('online', handleOnline)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
       unsubscribeForeground?.()
     }
   }, [status, session?.user?.id])

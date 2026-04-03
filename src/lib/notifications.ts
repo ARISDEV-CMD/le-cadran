@@ -28,6 +28,32 @@ type StoredNotificationPayload = {
   data?: NotificationData
 }
 
+function logDeliveryResult(
+  scope: string,
+  meta: Record<string, unknown>,
+  result: NotificationDeliveryResult
+) {
+  if (result.skipped) {
+    console.warn(`[${scope}] Push skipped`, {
+      ...meta,
+      skipped: result.skipped,
+      tokens: result.tokens,
+      successCount: result.successCount,
+      failureCount: result.failureCount,
+    })
+    return
+  }
+
+  if (!result.success || result.failureCount > 0) {
+    console.warn(`[${scope}] Push delivery issue`, {
+      ...meta,
+      tokens: result.tokens,
+      successCount: result.successCount,
+      failureCount: result.failureCount,
+    })
+  }
+}
+
 function normalizeNotificationData(data?: NotificationData) {
   if (!data) return undefined
 
@@ -218,7 +244,7 @@ export async function sendPushNotificationToUser(
   options?: Omit<NotificationOptions, 'persist'>
 ) {
   try {
-    return await sendPushToUser(
+    const result = await sendPushToUser(
       userId,
       title,
       body,
@@ -227,6 +253,14 @@ export async function sendPushNotificationToUser(
         type: options?.type ?? 'SYSTEM',
       })
     )
+
+    logDeliveryResult('PUSH_NOTIFICATION_TO_USER', {
+      userId,
+      type: options?.type ?? 'SYSTEM',
+      title,
+    }, result)
+
+    return result
   } catch (error) {
     console.error('Error sending push notification to user:', error)
     return {
@@ -271,6 +305,13 @@ export async function sendNotificationToUser(
       })
     )
 
+    logDeliveryResult('NOTIFICATION_TO_USER', {
+      userId,
+      type,
+      title,
+      notificationId,
+    }, result)
+
     return {
       ...result,
       notificationId,
@@ -295,7 +336,7 @@ export async function sendNotificationToVisitor(
   options?: Omit<NotificationOptions, 'persist'>
 ) {
   try {
-    return await sendPushToVisitor(
+    const result = await sendPushToVisitor(
       visitorToken,
       title,
       body,
@@ -304,6 +345,14 @@ export async function sendNotificationToVisitor(
         type: options?.type ?? 'SYSTEM',
       })
     )
+
+    logDeliveryResult('NOTIFICATION_TO_VISITOR', {
+      visitorToken,
+      type: options?.type ?? 'SYSTEM',
+      title,
+    }, result)
+
+    return result
   } catch (error) {
     console.error('Error sending notification to visitor:', error)
     return {

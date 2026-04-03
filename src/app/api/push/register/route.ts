@@ -51,7 +51,7 @@ export async function POST(req: Request) {
 
       try {
         const { sendPushNotificationToUser } = await import('@/lib/notifications')
-        await sendPushNotificationToUser(
+        const result = await sendPushNotificationToUser(
           currentUserId,
           isFreshAccount ? 'Bienvenue chez Le Cadran' : 'Connexion réussie',
           isFreshAccount
@@ -63,10 +63,29 @@ export async function POST(req: Request) {
             url: isFreshAccount ? '/shop/products' : '/shop/profile',
           }
         )
+
+        if (result.skipped || !result.success) {
+          console.warn('[PUSH_REGISTER_NOTIFY_RESULT]', {
+            userId: currentUserId,
+            reason,
+            skipped: result.skipped ?? null,
+            tokens: result.tokens,
+            successCount: result.successCount,
+            failureCount: result.failureCount,
+          })
+        }
       } catch (error) {
         console.error('[PUSH_REGISTER_NOTIFY]', error)
       }
     }
+
+    console.info('[PUSH_REGISTER_OK]', {
+      userId: currentUserId,
+      reason: reason || null,
+      deviceType: deviceType || 'web',
+      hasVisitorToken: Boolean(visitorToken),
+      tokenAttachedToNewUser,
+    })
 
     return NextResponse.json(pushToken)
   } catch (error) {
