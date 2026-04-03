@@ -53,6 +53,7 @@ function mapProductCard(product: ProductLite) {
     price: product.price,
     comparePrice: product.comparePrice,
     image: getPreferredProductImageUrl(product.images) ?? null,
+    images: product.images.map((item) => item.url),
     brand: product.brand?.name ?? null,
     category: product.category.name,
     stock: product.stock,
@@ -312,6 +313,7 @@ export default async function ShopHomePage() {
   ])
 
   const featuredCards = featuredProducts.map(mapProductCard)
+  const featuredShowcaseCards = featuredCards.slice(0, 5)
   const homeSelectionCards = homeSelectionProducts.map(mapProductCard)
   const promoCards = promoProducts.map(mapProductCard)
   const spotlightCards = spotlightProducts.map(mapProductCard)
@@ -478,7 +480,7 @@ export default async function ShopHomePage() {
         </div>
       </section>
 
-      <section className="bg-white py-6 sm:py-10">
+      <section className="bg-white py-4 sm:py-6">
         <div className="mx-auto max-w-[1320px] px-3 sm:px-6">
           <OffersProductCarousel
             products={carouselProducts}
@@ -552,7 +554,7 @@ export default async function ShopHomePage() {
         </div>
       </section> */}
 
-      <section className="bg-white py-8 sm:py-12">
+      <section className="bg-white py-4 sm:py-6">
         <div className="mx-auto max-w-[1320px] px-3 sm:px-6">
           {homeSelectionCards.length > 0 ? (
             <>
@@ -566,7 +568,7 @@ export default async function ShopHomePage() {
             </>
           ) : null}
 
-          <section className="bg-white pt-2 pb-8 sm:pt-3 sm:pb-12">
+          <section className="bg-white pt-0 pb-6 sm:pt-0 sm:pb-8">
             <div className="mx-auto max-w-[1320px] px-0 sm:px-0">
               <SectionHeader
                 eyebrow="Incontournables"
@@ -576,8 +578,8 @@ export default async function ShopHomePage() {
                 cta="Voir tout"
               />
 
-              <div className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-4 xl:gap-3">
-                {featuredCards.map((product) => (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-5 xl:gap-3">
+                {featuredShowcaseCards.map((product) => (
                   <ProductCard key={product.id} {...product} flat />
                 ))}
               </div>

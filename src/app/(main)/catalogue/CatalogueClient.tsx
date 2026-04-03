@@ -20,6 +20,7 @@ interface Product {
   stock: number
   featured: boolean
   image?: string | null
+  images?: string[] | null
   gender?: string
 }
 

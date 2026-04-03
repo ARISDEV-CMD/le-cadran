@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { cn } from '@/lib/utils'
 
@@ -16,17 +17,57 @@ export default function ProductCardSkeleton({
       <div className="relative m-1 mb-0 aspect-[4/3] overflow-hidden rounded-[8px] bg-white sm:m-1.5 sm:rounded-[10px] sm:aspect-square">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(36,188,184,0.08),transparent_58%)]" />
         <Skeleton className="h-full w-full rounded-[8px] sm:rounded-[10px]" />
-        <Skeleton className="absolute left-1/2 top-1/2 h-[58%] w-[58%] -translate-x-1/2 -translate-y-1/2 rounded-[18px]" />
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="relative h-[40%] w-[40%] max-h-24 max-w-24">
+            <div className="absolute inset-0 rounded-full bg-[#24bcb8]/8 blur-2xl" />
+            <Image
+              src="/logo/default-monochrome.svg"
+              alt=""
+              fill
+              aria-hidden="true"
+              className="object-contain scale-[1.05] opacity-[0.08] blur-[12px]"
+              sizes="120px"
+            />
+            <Image
+              src="/logo/default-monochrome.svg"
+              alt=""
+              fill
+              aria-hidden="true"
+              className="object-contain opacity-[0.13]"
+              sizes="120px"
+            />
+            <div
+              className="absolute left-[10%] right-[10%] top-[88%] h-[58%] overflow-hidden opacity-[0.09]"
+              style={{
+                transform: 'scaleY(-1)',
+                maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.35), transparent)',
+                WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.35), transparent)',
+              }}
+            >
+              <Image
+                src="/logo/default-monochrome.svg"
+                alt=""
+                fill
+                aria-hidden="true"
+                className="object-contain blur-[9px]"
+                sizes="120px"
+              />
+            </div>
+          </div>
+        </div>
         <div className="absolute left-2 top-2 flex max-w-[42%] flex-col gap-1 sm:left-2.5 sm:top-2.5 sm:max-w-none">
           <Skeleton className="h-4 w-10 rounded sm:h-5 sm:w-12" />
           <Skeleton className="h-4 w-14 rounded sm:h-5 sm:w-20" />
         </div>
-        <Skeleton className="absolute right-2 top-2 h-7 w-7 rounded-full sm:right-2.5 sm:top-2.5 sm:h-[30px] sm:w-[30px]" />
         {!flat ? (
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-[#0d1b3e]/10 px-3 py-3">
             <Skeleton className="h-9 w-9 rounded-full" />
             <Skeleton className="h-9 w-9 rounded-full" />
-            <Skeleton className="h-9 w-9 rounded-full" />
+            <div className="flex items-center gap-1 rounded-full bg-white/45 px-2 py-1">
+              <Skeleton className="h-1.5 w-4 rounded-full" />
+              <Skeleton className="h-1.5 w-1.5 rounded-full" />
+              <Skeleton className="h-1.5 w-1.5 rounded-full" />
+            </div>
           </div>
         ) : null}
       </div>

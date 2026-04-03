@@ -13,6 +13,7 @@ type WishlistProduct = {
   price: number
   comparePrice?: number | null
   image?: string | null
+  images?: string[] | null
   brand?: string | null
   category: string
   stock: number
@@ -79,6 +80,7 @@ function mapApiItems(items: WishlistApiItem[]): WishlistProduct[] {
     price: product.price,
     comparePrice: product.comparePrice,
     image: getPreferredProductImageUrl(product.images ?? []) ?? null,
+    images: (product.images ?? []).map((item) => item.url),
     brand: product.brand?.name ?? null,
     category: product.category.name,
     stock: product.stock,
@@ -104,7 +106,7 @@ async function fetchServerWishlist() {
   }
 }
 
-const useWishlistStore = create<WishlistState>((set, get) => ({
+const useWishlistStore = create<WishlistState>((set) => ({
   items: [],
   mode: 'guest',
   isLoading: false,

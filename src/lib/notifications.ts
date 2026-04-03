@@ -101,8 +101,8 @@ function buildMulticastMessage(
           }
         : undefined,
       notification: {
-        icon: '/logo/high-resolution-color-logo.png',
-        badge: '/logo/high-resolution-color-logo.png',
+        icon: '/favicon-192.png',
+        badge: '/favicon-192.png',
         vibrate: [160, 80, 160],
         requireInteraction: true,
         renotify: true,

@@ -85,6 +85,7 @@ export default async function ProfilePage() {
     price: p.price,
     comparePrice: p.comparePrice,
     image: getPreferredProductImageUrl(p.images) ?? null,
+    images: p.images.map((item) => item.url),
     brand: p.brand?.name ?? null,
     category: p.category.name,
     stock: p.stock,

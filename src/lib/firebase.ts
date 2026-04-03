@@ -12,8 +12,10 @@ const firebaseConfig = {
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig)
 
-export const FCM_SERVICE_WORKER_PATH = '/firebase-messaging-sw.js'
+export const FCM_SERVICE_WORKER_PATH = '/firebase-messaging-sw.js?v=20260403'
 export const FCM_SERVICE_WORKER_SCOPE = '/firebase-cloud-messaging-push-scope'
+export const FCM_NOTIFICATION_ICON_PATH = '/favicon-192.png'
+export const FCM_NOTIFICATION_BADGE_PATH = '/favicon-192.png'
 
 export const getFirebaseMessaging = async () => {
   const supported = await isSupported()
@@ -30,11 +32,9 @@ export const registerFirebaseMessagingServiceWorker = async () => {
     throw new Error('Service workers are not supported in this browser')
   }
 
-  const existing = await navigator.serviceWorker.getRegistration(FCM_SERVICE_WORKER_SCOPE)
-  if (existing) return existing
-
   return navigator.serviceWorker.register(FCM_SERVICE_WORKER_PATH, {
     scope: FCM_SERVICE_WORKER_SCOPE,
+    updateViaCache: 'none',
   })
 }
 

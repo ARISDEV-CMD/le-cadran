@@ -50,6 +50,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
     price: p.price,
     comparePrice: p.comparePrice,
     image: getPreferredProductImageUrl(p.images ?? []) ?? null,
+    images: (p.images ?? []).map((item: { url: string }) => item.url),
     brand: p.brand?.name ?? null,
     category: p.category?.name ?? '',
     stock: p.stock,

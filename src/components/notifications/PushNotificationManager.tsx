@@ -3,7 +3,11 @@
 import { useEffect, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import { toast } from 'react-hot-toast'
-import { subscribeToForegroundMessages } from '@/lib/firebase'
+import {
+  FCM_NOTIFICATION_BADGE_PATH,
+  FCM_NOTIFICATION_ICON_PATH,
+  subscribeToForegroundMessages,
+} from '@/lib/firebase'
 import { syncPushDeviceWithReason } from '@/lib/push-client'
 import { emitNotificationsChanged } from '@/hooks/useNotifications'
 
@@ -94,8 +98,8 @@ export default function PushNotificationManager() {
         try {
           const notification = new Notification(title, {
             body,
-            icon: '/logo/high-resolution-color-logo.png',
-            badge: '/logo/high-resolution-color-logo.png',
+            icon: FCM_NOTIFICATION_ICON_PATH,
+            badge: FCM_NOTIFICATION_BADGE_PATH,
             data: payload?.data || {},
             tag: payload?.data?.notificationId || payload?.data?.type || 'le-cadran',
             requireInteraction: true,

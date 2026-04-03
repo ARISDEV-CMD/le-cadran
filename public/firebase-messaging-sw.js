@@ -1,6 +1,14 @@
 importScripts('https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js')
 importScripts('https://www.gstatic.com/firebasejs/9.0.0/firebase-messaging-compat.js')
 
+self.addEventListener('install', () => {
+  self.skipWaiting()
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim())
+})
+
 // The Firebase config will be replaced or managed via env variables in a real scenario
 // For now, these are placeholders that the user must fill
 const firebaseConfig = {
@@ -21,8 +29,8 @@ messaging.onBackgroundMessage((payload) => {
   const notificationData = payload?.data || {}
   const notificationOptions = {
     body: payload?.notification?.body || '',
-    icon: '/logo/high-resolution-color-logo.png',
-    badge: '/logo/high-resolution-color-logo.png',
+    icon: '/favicon-192.png',
+    badge: '/favicon-192.png',
     data: notificationData,
     requireInteraction: true,
     renotify: true,

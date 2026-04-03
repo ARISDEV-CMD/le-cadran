@@ -40,7 +40,7 @@ const getRelatedProducts = unstable_cache(async (categoryId: string, productId: 
     },
     take:    4,
     include: {
-      images:   { orderBy: { position: 'asc' }, take: 1 },
+      images:   { orderBy: { position: 'asc' }, take: 4 },
       category: { select: { name: true } },
       brand:    { select: { name: true } },
     },
@@ -94,6 +94,7 @@ export default async function ProductPage({ params }: PageProps) {
     price:        p.price,
     comparePrice: p.comparePrice,
     image:        getPreferredProductImageUrl(p.images) ?? null,
+    images:       p.images.map((item) => item.url),
     brand:        p.brand?.name ?? null,
     category:     p.category.name,
     stock:        p.stock,
@@ -132,7 +133,7 @@ export default async function ProductPage({ params }: PageProps) {
           <div className="mt-8 rounded-[14px] bg-white p-4 sm:mt-12 sm:rounded-xl sm:p-6">
             <h2 className="mb-4 text-xl font-bold text-[#0d1b3e] sm:mb-6 sm:text-2xl">Caractéristiques</h2>
             <div className="grid grid-cols-1 gap-0 overflow-hidden rounded-[14px] bg-[#fcfdff] md:grid-cols-2">
-              {product.specs.map((spec, i) => (
+              {product.specs.map((spec) => (
                 <div
                   key={spec.id}
                   className="flex items-center gap-3 bg-white px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4"

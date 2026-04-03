@@ -69,6 +69,7 @@ export default async function CataloguePage({
     id: p.id, name: p.name, description: p.description, slug: p.slug, price: p.price,
     comparePrice: p.comparePrice, brand: p.brand?.name ?? null, category: p.category.name,
     stock: p.stock, featured: p.isFeatured, image: getPreferredProductImageUrl(p.images) ?? null,
+    images: p.images.map((item) => item.url),
     gender: p.gender,
   }))
 
