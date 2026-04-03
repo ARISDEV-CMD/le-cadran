@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useCart } from '@/hooks/useCart'
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils'
+import { motion } from 'framer-motion'
 
 interface ProductCardProps {
   id: string
@@ -221,7 +222,11 @@ export default function ProductCard({
   }, [])
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-10px' }}
+      transition={{ duration: 0.4, ease: 'easeOut' }}
       className={cn(
         'bg-white relative flex flex-col overflow-hidden cursor-pointer group transform-gpu transition-all duration-300 ease-out',
         isNavigating && 'scale-[0.99] opacity-90',
@@ -497,6 +502,6 @@ export default function ProductCard({
           )}
         </div>
       </div>
-    </div>
+    </motion.div>
   )
 }

@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 export default function WhyUsSection() {
   const reasons = [
     {
@@ -18,7 +19,7 @@ export default function WhyUsSection() {
   ]
 
   return (
-    <section className="py-[52px] bg-gold-pale" style={{ fontFamily: 'var(--font-dm)' }}>
+    <motion.section initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-20px' }} transition={{ duration: 0.5, ease: 'easeOut' }} className="py-[52px] bg-gold-pale" style={{ fontFamily: 'var(--font-dm)' }}>
       <div className="max-w-[1280px] mx-auto px-6">
         <div className="text-center mb-8">
           <div className="text-[10px] font-extrabold tracking-[2px] uppercase text-gold-cadran mb-1.5">Pourquoi nous choisir</div>
@@ -39,6 +40,6 @@ export default function WhyUsSection() {
           ))}
         </div>
       </div>
-    </section>
+    </motion.section>
   )
 }

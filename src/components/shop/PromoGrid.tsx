@@ -1,10 +1,11 @@
 'use client'
 
-import Link from 'next/link'
+import Link from 'next/link';
+import { motion } from 'framer-motion';
 
 export default function PromoGrid() {
   return (
-    <section className="pt-2 pb-[52px] bg-ivory" style={{ fontFamily: 'var(--font-dm)' }}>
+    <motion.section initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-20px' }} transition={{ duration: 0.5, ease: 'easeOut' }} className="pt-2 pb-[52px] bg-ivory" style={{ fontFamily: 'var(--font-dm)' }}>
       <div className="max-w-[1280px] mx-auto px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Banner 1 - Montres */}
@@ -56,6 +57,6 @@ export default function PromoGrid() {
           </Link>
         </div>
       </div>
-    </section>
+    </motion.section>
   )
 }

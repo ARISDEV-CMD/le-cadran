@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 export default function BrandsStrip() {
   const brands = [
     { icon: '⌚', name: 'Seiko' },
@@ -10,7 +11,7 @@ export default function BrandsStrip() {
   ]
 
   return (
-    <section className="py-8 bg-ivory" style={{ fontFamily: 'var(--font-dm)' }}>
+    <motion.section initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-20px' }} transition={{ duration: 0.5, ease: 'easeOut' }} className="py-8 bg-ivory" style={{ fontFamily: 'var(--font-dm)' }}>
       <div className="max-w-[1280px] mx-auto px-6">
         <p className="text-center text-[11px] font-extrabold tracking-[2px] uppercase text-grey mb-5">Nos Marques</p>
         <div className="flex border-[1.5px] border-border-cadran rounded-cadran-md overflow-hidden">
@@ -25,6 +26,6 @@ export default function BrandsStrip() {
           ))}
         </div>
       </div>
-    </section>
+    </motion.section>
   )
 }

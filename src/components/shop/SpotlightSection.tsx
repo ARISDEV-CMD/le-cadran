@@ -1,8 +1,9 @@
-import Link from 'next/link'
+import Link from 'next/link';
+import { motion } from 'framer-motion';
 
 export default function SpotlightSection() {
   return (
-    <section className="py-[52px] bg-midnight" style={{ fontFamily: 'var(--font-dm)' }}>
+    <motion.section initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-20px' }} transition={{ duration: 0.5, ease: 'easeOut' }} className="py-[52px] bg-midnight" style={{ fontFamily: 'var(--font-dm)' }}>
       <div className="max-w-[1280px] mx-auto px-6">
         <div className="flex items-end justify-between mb-5">
           <div>
@@ -54,6 +55,6 @@ export default function SpotlightSection() {
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   )
 }

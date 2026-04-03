@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { ReadonlyURLSearchParams } from 'next/navigation'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { motion, AnimatePresence } from 'framer-motion'
 import { SlidersHorizontal, Grid2X2, List, ChevronDown, X } from 'lucide-react'
 
 import ProductCard from '@/components/shop/ProductCard'
@@ -253,10 +254,23 @@ export default function CatalogueClient({ products, total: _total, categories }:
         Filtrer et trier{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
       </button>
 
-      {filtersOpen && (
-        <div className="fixed inset-0 z-40 bg-[rgba(13,27,62,0.38)] sm:hidden">
+      <AnimatePresence>
+        {filtersOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-40 bg-[rgba(13,27,62,0.38)] sm:hidden"
+          >
           <div className="absolute inset-0" onClick={() => setFiltersOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-[24px] bg-white px-5 pb-5 pt-4 shadow-[0_-18px_40px_rgba(13,27,62,0.18)]">
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'tween', duration: 0.15, ease: 'easeOut' }}
+            className="absolute inset-x-0 bottom-0 rounded-t-[24px] bg-white px-5 pb-5 pt-4 shadow-[0_-18px_40px_rgba(13,27,62,0.18)]"
+          >
             <div className="mb-4 flex items-center justify-center">
               <button
                 type="button"
@@ -382,9 +396,10 @@ export default function CatalogueClient({ products, total: _total, categories }:
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   )
 }

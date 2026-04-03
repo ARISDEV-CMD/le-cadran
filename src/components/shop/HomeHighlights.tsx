@@ -1,6 +1,7 @@
 'use client'
 
-import Link from 'next/link'
+import Link from 'next/link';
+import { motion } from 'framer-motion';
 
 type CategoryNode = {
   id: string
@@ -54,7 +55,7 @@ export default function HomeHighlights({ roots }: { roots: CategoryNode[] }) {
   return (
     <>
       {/* =================== CATEGORIES GRID =================== */}
-      <section className="py-[52px] bg-ivory" style={{ fontFamily: 'var(--font-dm)' }}>
+      <motion.section initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-20px' }} transition={{ duration: 0.5, ease: 'easeOut' }} className="py-[52px] bg-ivory" style={{ fontFamily: 'var(--font-dm)' }}>
         <div className="max-w-[1280px] mx-auto px-6">
           <div className="flex items-end justify-between mb-7">
             <div>
@@ -80,10 +81,10 @@ export default function HomeHighlights({ roots }: { roots: CategoryNode[] }) {
             ))}
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* =================== QUICK CATS =================== */}
-      <section className="bg-white py-5 px-6" style={{ fontFamily: 'var(--font-dm)' }}>
+      <motion.section initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-20px' }} transition={{ duration: 0.5, ease: 'easeOut' }} className="bg-white py-5 px-6" style={{ fontFamily: 'var(--font-dm)' }}>
         <div className="max-w-[1280px] mx-auto">
           <p className="text-[11px] font-extrabold tracking-[2px] uppercase text-grey mb-3">Accès rapide</p>
           <div className="flex gap-2.5 flex-wrap">
@@ -99,7 +100,7 @@ export default function HomeHighlights({ roots }: { roots: CategoryNode[] }) {
             ))}
           </div>
         </div>
-      </section>
+      </motion.section>
     </>
   )
 }
