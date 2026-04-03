@@ -396,13 +396,19 @@ export default function ProductCard({
 
       <div className={cn('flex flex-1 flex-col p-2 sm:p-2.5', flat ? 'pt-1' : '')}>
         {flat && (
-          <div className="mb-1 flex items-center gap-1">
+          <div className="mb-1 flex flex-nowrap items-center justify-between gap-2">
             <span
-              className="max-w-[118px] truncate rounded bg-[#10214a] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white"
+              className="max-w-[118px] flex-1 truncate whitespace-nowrap rounded bg-[#10214a] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white"
               title={flatBadgeLabel}
             >
               {flatBadgeLabel}
             </span>
+
+            {featured && (
+              <span className="shrink-0 whitespace-nowrap rounded bg-emerald px-1.5 py-[3px] text-[10px] font-extrabold text-white">
+                Nouveau
+              </span>
+            )}
           </div>
         )}
 
