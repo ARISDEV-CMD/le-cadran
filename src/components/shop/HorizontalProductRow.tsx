@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import useEmblaCarousel from 'embla-carousel-react'
 import { cn } from '@/lib/utils'
 import ProductCard from './ProductCard'
+import ScrollTranslateIn from '@/components/motion/ScrollTranslateIn'
 
 interface HorizontalProductRowProps {
   title?: string
@@ -72,17 +73,23 @@ export default function HorizontalProductRow({ title = '', products }: Horizonta
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:hidden">
-        {products.map((product) => (
-          <ProductCard key={product.id} {...product} flat />
+        {products.map((product, index) => (
+          <ScrollTranslateIn key={product.id} index={index}>
+            <ProductCard {...product} flat />
+          </ScrollTranslateIn>
         ))}
       </div>
 
       <div ref={emblaRef} className="hidden overflow-hidden lg:block">
         <div className="flex gap-2.5 pb-2">
-          {products.map((product) => (
-            <div key={product.id} className="min-w-[188px] flex-[0_0_188px] xl:min-w-[calc(20%-10px)] xl:flex-[0_0_calc(20%-10px)]">
+          {products.map((product, index) => (
+            <ScrollTranslateIn
+              key={product.id}
+              index={index}
+              className="min-w-[188px] flex-[0_0_188px] xl:min-w-[calc(20%-10px)] xl:flex-[0_0_calc(20%-10px)]"
+            >
               <ProductCard {...product} flat />
-            </div>
+            </ScrollTranslateIn>
           ))}
         </div>
       </div>

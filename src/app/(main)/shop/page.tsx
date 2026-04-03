@@ -1,14 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import {
-  BadgePercent,
   ChevronRight,
-  CreditCard,
-  MessageCircleMore,
-  ShieldCheck,
-  Sparkles,
-  Truck,
-  Play,
 } from 'lucide-react'
 import HorizontalProductRow from '@/components/shop/HorizontalProductRow'
 import BrandCarousel from '@/components/shop/BrandCarousel'
@@ -22,16 +15,9 @@ import ProductCard from '@/components/shop/ProductCard'
 import OffersProductCarousel from '@/components/shop/OffersProductCarousel'
 import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG } from '@/lib/home-sections'
 import { cn, formatPrice, getDiscountPercent, getPreferredProductImageUrl } from '@/lib/utils'
+import ScrollTranslateIn from '@/components/motion/ScrollTranslateIn'
 
 export const revalidate = 300
-
-type CategoryNode = {
-  id: string
-  name: string
-  slug: string
-  image?: string | null
-  children?: CategoryNode[]
-}
 
 type ProductLite = {
   id: string
@@ -93,16 +79,6 @@ function getProductTeaser(product: {
   }
 
   return `Découvrez cette pièce ${categoryName.toLowerCase()} et cliquez pour continuer la découverte.`
-}
-
-function getCategoryTeaser(category: CategoryNode) {
-  const childNames = (category.children || []).slice(0, 3).map((child) => child.name)
-
-  if (childNames.length > 0) {
-    return `${childNames.join(', ')}…`
-  }
-
-  return `Découvrez les références de ${category.name.toLowerCase()} et poursuivez la navigation dans l’univers complet.`
 }
 
 function SectionHeader({
@@ -319,40 +295,6 @@ const getTopSellingProducts = unstable_cache(async (): Promise<ProductLite[]> =>
   })
 }, ['shop-home-top-selling-products'], { revalidate: 300, tags: ['orders', 'products'] })
 
-const getCategories = unstable_cache(async () => {
-  return prisma.category.findMany({
-    where: { parentId: null },
-    orderBy: [{ order: 'asc' }, { name: 'asc' }],
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      image: true,
-      children: {
-        orderBy: [{ order: 'asc' }, { name: 'asc' }],
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          image: true,
-          children: {
-            orderBy: [{ order: 'asc' }, { name: 'asc' }],
-            select: { id: true, name: true, slug: true, image: true },
-          },
-        },
-      },
-    },
-  })
-}, ['shop-home-categories'], { revalidate: 3600, tags: ['categories'] })
-
-const getBrands = unstable_cache(async () => {
-  return prisma.brand.findMany({
-    orderBy: { name: 'asc' },
-    take: 8,
-    select: { id: true, name: true, slug: true },
-  })
-}, ['shop-home-brands'], { revalidate: 3600, tags: ['brands'] })
-
 export default async function ShopHomePage() {
   const [
     featuredProducts,
@@ -361,8 +303,6 @@ export default async function ShopHomePage() {
     spotlightProducts,
     topSellingProducts,
     latestProducts,
-    categories,
-    brands,
   ] = await Promise.all([
     getFeaturedProducts(),
     getHomeSelectionProducts(),
@@ -370,8 +310,6 @@ export default async function ShopHomePage() {
     getSpotlightProducts(),
     getTopSellingProducts(),
     getLatestProducts(),
-    getCategories(),
-    getBrands(),
   ])
 
   const featuredCards = featuredProducts.map(mapProductCard)
@@ -383,43 +321,9 @@ export default async function ShopHomePage() {
   const carouselProducts = Array.from(
     new Map([...promoCards, ...latestCards, ...featuredCards].map((product) => [product.id, product])).values()
   ).slice(0, 6)
-  const heroProduct = latestCards[0] ?? featuredCards[0] ?? promoCards[0] ?? null
   const sideProducts = [promoCards[0], promoCards[1] ?? latestCards[1]].filter(
     (product): product is ReturnType<typeof mapProductCard> => Boolean(product)
   )
-  const rootCategories = categories.slice(0, 3)
-
-  const editorialCards = [
-    {
-      title: 'Comment choisir une montre automatique au quotidien ?',
-      description: 'Nos repères pour trouver le bon diamètre, le bon style et le bon niveau de réserve de marche.',
-      href: searchHref('montre automatique'),
-      image: heroProduct?.image ?? '/promo-watch.png',
-      label: 'Conseil d’achat',
-    },
-    {
-      title: 'Offrir un bijou : 3 pistes simples selon l’occasion',
-      description: 'Anniversaire, fiançailles ou cadeau signature : orientez-vous plus vite avec nos sélections.',
-      href: categoryHref('bijoux'),
-      image: '/images/Montres/chaine1.jpeg',
-      label: 'Idée cadeau',
-    },
-    {
-      title: 'Bracelets, coffrets, entretien : les essentiels à ne pas oublier',
-      description: 'Les accessoires qui prolongent la durée de vie et le plaisir de porter une belle pièce.',
-      href: categoryHref('accessoires'),
-      image: '/images/Montres/chaine.jpeg',
-      label: 'Guide pratique',
-    },
-  ]
-
-  const heroHighlights = [
-    { label: 'Livraison', value: '24h à Douala', icon: Truck, className: 'col-span-1 sm:col-span-2' },
-    { label: 'Paiement', value: 'MoMo & carte', icon: CreditCard, className: 'col-span-1 sm:col-span-2' },
-    { label: 'Conseil', value: 'WhatsApp rapide', icon: MessageCircleMore, className: 'col-span-1 sm:col-span-3' },
-    { label: 'Sélection', value: 'Pièces authentifiées', icon: ShieldCheck, className: 'col-span-1 sm:col-span-3' },
-  ]
-
   const sideCardThemes = [
     {
       card: 'bg-[linear-gradient(135deg,#1e3a8a_0%,#1a2440_100%)] text-white',
@@ -484,14 +388,15 @@ export default async function ShopHomePage() {
               const theme = sideCardThemes[index % sideCardThemes.length]
 
               return (
-                <Link
+                <ScrollTranslateIn key={product.id} index={index} distance={34}>
+                  <Link
                   key={product.id}
                   href={`/shop/products/${product.slug}`}
                   className={cn(
                     'group relative min-h-[116px] overflow-hidden rounded-[10px] px-4 py-3 transition-all hover:-translate-y-0.5 sm:min-h-[126px] sm:rounded-[12px] sm:px-5 sm:py-3.5',
                     theme.card
                   )}
-                >
+                  >
                   {discount > 0 ? (
                     <span className={cn('absolute right-3 top-3 z-20 inline-flex rounded-full px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] sm:right-4 sm:top-4', theme.discount)}>
                       -{discount}%
@@ -544,7 +449,8 @@ export default async function ShopHomePage() {
                       </span>
                     </div>
                   </div>
-                </Link>
+                  </Link>
+                </ScrollTranslateIn>
               )
             })}
           </div>
@@ -553,24 +459,28 @@ export default async function ShopHomePage() {
         {/* Promo Banners Grid - Iziway style */}
         <div className="mx-auto max-w-[1320px] px-3 sm:px-6">
           <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-            <Link href="/catalogue?featured=true" className="group relative aspect-[2.35/1] overflow-hidden rounded-[10px] bg-slate-100 sm:aspect-[2.4/1] sm:rounded-[12px]">
-              <Image
-                src="/images/banair/seconde_banair.png"
-                alt="Promotion 1"
-                fill
-                className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-              />
-              <div className="absolute inset-0 bg-black/5 transition-colors group-hover:bg-black/0" />
-            </Link>
-            <Link href="/catalogue?sort=newest" className="group relative aspect-[2.35/1] overflow-hidden rounded-[10px] bg-slate-100 sm:aspect-[2.4/1] sm:rounded-[12px]">
-              <Image
-                src="/images/banair/car_banair.png"
-                alt="Promotion 2"
-                fill
-                className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-              />
-              <div className="absolute inset-0 bg-black/5 transition-colors group-hover:bg-black/0" />
-            </Link>
+            <ScrollTranslateIn distance={30}>
+              <Link href="/catalogue?featured=true" className="group relative block aspect-[2.35/1] overflow-hidden rounded-[10px] bg-slate-100 sm:aspect-[2.4/1] sm:rounded-[12px]">
+                <Image
+                  src="/images/banair/seconde_banair.png"
+                  alt="Promotion 1"
+                  fill
+                  className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+                />
+                <div className="absolute inset-0 bg-black/5 transition-colors group-hover:bg-black/0" />
+              </Link>
+            </ScrollTranslateIn>
+            <ScrollTranslateIn index={1} distance={30}>
+              <Link href="/catalogue?sort=newest" className="group relative block aspect-[2.35/1] overflow-hidden rounded-[10px] bg-slate-100 sm:aspect-[2.4/1] sm:rounded-[12px]">
+                <Image
+                  src="/images/banair/car_banair.png"
+                  alt="Promotion 2"
+                  fill
+                  className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+                />
+                <div className="absolute inset-0 bg-black/5 transition-colors group-hover:bg-black/0" />
+              </Link>
+            </ScrollTranslateIn>
           </div>
         </div>
       </section>
@@ -674,8 +584,10 @@ export default async function ShopHomePage() {
               />
 
               <div className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-4 xl:gap-3">
-                {featuredCards.map((product) => (
-                  <ProductCard key={product.id} {...product} flat />
+                {featuredCards.map((product, index) => (
+                  <ScrollTranslateIn key={product.id} index={index}>
+                    <ProductCard {...product} flat />
+                  </ScrollTranslateIn>
                 ))}
               </div>
 
