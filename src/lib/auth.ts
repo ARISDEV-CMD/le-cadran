@@ -76,9 +76,11 @@ function scheduleAuthSideEffects(params: {
   void (async () => {
     try {
       const { createNotificationForUser, sendPushNotificationToUser, sendNotificationToAdmins } = await import('@/lib/notifications')
+      const { sendMarketingEmail } = await import('@/lib/marketing-email')
 
       if (params.provider === 'credentials') {
         await Promise.allSettled([
+          sendMarketingEmail({ type: 'login', email: params.email, name: params.name }),
           createNotificationForUser(params.userId, {
             type: 'ACCOUNT',
             title: 'Connexion réussie',
@@ -101,6 +103,7 @@ function scheduleAuthSideEffects(params: {
 
       if (params.isNewUser) {
         await Promise.allSettled([
+          sendMarketingEmail({ type: 'welcome', email: params.email, name: params.name }),
           createNotificationForUser(params.userId, {
             type: 'ACCOUNT',
             title: 'Bienvenue chez Le Cadran',
@@ -131,6 +134,7 @@ function scheduleAuthSideEffects(params: {
       }
 
       await Promise.allSettled([
+        sendMarketingEmail({ type: 'login', email: params.email, name: params.name }),
         createNotificationForUser(params.userId, {
           type: 'ACCOUNT',
           title: 'Connexion Google réussie',
