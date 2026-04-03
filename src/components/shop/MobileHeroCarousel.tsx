@@ -14,17 +14,17 @@ type MobileHeroSlide = {
 const slides: MobileHeroSlide[] = [
   {
     src: '/images/banair/main_banair.png',
-    alt: 'Bannière principale Le Cadran',
+    alt: 'Banniere principale Le Cadran',
     href: '/catalogue?featured=true',
   },
   {
     src: '/images/banair/im1.png',
-    alt: 'Sélection promotionnelle Le Cadran',
+    alt: 'Selection promotionnelle Le Cadran',
     href: '/catalogue?sort=newest',
   },
   {
     src: '/images/banair/scroll1.png',
-    alt: 'Découverte des nouveautés Le Cadran',
+    alt: 'Decouverte des nouveautes Le Cadran',
     href: '/catalogue',
   },
 ]
@@ -77,7 +77,7 @@ export default function MobileHeroCarousel() {
                 />
                 <div className="absolute inset-0 bg-black/5" />
                 <div className="absolute bottom-4 left-4 rounded-full bg-midnight/60 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#d8ff2d] backdrop-blur-sm">
-                  Le choix des passionnés
+                  Le choix des passionnes
                 </div>
               </Link>
             </div>
@@ -92,7 +92,7 @@ export default function MobileHeroCarousel() {
             type="button"
             onClick={() => emblaApi?.scrollTo(index)}
             className={`h-2 rounded-full transition-all ${selectedIndex === index ? 'w-5 bg-white' : 'w-2 bg-white/55'}`}
-            aria-label={`Aller à la bannière ${index + 1}`}
+            aria-label={`Aller a la banniere ${index + 1}`}
           />
         ))}
       </div>

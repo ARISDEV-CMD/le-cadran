@@ -43,7 +43,7 @@ function OfferProductTile({
   return (
     <Link
       href={`/shop/products/${product.slug}`}
-      className="flex h-full flex-col overflow-hidden rounded-[12px] border border-[#edf1f6] bg-white transition-colors hover:border-[#cfd7e3]"
+      className="flex h-full flex-col overflow-hidden rounded-[12px] border border-[#f2f5f9] bg-white transition-colors hover:border-[#dbe3ec]"
     >
       <div className={cn('relative overflow-hidden bg-white', compact ? 'aspect-square' : 'aspect-[4/3]')}>
         {product.image ? (
@@ -51,7 +51,7 @@ function OfferProductTile({
             src={product.image}
             alt={product.name}
             fill
-            className={cn('object-contain', compact ? 'p-3' : 'p-4 sm:p-5')}
+            className={cn('object-contain', compact ? 'p-2.5 sm:p-3' : 'p-4 sm:p-5')}
             sizes={compact ? '(max-width: 768px) 50vw, 220px' : '(max-width: 1024px) 38vw, 230px'}
           />
         ) : (
@@ -133,9 +133,20 @@ export default function OffersProductCarousel({
     onSelect()
     emblaApi.on('select', onSelect)
     emblaApi.on('reInit', onSelect)
+
+    const autoplay = window.setInterval(() => {
+      if (!emblaApi.canScrollNext()) {
+        emblaApi.scrollTo(0)
+        return
+      }
+
+      emblaApi.scrollNext()
+    }, 5200)
+
     return () => {
       emblaApi.off('select', onSelect)
       emblaApi.off('reInit', onSelect)
+      window.clearInterval(autoplay)
     }
   }, [emblaApi, onSelect])
 
@@ -205,30 +216,27 @@ export default function OffersProductCarousel({
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-[repeating-linear-gradient(-55deg,#d8ff2d_0_18px,transparent_18px_28px)] opacity-95" />
       </div>
 
-      <div className="flex h-full flex-col bg-white">
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:hidden">
-          {products.slice(0, 6).map((product) => (
-            <OfferProductTile key={product.id} product={product} compact />
-          ))}
-        </div>
-
-        <div ref={emblaRef} className="hidden overflow-hidden lg:block">
-          <div className="flex gap-2.5">
+      <div className="min-w-0 flex h-full flex-col bg-white">
+        <div ref={emblaRef} className="mt-3 min-w-0 overflow-hidden">
+          <div className="flex gap-2.5 sm:gap-3">
             {products.map((product) => (
-              <div key={product.id} className="min-w-0 flex-[0_0_36%] xl:flex-[0_0_22%]">
-                <OfferProductTile product={product} />
+              <div
+                key={product.id}
+                className="min-w-0 flex-[0_0_calc((100%-0.625rem)/2)] md:flex-[0_0_calc((100%-1.5rem)/3)] xl:flex-[0_0_calc((100%-2.25rem)/4)]"
+              >
+                <OfferProductTile product={product} compact />
               </div>
             ))}
           </div>
         </div>
 
-        <div className="mt-4 hidden items-center justify-end gap-3 px-2 lg:flex">
+        <div className="mt-4 flex items-center justify-end gap-3 px-1 sm:px-2">
           <button
             type="button"
             onClick={() => emblaApi?.scrollPrev()}
             disabled={!canPrev}
             className={cn(
-              'flex h-11 w-11 items-center justify-center rounded-full border transition-colors',
+              'flex h-10 w-10 items-center justify-center rounded-full border transition-colors sm:h-11 sm:w-11',
               canPrev
                 ? 'border-[#e4e8ef] bg-[#eef1f7] text-[#62708a] hover:border-[#cfd7e3] hover:bg-[#e4e9f2]'
                 : 'cursor-not-allowed border-[#eef1f7] bg-[#f7f8fb] text-[#c0c8d6]'
@@ -242,7 +250,7 @@ export default function OffersProductCarousel({
             onClick={() => emblaApi?.scrollNext()}
             disabled={!canNext}
             className={cn(
-              'flex h-11 w-11 items-center justify-center rounded-full border transition-colors',
+              'flex h-10 w-10 items-center justify-center rounded-full border transition-colors sm:h-11 sm:w-11',
               canNext
                 ? 'border-[#d9e2ff] bg-white text-[#0d1b3e] hover:border-[#b4c5ff] hover:bg-[#f6f8ff]'
                 : 'cursor-not-allowed border-[#eef1f7] bg-[#f7f8fb] text-[#c0c8d6]'

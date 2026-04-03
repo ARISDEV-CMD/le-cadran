@@ -378,9 +378,9 @@ export default function Navbar({
               setActiveRootSlug(null)
               setSearchOpen(true)
             }}
-            className="flex w-full items-center gap-2.5 rounded-[8px] bg-white px-3.5 py-2 text-left text-sm text-slate-500 transition-all active:scale-[0.98]"
+            className="flex w-full items-center gap-2 rounded-[8px] bg-white px-3 py-1.5 text-left text-[13px] text-slate-500 transition-all active:scale-[0.98]"
           >
-            <Search size={16} className="shrink-0 text-slate-400" />
+            <Search size={15} className="shrink-0 text-slate-400" />
             <span className="flex-1 truncate">Rechercher une montre, un bijou...</span>
           </button>
         </div>

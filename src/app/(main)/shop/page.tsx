@@ -6,6 +6,7 @@ import {
 import HorizontalProductRow from '@/components/shop/HorizontalProductRow'
 import BrandCarousel from '@/components/shop/BrandCarousel'
 import MobileHeroCarousel from '@/components/shop/MobileHeroCarousel'
+import MobilePromoCarousel from '@/components/shop/MobilePromoCarousel'
 import { unstable_cache } from 'next/cache'
 import type { Gender } from '@prisma/client'
 
@@ -403,13 +404,13 @@ export default async function ShopHomePage() {
                       </span>
                     ) : null}
 
-                  <div className="absolute inset-y-0 right-0 w-[36%] overflow-hidden">
+                  <div className="absolute inset-y-0 right-0 w-[44%] overflow-hidden sm:w-[36%]">
                     {product.image ? (
                       <Image
                         src={product.image}
                         alt={product.name}
                         fill
-                        className="object-contain"
+                        className="object-contain scale-[1.16] sm:scale-100"
                         sizes="300px"
                       />
                     ) : (
@@ -418,7 +419,7 @@ export default async function ShopHomePage() {
                     <div className={cn('absolute inset-0 bg-gradient-to-l', theme.imageOverlay)} />
                   </div>
 
-                  <div className="relative z-10 flex h-full max-w-[62%] flex-col justify-between">
+                  <div className="relative z-10 flex h-full max-w-[56%] flex-col justify-between sm:max-w-[62%]">
                     <div>
                       <span className={cn('inline-flex rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em]', theme.label)}>
                         {index === 0 ? 'Offre spéciale' : 'Sélection'}
@@ -457,7 +458,7 @@ export default async function ShopHomePage() {
 
         {/* Promo Banners Grid - Iziway style */}
         <div className="mx-auto max-w-[1320px] px-3 sm:px-6">
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+          <div className="hidden gap-3 sm:grid sm:grid-cols-2 sm:gap-4">
             <Link href="/catalogue?featured=true" className="group relative block aspect-[2.35/1] overflow-hidden rounded-[10px] bg-slate-100 sm:aspect-[2.4/1] sm:rounded-[12px]">
               <Image
                 src="/images/banair/seconde_banair.png"
@@ -596,6 +597,9 @@ export default async function ShopHomePage() {
                     />
                   </div>
                   <HorizontalProductRow title="" products={promoCards} />
+                  <div className="mt-4 md:hidden">
+                    <MobilePromoCarousel />
+                  </div>
                 </>
               ) : null}
             </div>

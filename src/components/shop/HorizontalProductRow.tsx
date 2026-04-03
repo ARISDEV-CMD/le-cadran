@@ -38,7 +38,7 @@ export default function HorizontalProductRow({ title = '', products }: Horizonta
   }, [emblaApi, onSelect])
 
   return (
-    <div className="mb-8">
+    <div className="mb-8 min-w-0">
       <div className={cn('mb-3 hidden items-center justify-between md:flex', !title && 'justify-end')}>
         {title ? <h2 className="font-playfair text-xl font-bold text-midnight sm:text-2xl">{title}</h2> : <div />}
         <div className="flex gap-2">
@@ -77,7 +77,7 @@ export default function HorizontalProductRow({ title = '', products }: Horizonta
         ))}
       </div>
 
-      <div ref={emblaRef} className="hidden overflow-hidden lg:block">
+      <div ref={emblaRef} className="hidden min-w-0 overflow-hidden lg:block">
         <div className="flex gap-2.5 pb-2">
           {products.map((product) => (
             <div
