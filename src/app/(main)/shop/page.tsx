@@ -359,7 +359,7 @@ export default async function ShopHomePage() {
   return (
     <div className="bg-white text-charcoal" style={{ fontFamily: 'var(--font-dm)' }}>
       <section className="bg-[#f0f2f5]">
-        <div className="mx-auto grid max-w-[1320px] gap-3 px-3 py-4 sm:gap-4 sm:px-6 sm:py-5 md:grid-cols-[minmax(0,1.22fr)_290px] xl:grid-cols-[minmax(0,1.45fr)_390px]">
+        <div className="mx-auto grid max-w-[1320px] gap-1.5 px-1.5 py-4 sm:gap-4 sm:px-6 sm:py-5 md:grid-cols-[minmax(0,1.22fr)_290px] xl:grid-cols-[minmax(0,1.45fr)_390px]">
           <div className="-mx-3 -mt-4 md:hidden">
             <MobileHeroCarousel />
           </div>
@@ -457,7 +457,7 @@ export default async function ShopHomePage() {
         </div>
 
         {/* Promo Banners Grid - Iziway style */}
-        <div className="mx-auto max-w-[1320px] px-3 sm:px-6">
+        <div className="mx-auto max-w-[1320px] px-1.5 sm:px-6">
           <div className="hidden gap-3 sm:grid sm:grid-cols-2 sm:gap-4">
             <Link href="/catalogue?featured=true" className="group relative block aspect-[2.35/1] overflow-hidden rounded-[10px] bg-slate-100 sm:aspect-[2.4/1] sm:rounded-[12px]">
               <Image
@@ -482,7 +482,7 @@ export default async function ShopHomePage() {
       </section>
 
       <section className="bg-white py-4 sm:py-6">
-        <div className="mx-auto max-w-[1320px] px-3 sm:px-6">
+        <div className="mx-auto max-w-[1320px] px-1.5 sm:px-6">
           <OffersProductCarousel
             products={carouselProducts}
             quickLinks={[
@@ -556,7 +556,7 @@ export default async function ShopHomePage() {
       </section> */}
 
       <section className="bg-white py-4 sm:py-6">
-        <div className="mx-auto max-w-[1320px] px-3 sm:px-6">
+        <div className="mx-auto max-w-[1320px] px-1.5 sm:px-6">
           {homeSelectionCards.length > 0 ? (
             <>
               <SectionHeader
@@ -579,7 +579,7 @@ export default async function ShopHomePage() {
                 cta="Voir tout"
               />
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-5 xl:gap-3">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-5 xl:gap-3">
                 {featuredShowcaseCards.map((product) => (
                   <ProductCard key={product.id} {...product} flat />
                 ))}
@@ -695,7 +695,7 @@ export default async function ShopHomePage() {
 
 
       <section className="bg-midnight py-10 text-white sm:py-12">
-        <div className="mx-auto grid max-w-[1320px] gap-6 px-3 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+        <div className="mx-auto grid max-w-[1320px] gap-6 px-1.5 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold-cadran">Restez connectés</p>
             <h2 className="mt-3 font-playfair text-3xl font-bold">Recevez les pièces du moment, les offres et les conseils d’achat.</h2>

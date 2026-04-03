@@ -71,7 +71,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
           page,
         }}
       />
-      <div className="max-w-7xl mx-auto px-4 md:px-8">
+      <div className="max-w-7xl mx-auto px-1.5 md:px-8">
 
         {/* ── Header ── */}
         <div className="py-10 text-center">
@@ -112,7 +112,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
               </div>
             }>
               {cardProducts.length > 0 ? (
-                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-3.5">
+                <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3 md:gap-3.5">
                   {cardProducts.map((product: any) => <ProductCard key={product.id} {...product} flat />)}
                 </div>
               ) : (

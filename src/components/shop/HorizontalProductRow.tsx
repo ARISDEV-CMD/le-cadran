@@ -71,7 +71,7 @@ export default function HorizontalProductRow({ title = '', products }: Horizonta
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:hidden">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-3 lg:hidden">
         {products.map((product) => (
           <ProductCard key={product.id} {...product} flat />
         ))}

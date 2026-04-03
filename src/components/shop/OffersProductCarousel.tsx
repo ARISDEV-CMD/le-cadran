@@ -45,7 +45,7 @@ function OfferProductTile({
       href={`/shop/products/${product.slug}`}
       className="flex h-full flex-col overflow-hidden rounded-[12px] border border-[#f2f5f9] bg-white transition-colors hover:border-[#dbe3ec]"
     >
-      <div className={cn('relative overflow-hidden bg-white', compact ? 'aspect-square' : 'aspect-[4/3]')}>
+      <div className={cn('relative overflow-hidden bg-white', compact ? 'aspect-[1/1.1]' : 'aspect-square')}>
         {product.image ? (
           <Image
             src={product.image}
@@ -218,7 +218,7 @@ export default function OffersProductCarousel({
 
       <div className="min-w-0 flex h-full flex-col bg-white">
         <div ref={emblaRef} className="mt-3 min-w-0 overflow-hidden">
-          <div className="flex gap-2.5 sm:gap-3">
+          <div className="flex gap-1.5 sm:gap-3">
             {products.map((product) => (
               <div
                 key={product.id}

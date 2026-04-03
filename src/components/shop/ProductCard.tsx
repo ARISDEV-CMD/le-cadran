@@ -253,7 +253,7 @@ export default function ProductCard({
         )}
       />
 
-      <div className="relative m-1 mb-0 block aspect-[4/3] overflow-hidden rounded-[8px] bg-white sm:m-1.5 sm:rounded-[10px] sm:aspect-square">
+      <div className="relative m-0 block aspect-[1/1.15] overflow-hidden rounded-t-[8px] bg-white sm:m-1.5 sm:rounded-[10px] sm:aspect-square">
         {activeImageUrl ? (
           <>
             <div

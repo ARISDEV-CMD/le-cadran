@@ -71,7 +71,7 @@ export default function CookieConsent() {
         keepalive: true,
         body: JSON.stringify({ anonymousId, ...record }),
       })
-    } catch {}
+    } catch { }
   }
 
   useEffect(() => {
