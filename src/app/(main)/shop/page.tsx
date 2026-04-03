@@ -404,13 +404,13 @@ export default async function ShopHomePage() {
                       </span>
                     ) : null}
 
-                  <div className="absolute inset-y-0 right-0 w-[44%] overflow-hidden sm:w-[36%]">
+                  <div className="absolute inset-y-0 right-0 w-[48%] overflow-hidden sm:w-[36%]">
                     {product.image ? (
                       <Image
                         src={product.image}
                         alt={product.name}
                         fill
-                        className="object-contain scale-[1.16] sm:scale-100"
+                        className="object-contain scale-[1.32] sm:scale-100"
                         sizes="300px"
                       />
                     ) : (
@@ -419,7 +419,7 @@ export default async function ShopHomePage() {
                     <div className={cn('absolute inset-0 bg-gradient-to-l', theme.imageOverlay)} />
                   </div>
 
-                  <div className="relative z-10 flex h-full max-w-[56%] flex-col justify-between sm:max-w-[62%]">
+                  <div className="relative z-10 flex h-full max-w-[52%] flex-col justify-between sm:max-w-[62%]">
                     <div>
                       <span className={cn('inline-flex rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em]', theme.label)}>
                         {index === 0 ? 'Offre spéciale' : 'Sélection'}

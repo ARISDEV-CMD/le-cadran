@@ -4,6 +4,7 @@ import Script from 'next/script'
 import './globals.css'
 import { Toaster } from 'react-hot-toast'
 import AuthProvider from '@/components/providers/AuthProvider'
+import GuestSignupPrompt from '@/components/auth/GuestSignupPrompt'
 import CookieConsent from '@/components/privacy/CookieConsent'
 import SupportChatWidget from '@/components/support/SupportChatWidget'
 import PushNotificationManager from '@/components/notifications/PushNotificationManager'
@@ -39,6 +40,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
   themeColor: '#C9A84C',
 }
 
@@ -69,6 +72,7 @@ export default function RootLayout({
         </noscript>
         <AuthProvider>
           <PushNotificationManager />
+          <GuestSignupPrompt />
           {children}
           <CookieConsent />
           <Suspense fallback={null}>

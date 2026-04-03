@@ -1,0 +1,126 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { useSession } from 'next-auth/react'
+import { X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+
+import { cn } from '@/lib/utils'
+
+const STORAGE_KEY = 'lc_guest_signup_prompt_seen_v1'
+
+function buildCallbackUrl(pathname: string, searchParams: URLSearchParams | null) {
+  const query = searchParams?.toString()
+  return query ? `${pathname}?${query}` : pathname
+}
+
+export default function GuestSignupPrompt() {
+  const { data: session, status } = useSession()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const [mounted, setMounted] = useState(false)
+  const [open, setOpen] = useState(false)
+
+  const isAuthPage =
+    pathname.startsWith('/auth/') ||
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/api/')
+
+  const callbackUrl = useMemo(
+    () => buildCallbackUrl(pathname, searchParams),
+    [pathname, searchParams]
+  )
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (!mounted) return
+    if (status === 'loading') return
+    if (session?.user?.id) {
+      setOpen(false)
+      return
+    }
+    if (isAuthPage) {
+      setOpen(false)
+      return
+    }
+
+    const hasSeenPrompt = window.localStorage.getItem(STORAGE_KEY) === 'true'
+    if (!hasSeenPrompt) {
+      setOpen(true)
+    }
+  }, [isAuthPage, mounted, session?.user?.id, status])
+
+  const handleDismiss = () => {
+    window.localStorage.setItem(STORAGE_KEY, 'true')
+    setOpen(false)
+  }
+
+  if (!mounted || !open || status === 'loading' || session?.user?.id || isAuthPage) {
+    return null
+  }
+
+  return (
+    <div className="fixed inset-0 z-[10020] flex items-end justify-center bg-[#081024]/45 p-4 backdrop-blur-[2px] sm:items-center">
+      <div
+        className={cn(
+          'relative w-full max-w-md overflow-hidden rounded-[20px] border border-[#dfe6f2] bg-white p-5 shadow-[0_22px_55px_rgba(8,16,36,0.24)] sm:p-6'
+        )}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Invitation a se connecter"
+      >
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full text-[#62708a] transition-colors hover:bg-[#f3f6fb] hover:text-[#0d1b3e]"
+          aria-label="Fermer"
+        >
+          <X size={18} />
+        </button>
+
+        <div className="pr-8">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#24bcb8]">
+            Bienvenue
+          </p>
+          <h3 className="mt-2 text-[1.5rem] font-extrabold leading-tight text-[#10214a]">
+            Connectez-vous pour suivre vos favoris, commandes et offres.
+          </h3>
+          <p className="mt-3 text-sm leading-6 text-[#5a6782]">
+            Créez votre compte ou connectez-vous pour retrouver une expérience plus simple sur Le Cadran.
+          </p>
+        </div>
+
+        <div className="mt-5 flex flex-col gap-3">
+          <Link
+            href={`/auth/connexion?callbackUrl=${encodeURIComponent(callbackUrl)}`}
+            onClick={handleDismiss}
+            className="inline-flex min-h-[46px] items-center justify-center rounded-[12px] bg-[#10214a] px-5 text-sm font-bold text-white transition-colors hover:bg-[#163162]"
+          >
+            Se connecter
+          </Link>
+
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={handleDismiss}
+              className="text-sm font-semibold text-[#62708a] transition-colors hover:text-[#10214a]"
+            >
+              Plus tard
+            </button>
+            <button
+              type="button"
+              onClick={handleDismiss}
+              className="text-sm font-semibold text-[#62708a] transition-colors hover:text-[#10214a]"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
