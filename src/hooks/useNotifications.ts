@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { NotificationType } from '@prisma/client'
 import { useSession } from 'next-auth/react'
+import toast from 'react-hot-toast'
 
 const NOTIFICATION_EVENT = 'lc:notifications-changed'
 
@@ -36,6 +37,53 @@ const EMPTY_RESPONSE: NotificationsResponse = {
   unreadByType: EMPTY_COUNTS,
 }
 
+const announcedNotificationIds = new Set<string>()
+let announcedNotificationsPrimedForUser: string | null = null
+
+function primeNotificationFeed(userId: string | null, notifications: ClientNotification[]) {
+  if (announcedNotificationsPrimedForUser !== userId) {
+    announcedNotificationIds.clear()
+    announcedNotificationsPrimedForUser = userId
+  }
+
+  for (const notification of notifications) {
+    announcedNotificationIds.add(notification.id)
+  }
+}
+
+function toastFreshNotifications(userId: string | null, notifications: ClientNotification[]) {
+  if (announcedNotificationsPrimedForUser !== userId) {
+    primeNotificationFeed(userId, notifications)
+    return
+  }
+
+  const freshUnread = notifications.filter((notification) => {
+    if (notification.readAt) return false
+    if (announcedNotificationIds.has(notification.id)) return false
+    return true
+  })
+
+  for (const notification of notifications) {
+    announcedNotificationIds.add(notification.id)
+  }
+
+  if (freshUnread.length === 0) return
+
+  if (freshUnread.length === 1) {
+    const notification = freshUnread[0]
+    toast.success(`${notification.title}${notification.body ? `: ${notification.body}` : ''}`, {
+      id: `notification-${notification.id}`,
+      duration: 5000,
+    })
+    return
+  }
+
+  toast.success(`${freshUnread.length} nouvelles notifications reçues.`, {
+    id: `notifications-batch-${userId ?? 'guest'}`,
+    duration: 5000,
+  })
+}
+
 export function emitNotificationsChanged() {
   if (typeof window === 'undefined') return
   window.dispatchEvent(new Event(NOTIFICATION_EVENT))
@@ -50,9 +98,10 @@ export function useNotifications({
   refreshMs?: number
   enabled?: boolean
 } = {}) {
-  const { status } = useSession()
+  const { status, data: session } = useSession()
   const [state, setState] = useState<NotificationsResponse>(EMPTY_RESPONSE)
   const [loading, setLoading] = useState(false)
+  const userId = session?.user?.id ?? null
 
   const refresh = useCallback(async () => {
     if (!enabled || status !== 'authenticated') {
@@ -71,8 +120,12 @@ export function useNotifications({
       }
 
       const data = (await res.json()) as NotificationsResponse
+      const notifications = Array.isArray(data.notifications) ? data.notifications : []
+
+      toastFreshNotifications(userId, notifications)
+
       setState({
-        notifications: Array.isArray(data.notifications) ? data.notifications : [],
+        notifications,
         unreadCount: Number(data.unreadCount ?? 0),
         unreadByType: {
           ...EMPTY_COUNTS,
@@ -84,7 +137,13 @@ export function useNotifications({
     } finally {
       setLoading(false)
     }
-  }, [enabled, limit, status])
+  }, [enabled, limit, status, userId])
+
+  useEffect(() => {
+    if (status === 'authenticated') return
+    announcedNotificationIds.clear()
+    announcedNotificationsPrimedForUser = null
+  }, [status])
 
   useEffect(() => {
     void refresh()

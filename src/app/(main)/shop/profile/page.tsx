@@ -10,16 +10,20 @@ import { ShoppingBag, Heart, LayoutDashboard, ChevronRight } from 'lucide-react'
 export const metadata = { title: 'Mon profil — Le Cadran' }
 export const dynamic = 'force-dynamic'
 
+function logProfilePageError(scope: string, error: unknown) {
+  console.error(`[PROFILE_PAGE_${scope}]`, error)
+}
+
 export default async function ProfilePage() {
   const session = await auth()
   if (!session?.user?.id) redirect('/auth/connexion?callbackUrl=/shop/profile')
 
   const userId = session.user.id
 
-  const [user, wishlistCount, recentOrders, suggestions] = await Promise.all([
+  const [userResult, wishlistCountResult, recentOrdersResult, suggestionsResult] = await Promise.allSettled([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, email: true, phone: true, role: true, createdAt: true },
+      select: { id: true, name: true, email: true, phone: true },
     }),
     prisma.wishlistItem.count({ where: { userId } }),
     prisma.order.findMany({
@@ -40,7 +44,38 @@ export default async function ProfilePage() {
     }),
   ])
 
-  if (!user) redirect('/auth/connexion?callbackUrl=/shop/profile')
+  if (userResult.status === 'rejected') {
+    logProfilePageError('USER_QUERY', userResult.reason)
+  }
+  if (wishlistCountResult.status === 'rejected') {
+    logProfilePageError('WISHLIST_COUNT', wishlistCountResult.reason)
+  }
+  if (recentOrdersResult.status === 'rejected') {
+    logProfilePageError('RECENT_ORDERS', recentOrdersResult.reason)
+  }
+  if (suggestionsResult.status === 'rejected') {
+    logProfilePageError('SUGGESTIONS', suggestionsResult.reason)
+  }
+
+  const user =
+    userResult.status === 'fulfilled' && userResult.value
+      ? {
+          ...userResult.value,
+          role: session.user.role ?? 'CUSTOMER',
+        }
+      : {
+          id: userId,
+          name: session.user.name ?? '',
+          email: session.user.email ?? '',
+          phone: '',
+          role: session.user.role ?? 'CUSTOMER',
+        }
+
+  const wishlistCount = wishlistCountResult.status === 'fulfilled' ? wishlistCountResult.value : 0
+  const recentOrders = recentOrdersResult.status === 'fulfilled' ? recentOrdersResult.value : []
+  const suggestions = suggestionsResult.status === 'fulfilled' ? suggestionsResult.value : []
+
+  if (!user.email) redirect('/auth/connexion?callbackUrl=/shop/profile')
 
   const cardProducts = suggestions.map((p) => ({
     id: p.id,

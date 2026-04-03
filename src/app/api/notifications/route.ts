@@ -1,4 +1,4 @@
-import { NotificationType } from '@prisma/client'
+import { NotificationType, Prisma } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { auth } from '@/lib/auth'
@@ -30,18 +30,38 @@ function parseTypes(raw: string | null) {
   return values.length > 0 ? values : undefined
 }
 
-export async function GET(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+function normalizeNotificationType(value: string | null | undefined): NotificationType {
+  return Object.values(NotificationType).includes(value as NotificationType)
+    ? (value as NotificationType)
+    : 'SYSTEM'
+}
+
+function serializeNotification(item: {
+  id: string
+  type: string | NotificationType | null
+  title: string
+  body: string
+  url: string | null
+  data: Prisma.JsonValue | null
+  readAt: Date | string | null
+  createdAt: Date | string
+}) {
+  return {
+    id: item.id,
+    type: normalizeNotificationType(item.type),
+    title: item.title,
+    body: item.body,
+    url: item.url,
+    data: item.data ?? null,
+    readAt:
+      item.readAt instanceof Date ? item.readAt.toISOString() : typeof item.readAt === 'string' ? item.readAt : null,
+    createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : String(item.createdAt),
   }
+}
 
-  const { searchParams } = new URL(req.url)
-  const limit = Math.min(Math.max(Number(searchParams.get('limit') ?? 12), 1), 40)
-  const types = parseTypes(searchParams.get('types'))
-
+async function fetchNotificationsViaPrisma(userId: string, limit: number, types?: NotificationType[]) {
   const where = {
-    userId: session.user.id,
+    userId,
     ...(types ? { type: { in: types } } : {}),
   }
 
@@ -63,14 +83,14 @@ export async function GET(req: NextRequest) {
     }),
     prisma.notification.count({
       where: {
-        userId: session.user.id,
+        userId,
         readAt: null,
       },
     }),
     prisma.notification.groupBy({
       by: ['type'],
       where: {
-        userId: session.user.id,
+        userId,
         readAt: null,
       },
       _count: {
@@ -84,43 +104,141 @@ export async function GET(req: NextRequest) {
     unreadByType[group.type] = group._count._all
   }
 
-  return NextResponse.json({
-    notifications,
+  return {
+    notifications: notifications.map(serializeNotification),
     unreadCount,
     unreadByType,
-  })
+  }
+}
+
+async function fetchNotificationsViaSql(userId: string, limit: number, types?: NotificationType[]) {
+  const listTypeClause =
+    types && types.length > 0
+      ? Prisma.sql`AND type::text IN (${Prisma.join(types)})`
+      : Prisma.empty
+
+  const [notifications, unreadCountRows, groupedUnreadRows] = await Promise.all([
+    prisma.$queryRaw<
+      Array<{
+        id: string
+        type: string | null
+        title: string
+        body: string
+        url: string | null
+        data: Prisma.JsonValue | null
+        readAt: Date | null
+        createdAt: Date
+      }>
+    >(Prisma.sql`
+      SELECT
+        id,
+        type::text AS type,
+        title,
+        body,
+        url,
+        data,
+        "readAt",
+        "createdAt"
+      FROM "notifications"
+      WHERE "userId" = ${userId}
+      ${listTypeClause}
+      ORDER BY "createdAt" DESC
+      LIMIT ${limit}
+    `),
+    prisma.$queryRaw<Array<{ count: number }>>(Prisma.sql`
+      SELECT COUNT(*)::int AS count
+      FROM "notifications"
+      WHERE "userId" = ${userId}
+        AND "readAt" IS NULL
+    `),
+    prisma.$queryRaw<Array<{ type: string | null; count: number }>>(Prisma.sql`
+      SELECT type::text AS type, COUNT(*)::int AS count
+      FROM "notifications"
+      WHERE "userId" = ${userId}
+        AND "readAt" IS NULL
+      GROUP BY type::text
+    `),
+  ])
+
+  const unreadByType = { ...EMPTY_COUNTS }
+  for (const group of groupedUnreadRows) {
+    const type = normalizeNotificationType(group.type)
+    unreadByType[type] += Number(group.count ?? 0)
+  }
+
+  return {
+    notifications: notifications.map(serializeNotification),
+    unreadCount: Number(unreadCountRows[0]?.count ?? 0),
+    unreadByType,
+  }
+}
+
+export async function GET(req: NextRequest) {
+  const session = await auth()
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Non authentifie' }, { status: 401 })
+  }
+
+  const { searchParams } = new URL(req.url)
+  const rawLimit = Number(searchParams.get('limit') ?? 12)
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 40) : 12
+  const types = parseTypes(searchParams.get('types'))
+
+  try {
+    const result = await fetchNotificationsViaPrisma(session.user.id, limit, types)
+    return NextResponse.json(result)
+  } catch (error) {
+    console.error('[NOTIFICATIONS_GET_PRISMA_FAILED]', error)
+  }
+
+  try {
+    const result = await fetchNotificationsViaSql(session.user.id, limit, types)
+    return NextResponse.json(result)
+  } catch (error) {
+    console.error('[NOTIFICATIONS_GET_SQL_FAILED]', error)
+    return NextResponse.json({
+      notifications: [],
+      unreadCount: 0,
+      unreadByType: EMPTY_COUNTS,
+    })
+  }
 }
 
 export async function PATCH(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Non authentifie' }, { status: 401 })
+    }
+
+    const body = await req.json().catch(() => ({}))
+    const parsed = markAllSchema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Donnees invalides' }, { status: 400 })
+    }
+
+    const result = await prisma.notification.updateMany({
+      where: {
+        userId: session.user.id,
+        readAt: null,
+        ...(parsed.data.types?.length
+          ? {
+              type: {
+                in: parsed.data.types,
+              },
+            }
+          : {}),
+      },
+      data: {
+        readAt: new Date(),
+      },
+    })
+
+    return NextResponse.json({
+      updatedCount: result.count,
+    })
+  } catch (error) {
+    console.error('[NOTIFICATIONS_PATCH_FAILED]', error)
+    return NextResponse.json({ error: 'Impossible de mettre a jour les notifications' }, { status: 500 })
   }
-
-  const body = await req.json().catch(() => ({}))
-  const parsed = markAllSchema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Données invalides' }, { status: 400 })
-  }
-
-  const result = await prisma.notification.updateMany({
-    where: {
-      userId: session.user.id,
-      readAt: null,
-      ...(parsed.data.types?.length
-        ? {
-            type: {
-              in: parsed.data.types,
-            },
-          }
-        : {}),
-    },
-    data: {
-      readAt: new Date(),
-    },
-  })
-
-  return NextResponse.json({
-    updatedCount: result.count,
-  })
 }

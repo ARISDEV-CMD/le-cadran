@@ -7,7 +7,7 @@ export type NotificationDeliveryResult = {
   tokens: number
   successCount: number
   failureCount: number
-  skipped?: 'no_tokens'
+  skipped?: 'no_tokens' | 'firebase_unavailable'
   notificationId?: string
 }
 
@@ -91,7 +91,7 @@ if (!admin.apps.length) {
   try {
     admin.initializeApp({
       credential: admin.credential.cert({
-        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+        projectId: process.env.FIREBASE_PROJECT_ID ?? process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
         privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
       }),
@@ -121,6 +121,17 @@ async function sendMulticastToTokens(
   body: string,
   data?: NotificationData
 ): Promise<NotificationDeliveryResult> {
+  if (!admin.apps.length) {
+    console.error('[FCM-ADMIN] Firebase admin is not initialized. Push notification skipped.')
+    return {
+      success: false,
+      tokens: tokens.length,
+      successCount: 0,
+      failureCount: 0,
+      skipped: 'firebase_unavailable',
+    }
+  }
+
   if (tokens.length === 0) {
     return {
       success: false,
