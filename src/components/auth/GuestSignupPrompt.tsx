@@ -1,40 +1,37 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { cn } from '@/lib/utils'
 
 const STORAGE_KEY = 'lc_guest_signup_prompt_seen_v1'
 
-function buildCallbackUrl(pathname: string, searchParams: URLSearchParams | null) {
-  const query = searchParams?.toString()
-  return query ? `${pathname}?${query}` : pathname
-}
-
 export default function GuestSignupPrompt() {
   const { data: session, status } = useSession()
   const pathname = usePathname()
-  const searchParams = useSearchParams()
   const [mounted, setMounted] = useState(false)
   const [open, setOpen] = useState(false)
+  const [callbackUrl, setCallbackUrl] = useState('/')
 
   const isAuthPage =
     pathname.startsWith('/auth/') ||
     pathname.startsWith('/admin') ||
     pathname.startsWith('/api/')
 
-  const callbackUrl = useMemo(
-    () => buildCallbackUrl(pathname, searchParams),
-    [pathname, searchParams]
-  )
-
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  useEffect(() => {
+    if (!mounted) return
+
+    const query = window.location.search || ''
+    setCallbackUrl(`${pathname}${query}`)
+  }, [mounted, pathname])
 
   useEffect(() => {
     if (!mounted) return

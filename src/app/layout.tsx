@@ -72,7 +72,9 @@ export default function RootLayout({
         </noscript>
         <AuthProvider>
           <PushNotificationManager />
-          <GuestSignupPrompt />
+          <Suspense fallback={null}>
+            <GuestSignupPrompt />
+          </Suspense>
           {children}
           <CookieConsent />
           <Suspense fallback={null}>
