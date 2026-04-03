@@ -22,7 +22,8 @@ function getSiteUrl() {
 }
 
 function getEmailFrom() {
-  return process.env.EMAIL_FROM || 'Le Cadran <onboarding@resend.dev>'
+  const from = process.env.EMAIL_FROM || 'onboarding@resend.dev'
+  return `Le Cadran <${from}>`
 }
 
 function getReplyTo() {
@@ -78,44 +79,84 @@ function getJourneyContent(type: EmailJourney, firstName: string, siteUrl: strin
 }
 
 function renderEmailHtml(payload: ReturnType<typeof getJourneyContent>) {
+  const gold = '#C9A84C'
+  const midnight = '#0F1628'
+  const offWhite = '#FAFAF8'
+  const border = '#E8E2D5'
+
   return `
-  <div style="margin:0;padding:32px 16px;background:#050505;font-family:Arial,Helvetica,sans-serif;color:#f4efe3;">
-    <div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0;">
-      ${payload.preview}
-    </div>
-    <div style="max-width:640px;margin:0 auto;background:#111111;border:1px solid rgba(201,168,76,0.25);">
-      <div style="padding:28px 28px 18px;border-bottom:1px solid rgba(201,168,76,0.12);background:linear-gradient(135deg,#141414 0%,#0a0a0a 100%);">
-        <div style="font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:#c9a84c;margin-bottom:14px;">Le Cadran</div>
-        <h1 style="margin:0 0 12px;font-size:28px;line-height:1.2;color:#ffffff;font-family:Georgia,serif;">${payload.title}</h1>
-        <p style="margin:0;color:#c5c9cf;font-size:15px;line-height:1.7;">${payload.intro}</p>
-      </div>
+  <!DOCTYPE html>
+  <html>
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>${payload.title}</title>
+    </head>
+    <body style="margin:0;padding:0;background-color:${offWhite};font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;color:${midnight};">
+      <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:${offWhite};">
+        <tr>
+          <td align="center" style="padding: 40px 16px;">
+            <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border:1px solid ${border};border-radius:8px;overflow:hidden;box-shadow:0 4px 12px rgba(15, 22, 40, 0.04);">
+              <!-- Header -->
+              <tr>
+                <td style="padding: 40px 40px 30px;background:linear-gradient(135deg, ${midnight} 0%, #1c2e5e 100%);text-align:center;">
+                  <div style="font-size:12px;letter-spacing:0.3em;text-transform:uppercase;color:${gold};margin-bottom:16px;font-weight:bold;">Le Cadran</div>
+                  <h1 style="margin:0;font-size:26px;color:#ffffff;font-family:'Playfair Display', Georgia, serif;font-weight:700;line-height:1.2;">${payload.title}</h1>
+                </td>
+              </tr>
+              
+              <!-- Content -->
+              <tr>
+                <td style="padding: 40px;">
+                  <p style="margin:0 0 24px;font-size:16px;line-height:1.6;color:${midnight};">
+                    ${payload.intro}
+                  </p>
+                  
+                  <div style="padding:24px;background-color:${offWhite};border:1px solid ${border};border-radius:4px;margin-bottom:30px;">
+                    <div style="font-size:15px;line-height:1.7;color:${midnight};">
+                      ${payload.highlight}
+                    </div>
+                  </div>
 
-      <div style="padding:28px;">
-        <div style="padding:18px;border:1px solid rgba(201,168,76,0.18);background:rgba(201,168,76,0.06);color:#efe2b2;font-size:15px;line-height:1.7;">
-          ${payload.highlight}
-        </div>
+                  <div style="text-align:center;margin-top:32px;">
+                    <a href="${payload.primaryHref}" style="display:inline-block;padding:16px 32px;background-color:${midnight};color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:0.15em;text-transform:uppercase;font-weight:700;border-radius:4px;">
+                      ${payload.primaryLabel}
+                    </a>
+                    <a href="${payload.secondaryHref}" style="display:inline-block;margin-left:10px;padding:15px 30px;border:1px solid ${border};color:${midnight};text-decoration:none;font-size:13px;letter-spacing:0.15em;text-transform:uppercase;font-weight:600;border-radius:4px;">
+                      ${payload.secondaryLabel}
+                    </a>
+                  </div>
 
-        <div style="margin-top:26px;">
-          <a href="${payload.primaryHref}" style="display:inline-block;padding:14px 22px;background:#c9a84c;color:#111111;text-decoration:none;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;font-weight:700;">
-            ${payload.primaryLabel}
-          </a>
-          <a href="${payload.secondaryHref}" style="display:inline-block;margin-left:10px;padding:14px 22px;border:1px solid rgba(201,168,76,0.4);color:#f4efe3;text-decoration:none;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;">
-            ${payload.secondaryLabel}
-          </a>
-        </div>
+                  <p style="margin:32px 0 0;font-size:14px;line-height:1.6;color:#64748b;">
+                    ${payload.closing}
+                  </p>
+                </td>
+              </tr>
 
-        <p style="margin:26px 0 0;color:#c5c9cf;font-size:14px;line-height:1.7;">${payload.closing}</p>
-      </div>
-
-      <div style="padding:20px 28px;border-top:1px solid rgba(201,168,76,0.12);background:#0a0a0a;">
-        <p style="margin:0 0 10px;font-size:12px;letter-spacing:0.2em;text-transform:uppercase;color:#c9a84c;">Besoin d'aide ?</p>
-        <p style="margin:0;color:#a8b5c1;font-size:13px;line-height:1.7;">
-          WhatsApp: ${CONTACT.whatsappDisplay}<br />
-          Email: ${CONTACT.email}
-        </p>
-      </div>
-    </div>
-  </div>`
+              <!-- Footer -->
+              <tr>
+                <td style="padding:30px 40px;background-color:#fcfcfb;border-top:1px solid ${border};">
+                  <p style="margin:0 0 12px;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:${gold};font-weight:bold;">Besoin d'aide ?</p>
+                  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td style="font-size:13px;line-height:1.6;color:#64748b;">
+                        WhatsApp: <a href="https://wa.me/${CONTACT.whatsappDigits}" style="color:${midnight};text-decoration:none;font-weight:600;">${CONTACT.whatsappDisplay}</a><br />
+                        Email: <a href="mailto:${CONTACT.email}" style="color:${midnight};text-decoration:none;font-weight:600;">${CONTACT.email}</a>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+            
+            <p style="margin-top:24px;font-size:12px;color:#94a3b8;text-align:center;">
+              &copy; ${new Date().getFullYear()} Le Cadran. Tous droits réservés.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </body>
+  </html>`
 }
 
 function renderEmailText(payload: ReturnType<typeof getJourneyContent>) {
