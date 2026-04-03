@@ -1,6 +1,1 @@
-{
-  "/api/notifications/route": "app/api/notifications/route.js",
-  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
-  "/auth/login/page": "app/auth/login/page.js",
-  "/(main)/page": "app/(main)/page.js"
-}
+{}

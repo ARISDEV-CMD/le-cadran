@@ -15,7 +15,7 @@ import ProductCard from '@/components/shop/ProductCard'
 import OffersProductCarousel from '@/components/shop/OffersProductCarousel'
 import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG } from '@/lib/home-sections'
 import { cn, formatPrice, getDiscountPercent, getPreferredProductImageUrl } from '@/lib/utils'
-import ScrollTranslateIn from '@/components/motion/ScrollTranslateIn'
+import ScrollFocusIn from '@/components/motion/ScrollFocusIn'
 
 export const revalidate = 300
 
@@ -388,20 +388,19 @@ export default async function ShopHomePage() {
               const theme = sideCardThemes[index % sideCardThemes.length]
 
               return (
-                <ScrollTranslateIn key={product.id} index={index} distance={34}>
+                <ScrollFocusIn key={product.id} index={index}>
                   <Link
-                  key={product.id}
-                  href={`/shop/products/${product.slug}`}
-                  className={cn(
-                    'group relative min-h-[116px] overflow-hidden rounded-[10px] px-4 py-3 transition-all hover:-translate-y-0.5 sm:min-h-[126px] sm:rounded-[12px] sm:px-5 sm:py-3.5',
-                    theme.card
-                  )}
+                    href={`/shop/products/${product.slug}`}
+                    className={cn(
+                      'group relative min-h-[116px] overflow-hidden rounded-[10px] px-4 py-3 transition-all hover:-translate-y-0.5 sm:min-h-[126px] sm:rounded-[12px] sm:px-5 sm:py-3.5',
+                      theme.card
+                    )}
                   >
-                  {discount > 0 ? (
-                    <span className={cn('absolute right-3 top-3 z-20 inline-flex rounded-full px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] sm:right-4 sm:top-4', theme.discount)}>
-                      -{discount}%
-                    </span>
-                  ) : null}
+                    {discount > 0 ? (
+                      <span className={cn('absolute right-3 top-3 z-20 inline-flex rounded-full px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] sm:right-4 sm:top-4', theme.discount)}>
+                        -{discount}%
+                      </span>
+                    ) : null}
 
                   <div className="absolute inset-y-0 right-0 w-[36%] overflow-hidden">
                     {product.image ? (
@@ -450,7 +449,7 @@ export default async function ShopHomePage() {
                     </div>
                   </div>
                   </Link>
-                </ScrollTranslateIn>
+                </ScrollFocusIn>
               )
             })}
           </div>
@@ -459,28 +458,24 @@ export default async function ShopHomePage() {
         {/* Promo Banners Grid - Iziway style */}
         <div className="mx-auto max-w-[1320px] px-3 sm:px-6">
           <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-            <ScrollTranslateIn distance={30}>
-              <Link href="/catalogue?featured=true" className="group relative block aspect-[2.35/1] overflow-hidden rounded-[10px] bg-slate-100 sm:aspect-[2.4/1] sm:rounded-[12px]">
-                <Image
-                  src="/images/banair/seconde_banair.png"
-                  alt="Promotion 1"
-                  fill
-                  className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-                />
-                <div className="absolute inset-0 bg-black/5 transition-colors group-hover:bg-black/0" />
-              </Link>
-            </ScrollTranslateIn>
-            <ScrollTranslateIn index={1} distance={30}>
-              <Link href="/catalogue?sort=newest" className="group relative block aspect-[2.35/1] overflow-hidden rounded-[10px] bg-slate-100 sm:aspect-[2.4/1] sm:rounded-[12px]">
-                <Image
-                  src="/images/banair/car_banair.png"
-                  alt="Promotion 2"
-                  fill
-                  className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-                />
-                <div className="absolute inset-0 bg-black/5 transition-colors group-hover:bg-black/0" />
-              </Link>
-            </ScrollTranslateIn>
+            <Link href="/catalogue?featured=true" className="group relative block aspect-[2.35/1] overflow-hidden rounded-[10px] bg-slate-100 sm:aspect-[2.4/1] sm:rounded-[12px]">
+              <Image
+                src="/images/banair/seconde_banair.png"
+                alt="Promotion 1"
+                fill
+                className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+              />
+              <div className="absolute inset-0 bg-black/5 transition-colors group-hover:bg-black/0" />
+            </Link>
+            <Link href="/catalogue?sort=newest" className="group relative block aspect-[2.35/1] overflow-hidden rounded-[10px] bg-slate-100 sm:aspect-[2.4/1] sm:rounded-[12px]">
+              <Image
+                src="/images/banair/car_banair.png"
+                alt="Promotion 2"
+                fill
+                className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+              />
+              <div className="absolute inset-0 bg-black/5 transition-colors group-hover:bg-black/0" />
+            </Link>
           </div>
         </div>
       </section>
@@ -585,9 +580,9 @@ export default async function ShopHomePage() {
 
               <div className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-4 xl:gap-3">
                 {featuredCards.map((product, index) => (
-                  <ScrollTranslateIn key={product.id} index={index}>
+                  <ScrollFocusIn key={product.id} index={index}>
                     <ProductCard {...product} flat />
-                  </ScrollTranslateIn>
+                  </ScrollFocusIn>
                 ))}
               </div>
 
