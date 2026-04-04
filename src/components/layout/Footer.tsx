@@ -48,7 +48,7 @@ export default function Footer() {
     >
       <div className="border-b border-[#e7edf5] bg-[#f7fafc]" />
 
-      <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 lg:hidden">
+      <div className="mx-auto max-w-[1320px] px-1.5 py-8 sm:px-6 lg:hidden">
         <div className="overflow-hidden rounded-[14px] bg-white shadow-[0_20px_40px_rgba(13,27,62,0.08)]">
           <div className="border-b border-[#edf2f7] px-5 py-5">
             <div className="space-y-3">
@@ -300,7 +300,7 @@ export default function Footer() {
           </a>
         </div>
 
-        <div className="mx-auto flex max-w-[1320px] flex-col gap-3 px-4 py-5 text-xs text-[#65718a] sm:px-6 md:flex-row md:items-center md:justify-between">
+        <div className="mx-auto flex max-w-[1320px] flex-col gap-3 px-1.5 py-5 text-xs text-[#65718a] sm:px-6 md:flex-row md:items-center md:justify-between">
           <p>Copyright {new Date().getFullYear()} Le Cadran. Tous droits reserves.</p>
         </div>
       </div>

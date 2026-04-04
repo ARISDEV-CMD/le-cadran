@@ -43,7 +43,7 @@ function OfferProductTile({
   return (
     <Link
       href={`/shop/products/${product.slug}`}
-      className="flex h-full flex-col overflow-hidden rounded-[12px] border border-[#f2f5f9] bg-white transition-colors hover:border-[#dbe3ec]"
+      className="flex h-full flex-col overflow-hidden rounded-[12px] border-[#f2f5f9] bg-white transition-colors hover:border-[#dbe3ec]"
     >
       <div className={cn('relative overflow-hidden bg-white', compact ? 'aspect-[1/1.1]' : 'aspect-square')}>
         {product.image ? (

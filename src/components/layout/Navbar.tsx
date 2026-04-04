@@ -270,7 +270,7 @@ export default function Navbar({
 
   const renderPrimaryNav = (mode: 'static' | 'sticky') => {
     const content = (
-      <nav className="mx-auto max-w-[1320px] px-4 sm:px-5">
+      <nav className="mx-auto max-w-[1320px] px-1.5 sm:px-5">
         <div className="flex h-[60px] items-center justify-between gap-2 lg:h-[66px]">
           <div className="flex flex-1 items-center lg:hidden">
             <button
@@ -453,7 +453,7 @@ export default function Navbar({
         </AnimatePresence>
 
         <div className="hidden bg-[#0d1b3e] pb-1 lg:block">
-          <div className="mx-auto flex h-10 max-w-[1320px] items-center gap-1 px-4 sm:px-5">
+          <div className="mx-auto flex h-10 max-w-[1320px] items-center gap-1 px-1.5 sm:px-5">
             <button
               type="button"
               onClick={() => setActiveRootSlug((current) => (current ? null : roots[0]?.slug ?? null))}

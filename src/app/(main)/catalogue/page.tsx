@@ -85,7 +85,7 @@ export default async function CataloguePage({
         }}
       />
       <div className="page-shell pt-4 pb-0 sm:pt-7 sm:pb-0">
-        <div className="px-1 py-2 sm:px-0 sm:py-3">
+        <div className="px-0 py-2 sm:px-0 sm:py-3">
           <p className="page-kicker text-[10px] sm:text-[11px]">Catalogue</p>
           <h1 className="mt-2 text-[1.5rem] font-bold leading-tight text-[#0d1b3e] sm:mt-2.5 sm:text-[2.2rem] md:page-title">
             Notre collection

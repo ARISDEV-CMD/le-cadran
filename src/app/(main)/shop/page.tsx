@@ -88,19 +88,24 @@ function SectionHeader({
   description,
   href,
   cta = 'Voir tout',
+  badge,
 }: {
   eyebrow: string
   title: string
   description: string
   href?: string
   cta?: string
+  badge?: React.ReactNode
 }) {
   return (
     <div className="mb-2 flex flex-col gap-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="hidden flex-col gap-4 lg:flex lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
           <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-emerald">{eyebrow}</p>
-          <h2 className="mt-2 font-playfair text-2xl font-bold text-midnight sm:text-4xl">{title}</h2>
+          <h2 className="mt-2 flex items-center gap-3 font-playfair text-2xl font-bold text-midnight sm:text-4xl">
+            {title}
+            {badge}
+          </h2>
           <p className="mt-3 hidden text-sm leading-6 text-[#546179] sm:block">{description}</p>
         </div>
 
@@ -117,7 +122,10 @@ function SectionHeader({
       {/* Mobile-only compact header style (Iziway) */}
       {href ? (
         <div className="flex items-center justify-between rounded-md bg-[#f0f2f5] px-4 py-3 lg:hidden">
-          <span className="text-sm font-bold uppercase tracking-wider text-midnight">{title}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-bold uppercase tracking-wider text-midnight">{title}</span>
+            {badge}
+          </div>
           <Link href={href} className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-widest text-[#24bcb8]">
             {cta}
             <ChevronRight size={14} />
@@ -125,7 +133,10 @@ function SectionHeader({
         </div>
       ) : (
         <div className="rounded-md bg-[#f0f2f5] px-4 py-3 lg:hidden">
-           <span className="text-sm font-bold uppercase tracking-wider text-midnight">{title}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-bold uppercase tracking-wider text-midnight">{title}</span>
+            {badge}
+          </div>
         </div>
       )}
     </div>
@@ -384,7 +395,7 @@ export default async function ShopHomePage() {
             </div>
           </Link>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-1 md:gap-3 lg:gap-4">
+          <div className="hidden md:grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-1 md:gap-3 lg:gap-4">
             {sideProducts.map((product, index) => {
               const discount = getDiscountPercent(product.price, product.comparePrice ?? 0)
               const theme = sideCardThemes[index % sideCardThemes.length]
@@ -610,6 +621,12 @@ export default async function ShopHomePage() {
               <SectionHeader
                 eyebrow="Tendance"
                 title="Nos top ventes"
+                badge={
+                  <div className="inline-flex items-center gap-1.5 rounded-full border-[#d7deec] bg-white px-2 py-1 text-[10px] font-bold tracking-tight text-[#55627a]">
+                    <span>Sponsorisé</span>
+                    <span className="text-[12px] opacity-70">ⓘ</span>
+                  </div>
+                }
                 description="Classement automatique basé sur les commandes confirmées, en préparation, expédiées ou livrées."
                 href="/catalogue"
               />

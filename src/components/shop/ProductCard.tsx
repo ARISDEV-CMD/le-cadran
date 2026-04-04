@@ -16,6 +16,7 @@ import toast from 'react-hot-toast'
 import { useCart } from '@/hooks/useCart'
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils'
 import { motion } from 'framer-motion'
+import ImageLightbox, { ZoomIcon } from './ImageLightbox'
 
 interface ProductCardProps {
   id: string
@@ -59,6 +60,7 @@ export default function ProductCard({
   const [isNavigating, setIsNavigating] = useState(false)
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const [failedImageUrls, setFailedImageUrls] = useState<string[]>([])
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false)
 
   const hasPrefetchedRef = useRef(false)
   const navigationResetRef = useRef<number | null>(null)
@@ -378,6 +380,7 @@ export default function ProductCard({
             </div>
           </>
         )}
+        <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsLightboxOpen(true); }} className="absolute right-2 top-2 z-40 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#0d1b3e] shadow-[0_4px_12px_rgba(15,23,42,0.12)] transition-all hover:scale-[1.1] hover:bg-white active:scale-95 sm:h-10 sm:w-10" aria-label="Agrandir l`'image"><ZoomIcon className="h-4 w-4" /></button>
       </div>
 
       <div className="absolute left-2 top-2 z-40 flex max-w-[42%] flex-col gap-1 sm:left-2.5 sm:top-2.5 sm:max-w-none">
@@ -502,6 +505,14 @@ export default function ProductCard({
           )}
         </div>
       </div>
+
+      <ImageLightbox
+        isOpen={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        images={availableImageUrls}
+        initialIndex={currentImageIndex}
+        productName={name}
+      />
     </motion.div>
   )
 }

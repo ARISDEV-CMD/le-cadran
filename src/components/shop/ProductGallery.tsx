@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Product3DViewer from './Product3DViewer'
+import ImageLightbox, { ZoomIcon } from './ImageLightbox'
 
 interface Img {
   id: string
@@ -125,8 +126,8 @@ export default function ProductGallery({
               onLoadingComplete={() => setImageLoaded(true)}
               priority
             />
-            <div className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-dark-700/60 opacity-100 transition-opacity sm:right-4 sm:top-4 sm:h-9 sm:w-9 sm:opacity-0 sm:group-hover:opacity-100">
-              <ZoomIn size={16} className="text-white" />
+            <div className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#0d1b3e] shadow-lg opacity-100 transition-opacity sm:right-4 sm:top-4 sm:h-11 sm:w-11 sm:opacity-0 sm:group-hover:opacity-100">
+              <ZoomIcon className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             {images.length > 1 && (
               <>
@@ -187,55 +188,13 @@ export default function ProductGallery({
         </div>
       )}
 
-      {zoomed && images.length > 0 && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-dark-700/95 p-4"
-          onClick={() => setZoomed(false)}
-        >
-          <div
-            className="relative aspect-square max-h-[90vh] w-full max-w-3xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Image src={images[active].url} alt={productName} fill className="object-contain" />
-          </div>
-
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              setZoomed(false)
-            }}
-            className="absolute right-6 top-6 flex h-11 w-11 items-center justify-center rounded-full bg-dark-500/80 transition-colors hover:bg-dark-400"
-            aria-label="Fermer l'image"
-          >
-            <X size={20} className="text-white" />
-          </button>
-
-          {images.length > 1 && (
-            <>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  prev()
-                }}
-                className="absolute left-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-dark-500 transition-colors hover:bg-dark-400"
-                aria-label="Image precedente"
-              >
-                <ChevronLeft className="text-white" />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  next()
-                }}
-                className="absolute right-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-dark-500 transition-colors hover:bg-dark-400"
-                aria-label="Image suivante"
-              >
-                <ChevronRight className="text-white" />
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      <ImageLightbox
+        isOpen={zoomed}
+        onClose={() => setZoomed(false)}
+        images={images.map(img => img.url)}
+        initialIndex={active}
+        productName={productName}
+      />
     </div>
   )
 }

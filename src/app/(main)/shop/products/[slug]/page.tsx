@@ -123,7 +123,7 @@ export default async function ProductPage({ params }: PageProps) {
         </nav>
 
         {/* ── Product ── */}
-        <div className="grid grid-cols-1 gap-5 rounded-[14px] bg-white p-3.5 sm:rounded-xl sm:p-5 lg:grid-cols-2 lg:gap-10 xl:gap-16 xl:p-8">
+        <div className="grid grid-cols-1 gap-5 rounded-[14px] bg-white p-2.5 sm:rounded-xl sm:p-5 lg:grid-cols-2 lg:gap-10 xl:gap-16 xl:p-8">
           <ProductGallery images={product.images as any} productName={product.name} videoUrl={(product as any).videoUrl} model3dUrl={(product as any).model3dUrl} />
           <ProductInfo product={product as any} isVipLocked={isVipLocked} minVipLevel={minVipLevel} />
         </div>

@@ -357,6 +357,9 @@ h1, h2, h3, h4, h5 {
   margin: 0 auto;
   padding: 0 24px;
 }
+@media (max-width: 767px) {
+  .page-shell { padding: 0 6px; }
+}
 
 .surface-card {
   background: #ffffff;
@@ -426,6 +429,9 @@ h1, h2, h3, h4, h5 {
   max-width: 1280px;
   margin: 0 auto;
   padding: 0 24px;
+}
+@media (max-width: 767px) {
+  .container-redesign { padding: 0 6px; }
 }
 
 /* ── Redesign section headers ── */
