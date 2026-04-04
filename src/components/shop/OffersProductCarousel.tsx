@@ -7,6 +7,8 @@ import useEmblaCarousel from 'embla-carousel-react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils'
+import StarRating, { getMockRating } from './StarRating'
+import { useMemo } from 'react'
 
 type OfferProduct = {
   id: string
@@ -33,6 +35,7 @@ function OfferProductTile({
   product: OfferProduct
   compact?: boolean
 }) {
+  const mockRating = useMemo(() => getMockRating(product.id), [product.id])
   const discount = getDiscountPercent(product.price, product.comparePrice ?? 0)
   const teaser =
     product.description?.replace(/\s+/g, ' ').trim() ||
@@ -43,7 +46,7 @@ function OfferProductTile({
   return (
     <Link
       href={`/shop/products/${product.slug}`}
-      className="flex h-full flex-col overflow-hidden rounded-[12px] border-[#f2f5f9] bg-white transition-colors hover:border-[#dbe3ec]"
+      className="group flex h-full flex-col overflow-hidden rounded-[12px] border-[#f2f5f9] bg-white transition-all hover:border-[#dbe3ec]"
     >
       <div className={cn('relative overflow-hidden bg-white', compact ? 'aspect-[1/1.1]' : 'aspect-square')}>
         {product.image ? (
@@ -51,7 +54,7 @@ function OfferProductTile({
             src={product.image}
             alt={product.name}
             fill
-            className={cn('object-contain', compact ? 'p-2.5 sm:p-3' : 'p-4 sm:p-5')}
+            className={cn('object-contain transition-transform duration-500 group-hover:scale-110', compact ? 'p-2.5 sm:p-3' : 'p-4 sm:p-5')}
             sizes={compact ? '(max-width: 768px) 50vw, 220px' : '(max-width: 1024px) 38vw, 230px'}
           />
         ) : (
@@ -61,7 +64,7 @@ function OfferProductTile({
 
       <div className={cn('flex flex-1 flex-col', compact ? 'px-3 pb-3 pt-2.5' : 'px-4 pb-4 pt-3')}>
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <span className="inline-flex max-w-full truncate rounded-[4px] bg-[#1ecfc4]/18 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.08em] text-[#0f8f85] sm:px-2 sm:py-1 sm:text-[10px]">
+          <span className="inline-flex max-w-full truncate rounded-[4px] bg-[#0f8f85]/10 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.08em] text-[#0f8f85] sm:px-2 sm:py-1 sm:text-[10px]">
             {product.brand || product.category}
           </span>
           {product.stock > 0 ? (
@@ -69,9 +72,15 @@ function OfferProductTile({
           ) : null}
         </div>
 
-        <h4 className={cn('mt-2.5 font-semibold text-[#1a2440]', compact ? 'line-clamp-2 text-[0.9rem] leading-5' : 'line-clamp-3 text-[0.98rem] leading-6')}>
+        <h4 className={cn('mt-2 font-semibold text-[#1a2440] transition-colors group-hover:text-[#0f8f85]', compact ? 'line-clamp-2 text-[0.88rem] leading-snug' : 'line-clamp-3 text-[0.98rem] leading-6')}>
           {product.name}
         </h4>
+        <StarRating 
+          rating={mockRating.rating} 
+          reviewCount={mockRating.count} 
+          size={10} 
+          className="mt-1"
+        />
         <p className={cn('mt-1.5 line-clamp-2 text-[#55627a]', compact ? 'text-[11px] leading-4.5' : 'text-[12px] leading-5')}>
           {teaser}
         </p>

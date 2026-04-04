@@ -70,7 +70,7 @@ export default function CartDrawer() {
                 <div key={item.id} className="flex gap-3 border-b border-[#f1f5f9] pb-3 last:border-0 sm:pb-4">
                   {/* Image */}
                   <Link href={`/shop/products/${item.product.slug}`} onClick={closeCart}
-                    className="relative h-18 w-18 flex-shrink-0 overflow-hidden rounded-lg border border-[#e8e2d5] bg-white sm:h-20 sm:w-20">
+                    className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-[#e8e2d5] bg-white sm:h-20 sm:w-20">
                     <Image src={image} alt={item.product.name} fill className="object-contain" />
                   </Link>
 

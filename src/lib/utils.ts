@@ -118,8 +118,17 @@ export function generateReference(prefix: string): string {
 }
 
 export function getProductMainImage(
-  product: { images?: Array<{ url: string; isPrimary?: boolean; position?: number }> }
+  product: { 
+    images?: Array<{ url: string; isPrimary?: boolean; position?: number }>,
+    image?: string | null 
+  }
 ): string {
   const images = product.images ?? []
-  return getPreferredProductImageUrl(images) ?? '/images/placeholder.svg'
+  const preferred = getPreferredProductImageUrl(images)
+  if (preferred) return preferred
+  
+  // Fallback au champ image si la relation images est absente ou vide
+  if (product.image) return product.image
+  
+  return '/images/placeholder.svg'
 }

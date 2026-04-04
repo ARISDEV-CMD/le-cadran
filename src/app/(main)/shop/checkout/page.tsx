@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { useCart } from '@/hooks/useCart'
-import { formatPrice } from '@/lib/utils'
+import { formatPrice, getProductMainImage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import { CreditCard, Package, Check, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -380,17 +380,37 @@ export default function CheckoutPage() {
               <h2 className="mb-4 text-base font-bold text-[#0d1b3e] sm:mb-5">Résumé</h2>
 
               <div className="space-y-3 border-b border-[#f1f5f9] pb-4">
-                {items.slice(0, 3).map((item) => (
-                  <div key={item.id} className="flex justify-between gap-2 text-xs">
-                    <span className="text-[#637089] truncate flex-1 leading-5">
-                      {item.product.name}
-                      <span className="text-[#94a3b8]"> ×{item.quantity}</span>
-                    </span>
-                    <span className="text-[#0d1b3e] ml-2 font-bold whitespace-nowrap">
-                      {formatPrice((item.variant?.price ?? item.product.price) * item.quantity)}
-                    </span>
-                  </div>
-                ))}
+                {items.slice(0, 3).map((item) => {
+                  const image = getProductMainImage(item.product)
+                  const itemPrice = item.variant?.price ?? item.product.price
+
+                  return (
+                    <div key={item.id} className="flex items-center gap-3 text-xs">
+                      <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-md border border-[#f1f5f9] bg-white">
+                        <Image
+                          src={image}
+                          alt={item.product.name}
+                          fill
+                          className="object-contain"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex justify-between gap-2">
+                          <p className="text-[#0d1b3e] font-bold truncate leading-snug">
+                            {item.product.name}
+                          </p>
+                          <span className="text-[#0d1b3e] font-bold whitespace-nowrap">
+                            {formatPrice(itemPrice * item.quantity)}
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-[#637089] mt-0.5">
+                          Quantité: {item.quantity} 
+                          {item.variant && ` • ${item.variant.name}: ${item.variant.value}`}
+                        </p>
+                      </div>
+                    </div>
+                  )
+                })}
                 {items.length > 3 && (
                   <p className="text-[10px] text-[#94a3b8] italic">+{items.length - 3} article(s) supplémentaire(s)</p>
                 )}
