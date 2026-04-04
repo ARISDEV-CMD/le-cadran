@@ -15,6 +15,7 @@ import 'stream-chat-react/dist/css/v2/index.css' // Mode CSS moderne
 import { MessageCircle, X } from 'lucide-react'
 import { useSession } from 'next-auth/react'
 import { cn } from '@/lib/utils'
+import { toast } from 'react-hot-toast'
 
 const apiKey = process.env.NEXT_PUBLIC_STREAM_API_KEY || ''
 
@@ -92,10 +93,16 @@ export default function StreamChatWidget() {
         setChannel(supportChannel)
         setUnreadCount(supportChannel.state.unreadCount)
 
-        // Écouter les nouveaux messages pour mettre à jour le badge
+        // Écouter les nouveaux messages pour mettre à jour le badge et afficher un toast
         const handleNewMessage = (event: any) => {
           if (!isOpen && event.message?.user?.id !== authData.userId) {
             setUnreadCount((prev) => prev + 1)
+            
+            // Afficher une notification visuelle instantanée (Toast)
+            toast.success(`Message du support: ${event.message.text?.substring(0, 50)}${event.message.text?.length > 50 ? '...' : ''}`, {
+              duration: 4000,
+              icon: '💬',
+            })
           }
         }
 
