@@ -187,7 +187,7 @@ export default function NotificationBell({
                       type="button"
                       onClick={() => void handleNotificationClick(notification)}
                       className={cn(
-                        'w-full rounded-[16px] border px-4 py-3.5 text-left transition-colors',
+                        'w-full rounded-[16px] px-4 py-3.5 text-left transition-colors',
                         notification.readAt
                           ? 'border-[#e2e8f0] bg-white hover:border-[#d3deed] hover:bg-[#f8fafc]'
                           : 'border-[#cfeeed] bg-[#effdfc] hover:border-[#b8e4e1] hover:bg-[#f7fffe]'
