@@ -12,8 +12,7 @@ const firebaseConfig = {
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig)
 
-export const FCM_SERVICE_WORKER_PATH = '/firebase-messaging-sw.js?v=20260403'
-export const FCM_SERVICE_WORKER_SCOPE = '/firebase-cloud-messaging-push-scope'
+export const FCM_SERVICE_WORKER_PATH = '/firebase-messaging-sw.js?v=20260404'
 export const FCM_NOTIFICATION_ICON_PATH = '/favicon-192.png'
 export const FCM_NOTIFICATION_BADGE_PATH = '/favicon-192.png'
 
@@ -33,7 +32,6 @@ export const registerFirebaseMessagingServiceWorker = async () => {
   }
 
   return navigator.serviceWorker.register(FCM_SERVICE_WORKER_PATH, {
-    scope: FCM_SERVICE_WORKER_SCOPE,
     updateViaCache: 'none',
   })
 }
