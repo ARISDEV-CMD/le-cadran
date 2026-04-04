@@ -11,6 +11,7 @@ type SupportMessage = {
   sender: 'VISITOR' | 'ADMIN'
   body: string
   createdAt: string
+  sending?: boolean
 }
 
 export default function AdminSupportReplyForm({
@@ -34,6 +35,19 @@ export default function AdminSupportReplyForm({
     if (!body) return
     setLoading(true)
     onSyncStart?.()
+    
+    // UI Optimiste
+    const optimistic: SupportMessage = {
+      id: `temp-${Date.now()}`,
+      sender: 'ADMIN',
+      body,
+      createdAt: new Date().toISOString(),
+      sending: true,
+    }
+    
+    onSent?.(optimistic)
+    setDraft('')
+
     try {
       const res = await fetch(`/api/admin/support/conversations/${conversationId}/messages`, {
         method: 'POST',
@@ -42,14 +56,17 @@ export default function AdminSupportReplyForm({
       })
       const data = await res.json().catch(() => null)
       if (!res.ok) throw new Error(data?.error || 'Erreur')
-      setDraft('')
-      toast.success('Réponse envoyée')
+      
+      // Remplacer le message temp par le réel
       if (data?.message) {
-        onSent?.(data.message)
+        onSent?.({ ...data.message, id: optimistic.id }) // On garde l'ID temp pour le remplacement dans le parent
       }
+      
       emitSupportUpdated({ conversationId })
     } catch (err: any) {
       toast.error(err?.message ?? 'Impossible d’envoyer')
+      // L'UI parente devrait idéalement retirer le message temp, mais ici on va laisser onSent gérer ou rafraîchir
+      emitSupportUpdated({ conversationId }) 
     } finally {
       setLoading(false)
       onSyncEnd?.()

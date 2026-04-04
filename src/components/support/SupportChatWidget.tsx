@@ -8,12 +8,14 @@ import { Send, X, MessageSquare, ArrowLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useNotifications } from '@/hooks/useNotifications'
 import { emitSupportUpdated, subscribeToSupportUpdates } from '@/lib/live-updates'
+import toast from 'react-hot-toast'
 
 type SupportMessage = {
   id: string
   sender: 'VISITOR' | 'ADMIN'
   body: string
   createdAt: string
+  sending?: boolean
 }
 
 type SupportConversation = {
@@ -262,6 +264,7 @@ export default function SupportChatWidget() {
       sender: 'VISITOR',
       body: content,
       createdAt: new Date().toISOString(),
+      sending: true,
     }
 
     if (hasConversation && conversationId && token) {
@@ -272,11 +275,15 @@ export default function SupportChatWidget() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token, message: content }),
         })
+        
+        setSending(false) // Libérer l'UI dès que possible
+
         if (res.status === 401) {
           redirectToLogin()
           throw new Error('Non authentifié')
         }
         if (!res.ok) throw new Error('Erreur envoi')
+        
         const data = await res.json().catch(() => null)
         const created = data?.message as SupportMessage | undefined
         if (created?.id) {
@@ -285,10 +292,10 @@ export default function SupportChatWidget() {
         } else {
           void fetchConversation(conversationId, token)
         }
-      } catch {
-        setMessages((prev) => prev.filter((m) => m.id !== optimistic.id))
-      } finally {
+      } catch (err: any) {
         setSending(false)
+        setMessages((prev) => prev.filter((m) => m.id !== optimistic.id))
+        toast.error(err?.message ?? "Erreur d'envoi")
       }
       return
     }
@@ -392,7 +399,7 @@ export default function SupportChatWidget() {
                         <p className={cn('mt-1.5 text-[9px] tracking-[0.15em] uppercase font-bold',
                           isAdmin ? 'text-[#94a3b8]' : 'text-white/50'
                         )}>
-                          {isAdmin ? 'Le Cadran' : 'Vous'} • {formatTime(m.createdAt)}
+                          {isAdmin ? 'Le Cadran' : 'Vous'} • {m.sending ? 'Envoi…' : formatTime(m.createdAt)}
                         </p>
                       </div>
                     </div>

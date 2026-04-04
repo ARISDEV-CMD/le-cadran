@@ -93,10 +93,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ con
       },
     })
 
-    // Envoyer notification aux admins
+    // Envoyer notification aux admins (non-bloquant)
     try {
       const { sendNotificationToAdmins } = await import('@/lib/notifications')
-      await sendNotificationToAdmins(
+      void sendNotificationToAdmins(
         'Nouveau message support',
         `Un visiteur a écrit : "${message.body.substring(0, 50)}..."`,
         { conversationId: existing.id },

@@ -12,6 +12,7 @@ type SupportMessage = {
   sender: 'VISITOR' | 'ADMIN'
   body: string
   createdAt: string | Date
+  sending?: boolean
 }
 
 type SupportConversation = {
@@ -178,7 +179,11 @@ export default function AdminSupportConversationClient({ initialConversation }: 
                   <p className="text-sm font-body whitespace-pre-wrap leading-relaxed">{message.body}</p>
                   <p className={cn('mt-1 text-[10px] tracking-widest uppercase font-sans', isAdmin ? 'text-silver-500' : 'text-gold-300/80')}>
                     {isAdmin ? 'Admin' : 'Client'} •{' '}
-                    {new Date(message.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                    {message.sending ? (
+                      <span className="animate-pulse">Envoi…</span>
+                    ) : (
+                      new Date(message.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+                    )}
                   </p>
                 </div>
               </div>
@@ -190,11 +195,18 @@ export default function AdminSupportConversationClient({ initialConversation }: 
       <AdminSupportReplyForm
         conversationId={conversation.id}
         onSent={(message) => {
-          setConversation((current) => ({
-            ...current,
-            lastMessageAt: message.createdAt,
-            messages: [...current.messages, message],
-          }))
+          setConversation((current) => {
+            const exists = current.messages.find((m) => m.id === message.id)
+            const newMessages = exists
+              ? current.messages.map((m) => (m.id === message.id ? message : m))
+              : [...current.messages, message]
+
+            return {
+              ...current,
+              lastMessageAt: message.createdAt,
+              messages: newMessages,
+            }
+          })
           window.setTimeout(scrollToBottom, 50)
         }}
         onSyncStart={() => setLoading(true)}

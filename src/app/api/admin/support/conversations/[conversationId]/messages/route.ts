@@ -57,7 +57,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ con
       })
 
       if (conv?.userId) {
-        await sendNotificationToUser(
+        void sendNotificationToUser(
           conv.userId,
           'Réponse du support',
           parsed.data.body,
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ con
           }
         )
       } else if (conv?.visitorToken) {
-        await sendNotificationToVisitor(
+        void sendNotificationToVisitor(
           conv.visitorToken,
           'Réponse du support',
           parsed.data.body,

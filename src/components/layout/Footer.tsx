@@ -75,7 +75,7 @@ export default function Footer() {
               <details
                 key={column.title}
                 className="group border-b border-[#edf2f7] last:border-b-0"
-                open={index === 0}
+                // open={index === 0}
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-4 [&::-webkit-details-marker]:hidden">
                   <span className="text-[1.05rem] font-extrabold text-[#10214a]">{column.title}</span>
