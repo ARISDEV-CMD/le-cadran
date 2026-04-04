@@ -6,7 +6,7 @@ import { Toaster } from 'react-hot-toast'
 import AuthProvider from '@/components/providers/AuthProvider'
 import GuestSignupPrompt from '@/components/auth/GuestSignupPrompt'
 import CookieConsent from '@/components/privacy/CookieConsent'
-import SupportChatWidget from '@/components/support/SupportChatWidget'
+import StreamChatWidget from '@/components/chat/StreamChatWidget'
 import PushNotificationManager from '@/components/notifications/PushNotificationManager'
 
 export const metadata: Metadata = {
@@ -78,7 +78,7 @@ export default function RootLayout({
           {children}
           <CookieConsent />
           <Suspense fallback={null}>
-            <SupportChatWidget />
+            <StreamChatWidget />
           </Suspense>
         </AuthProvider>
         <Toaster

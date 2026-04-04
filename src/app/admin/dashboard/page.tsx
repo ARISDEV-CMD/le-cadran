@@ -14,7 +14,6 @@ async function getDashboardData() {
     totalOrders, totalCustomers, totalProducts,
     thisMonthOrders, lastMonthOrders,
     recentOrders, lowStockProducts,
-    openSupportCount, recentSupportConversations,
   ] = await Promise.all([
     prisma.order.aggregate({
       where: { paymentStatus: 'PAID' },
@@ -45,19 +44,6 @@ async function getDashboardData() {
       orderBy: { stock: 'asc' },
       include: { images: { take: 1, orderBy: { position: 'asc' } } },
     }),
-    prisma.supportConversation.count({ where: { status: 'OPEN' } }),
-    prisma.supportConversation.findMany({
-      orderBy: { lastMessageAt: 'desc' },
-      take: 5,
-      include: {
-        user: { select: { name: true, email: true } },
-        messages: {
-          take: 1,
-          orderBy: { createdAt: 'desc' },
-          select: { body: true, sender: true, createdAt: true },
-        },
-      },
-    }),
   ])
 
   const revenueGrowth = lastMonthOrders._sum.total
@@ -73,8 +59,6 @@ async function getDashboardData() {
     revenueGrowth,
     recentOrders,
     lowStockProducts,
-    openSupportCount,
-    recentSupportConversations,
   }
 }
 
@@ -234,60 +218,15 @@ export default async function AdminDashboard() {
         </div>
       </div>
 
-      {/* ── Support ── */}
-      <div className="bg-dark-500 border border-dark-200 p-6">
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-3">
-            <h2 className="text-base font-display text-white">Support</h2>
-            <span className={cn('badge', data.openSupportCount > 0 ? 'badge-green' : 'badge-silver')}>
-              {data.openSupportCount} ouverte{data.openSupportCount > 1 ? 's' : ''}
-            </span>
-          </div>
-          <Link href="/admin/support" className="text-xs tracking-widest uppercase text-gold-500 hover:text-gold-400 transition-colors">
-            Voir tout
-          </Link>
+      {/* ── Support (Stream Chat) ── */}
+      <div className="bg-dark-500 border border-dark-200 p-6 flex items-center justify-between">
+        <div>
+          <h2 className="text-base font-display text-white">Support en direct (Stream)</h2>
+          <p className="text-xs text-silver-500 font-body max-w-sm mt-1">Gérez vos conversations clients en temps réel via l'interface Stream Chat.</p>
         </div>
-
-        {data.recentSupportConversations.length === 0 ? (
-          <p className="text-sm text-silver-500 font-body">Aucune conversation pour l&apos;instant</p>
-        ) : (
-          <div className="space-y-1">
-            {data.recentSupportConversations.map((c) => {
-              const last = c.messages[0]
-              const customerLabel = c.user?.email ?? c.visitorEmail ?? c.visitorName ?? 'Anonyme'
-              const secondary = c.user?.name ?? c.visitorPhone ?? ''
-              return (
-                <Link
-                  key={c.id}
-                  href={`/admin/support/${c.id}`}
-                  className="flex items-start justify-between gap-6 py-3 px-2 hover:bg-dark-400 transition-colors group"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs text-white truncate">{customerLabel}</p>
-                    {secondary && <p className="text-[10px] text-silver-500 truncate">{secondary}</p>}
-                    <p className="mt-1 text-xs text-silver-300 font-body line-clamp-2 max-w-2xl">
-                      {last ? last.body : '-'}
-                    </p>
-                  </div>
-
-                  <div className="flex-shrink-0 text-right">
-                    <span className={cn('badge', c.status === 'OPEN' ? 'badge-green' : 'badge-silver')}>
-                      {c.status === 'OPEN' ? 'Ouverte' : 'Fermée'}
-                    </span>
-                    <p className="mt-1 text-[10px] tracking-widest uppercase text-silver-500 font-sans">
-                      {new Date(c.lastMessageAt).toLocaleString('fr-FR', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </p>
-                  </div>
-                </Link>
-              )
-            })}
-          </div>
-        )}
+        <Link href="/admin/support" className="inline-flex items-center gap-2 rounded-full bg-[#1ecfc4] px-4 py-2 text-[13px] font-extrabold text-[#0d1b3e] transition-opacity hover:opacity-90">
+          Ouvrir la messagerie
+        </Link>
       </div>
     </div>
   )

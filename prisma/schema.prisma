@@ -29,7 +29,7 @@ model User {
   notifications        Notification[]
   orders               Order[]
   sessions             Session[]
-  supportConversations SupportConversation[]
+
   wishlist             WishlistItem[]
   pushTokens           PushToken[]
 
@@ -360,36 +360,7 @@ model Notification {
   @@map("notifications")
 }
 
-model SupportConversation {
-  id            String                    @id @default(cuid())
-  userId        String?
-  visitorToken  String                    @unique
-  visitorName   String?
-  visitorEmail  String?
-  visitorPhone  String?
-  status        SupportConversationStatus @default(OPEN)
-  lastMessageAt DateTime                  @default(now())
-  createdAt     DateTime                  @default(now())
-  updatedAt     DateTime                  @updatedAt
-  user          User?                     @relation(fields: [userId], references: [id])
-  messages      SupportMessage[]
 
-  @@index([userId])
-  @@index([lastMessageAt])
-  @@map("support_conversations")
-}
-
-model SupportMessage {
-  id             String               @id @default(cuid())
-  conversationId String
-  sender         SupportMessageSender
-  body           String
-  createdAt      DateTime             @default(now())
-  conversation   SupportConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-
-  @@index([conversationId, createdAt])
-  @@map("support_messages")
-}
 
 enum Role {
   CUSTOMER
@@ -445,15 +416,7 @@ enum MobileMoneyStatus {
   FAILED
 }
 
-enum SupportConversationStatus {
-  OPEN
-  CLOSED
-}
 
-enum SupportMessageSender {
-  VISITOR
-  ADMIN
-}
 
 enum NotificationType {
   SYSTEM

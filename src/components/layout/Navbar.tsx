@@ -27,7 +27,7 @@ import { CONTACT } from '@/lib/contact'
 import { useCart } from '@/hooks/useCart'
 import { useNotifications } from '@/hooks/useNotifications'
 import { cn } from '@/lib/utils'
-import { openSupportChat } from '@/components/support/SupportChatWidget'
+
 
 type NavCategoryNode = {
   id: string
@@ -465,7 +465,7 @@ export default function Navbar({
 
             <button
               type="button"
-              onClick={() => openSupportChat()}
+              onClick={() => window.dispatchEvent(new CustomEvent('open-support-chat'))}
               className="mr-1 inline-flex items-center gap-2 rounded-full bg-[#1ecfc4] px-3.5 py-1.5 text-[13px] font-extrabold text-[#0d1b3e] transition-opacity hover:opacity-90"
             >
               ✦ Assistant
@@ -596,7 +596,7 @@ export default function Navbar({
                   type="button"
                   onClick={() => {
                     setMobileOpen(false)
-                    openSupportChat()
+                    window.dispatchEvent(new CustomEvent('open-support-chat'))
                   }}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1ecfc4] px-4 py-2.5 text-sm font-extrabold text-[#0d1b3e]"
                 >

@@ -44,6 +44,8 @@
     "react-hot-toast": "^2.4.1",
     "resend": "^3.3.0",
     "sharp": "^0.33.4",
+    "stream-chat": "^9.40.0",
+    "stream-chat-react": "^13.14.3",
     "stripe": "^15.12.0",
     "tailwind-merge": "^2.3.0",
     "three": "^0.183.2",
