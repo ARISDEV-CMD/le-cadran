@@ -23,9 +23,19 @@ export default function ProductInfo({
 }) {
   const { addItem, isLoading } = useCart()
   
+  const hasVariants = product.variants.length > 0
+  const defaultVariant = product.variants?.[0] || null
+
   // NEW STATES
-  const [variantQuantities, setVariantQuantities] = useState<Record<string, number>>({})
-  const [baseQuantity, setBaseQuantity] = useState(1) // For products without variants OR default choice
+  // Initialiser la première variante à 1 par défaut
+  const [variantQuantities, setVariantQuantities] = useState<Record<string, number>>(() => {
+    if (hasVariants && defaultVariant) {
+      return { [defaultVariant.id]: 1 }
+    }
+    return {}
+  })
+  
+  const [baseQuantity, setBaseQuantity] = useState(1) // For products without variants
   const [isAddingInBulk, setIsAddingInBulk] = useState(false)
   
   // UX STATE: Hide the Alibaba wholesale UI until the user clicks to pick options
@@ -47,9 +57,8 @@ export default function ProductInfo({
       ),
     [product.variants]
   )
-  const hasVariants = product.variants.length > 0
+  
   const hasAnyVariantInStock = product.variants.some((variant) => variant.stock > 0)
-  const defaultVariant = product.variants?.[0] || null
 
   const descriptionBlocks = useMemo(
     () => parseProductDescriptionBlocks(product.description),
@@ -87,13 +96,37 @@ export default function ProductInfo({
     }
   }, [product.description])
 
+  // Logique métier : empêcher de descendre à 0 le total, et gérer dynamiquement les boutons + / -
+  const decrementVariant = (variantId: string) => {
+    setVariantQuantities((prev) => {
+      const currentVal = prev[variantId] || 0
+      if (currentVal <= 0) return prev
+      
+      const total = Object.values(prev).reduce((acc, val) => acc + val, 0)
+      if (total <= 1) return prev // Ne jamais tomber à 0 total
+      
+      return { ...prev, [variantId]: currentVal - 1 }
+    })
+  }
+
+  const incrementVariant = (variantId: string, maxStock: number) => {
+    setVariantQuantities((prev) => {
+      const currentVal = prev[variantId] || 0
+      if (currentVal >= maxStock) return prev
+      return { ...prev, [variantId]: currentVal + 1 }
+    })
+  }
+
+  const decrementBase = () => setBaseQuantity((c) => Math.max(1, c - 1))
+  const incrementBase = () => setBaseQuantity((c) => Math.min(product.stock, c + 1))
+
   const handleAddToCart = async () => {
     if (isOutOfStock) return
 
     setIsAddingInBulk(true)
     try {
-      if (hasVariants && showVariants) {
-        // Bulk "Alibaba" logic
+      if (hasVariants) {
+        // Bulk "Alibaba" logic AND Default single-variant logic are unified here!
         const selectedVariantIds = Object.keys(variantQuantities).filter(id => variantQuantities[id] > 0)
         
         if (selectedVariantIds.length === 0) {
@@ -130,14 +163,23 @@ export default function ProductInfo({
           }
         }
         
-        toast.success(`${totalVariantsSelected} article(s) ajouté(s) au panier`)
-        setVariantQuantities({})
-        setShowVariants(false) // Hide logic after adding to cart to restore clean view
-      } else {
-        // Standard "single variation" or "no variation" logic
-        const targetVariant = hasVariants ? defaultVariant : null
+        const addedVariantNames = selectedVariantIds.map(id => product.variants.find(v => v.id === id)?.value || product.variants.find(v => v.id === id)?.name)
+        if (selectedVariantIds.length === 1) {
+           toast.success(`${addedVariantNames[0]} ajouté au panier`)
+        } else {
+           toast.success(`${totalVariantsSelected} article(s) ajouté(s) au panier`)
+        }
         
-        await addItem(product.id, targetVariant?.id || null, baseQuantity, {
+        // Reset quantities to default state
+        if (defaultVariant) {
+          setVariantQuantities({ [defaultVariant.id]: 1 })
+        } else {
+          setVariantQuantities({})
+        }
+        setShowVariants(false) // Hide logic after adding to cart
+      } else {
+        // No variation logic
+        await addItem(product.id, null, baseQuantity, {
           product: {
             id: product.id,
             name: product.name,
@@ -151,21 +193,9 @@ export default function ProductInfo({
               position: img.position,
             })),
           },
-          variant: targetVariant ? {
-            id: targetVariant.id,
-            name: targetVariant.name,
-            value: targetVariant.value,
-            price: targetVariant.price ?? null,
-            stock: targetVariant.stock,
-          } : null,
+          variant: null,
         })
-        
-        // Show success exactly defining what was added (especially if default variant was picked)
-        if (hasVariants && targetVariant) {
-          toast.success(`${targetVariant.value || targetVariant.name} ajouté au panier`)
-        } else {
-          toast.success(`${product.name} ajouté au panier`)
-        }
+        toast.success(`${product.name} ajouté au panier`)
         setBaseQuantity(1)
       }
     } catch (err: any) {
@@ -195,6 +225,8 @@ export default function ProductInfo({
         text: product.stock === 0 ? 'Épuisé' : product.stock <= 5 ? `Plus que ${product.stock} en stock` : 'En stock',
         textClass: product.stock > 5 ? 'text-green-600' : product.stock > 0 ? 'text-orange-500' : 'text-red-500',
       }
+      
+  const isOnlyDefaultSelected = hasVariants && totalVariantsSelected === (variantQuantities[defaultVariant?.id ?? ''] || 0)
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -282,7 +314,7 @@ export default function ProductInfo({
             Masquer
           </button>
           
-          <div className="flex items-center justify-between pb-1">
+          <div className="flex items-center justify-between pb-1 mt-2 sm:mt-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#0d1b3e]">
               Options & Quantités
             </p>
@@ -325,8 +357,9 @@ export default function ProductInfo({
                   {variant.stock > 0 ? (
                     <div className="flex items-center h-8 bg-white rounded-md border border-[#e2e8f0] shadow-sm overflow-hidden">
                       <button
-                        onClick={() => setVariantQuantities(prev => ({ ...prev, [variant.id]: Math.max(0, (prev[variant.id] || 0) - 1) }))}
-                        className="flex h-full w-8 items-center justify-center text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#0f172a] transition-colors"
+                        onClick={() => decrementVariant(variant.id)}
+                        className={cn("flex h-full w-8 items-center justify-center text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#0f172a] transition-colors", qty <= 0 ? "opacity-50 cursor-not-allowed" : "")}
+                        disabled={qty <= 0}
                       >
                         -
                       </button>
@@ -334,8 +367,9 @@ export default function ProductInfo({
                         {qty}
                       </span>
                       <button
-                        onClick={() => setVariantQuantities(prev => ({ ...prev, [variant.id]: Math.min(variant.stock, (prev[variant.id] || 0) + 1) }))}
-                        className="flex h-full w-8 items-center justify-center text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#0f172a] transition-colors"
+                        onClick={() => incrementVariant(variant.id, variant.stock)}
+                        className={cn("flex h-full w-8 items-center justify-center text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#0f172a] transition-colors", qty >= variant.stock ? "opacity-50 cursor-not-allowed" : "")}
+                        disabled={qty >= variant.stock}
                       >
                         +
                       </button>
@@ -361,22 +395,30 @@ export default function ProductInfo({
         )} */}
 
         <div className="flex flex-col gap-3 sm:flex-row mt-1">
-          {(!hasVariants || !showVariants) && (
+          {(!hasVariants || (!showVariants && isOnlyDefaultSelected)) && (
             <div className={cn('flex h-11 items-center justify-center rounded-md bg-[#fcfdff] sm:h-12 sm:justify-start border border-[#e2e8f0]')}>
               <button
-                onClick={() => setBaseQuantity((current) => Math.max(1, current - 1))}
+                onClick={() => hasVariants && defaultVariant ? decrementVariant(defaultVariant.id) : decrementBase()}
                 className="flex h-full w-12 items-center justify-center text-[#7582a5] hover:text-[#0d1b3e]"
               >
                 -
               </button>
-              <span className="w-12 text-center text-sm font-bold text-[#0d1b3e] bg-[#f8fafc] h-full flex items-center justify-center border-x border-[#e2e8f0]">{baseQuantity}</span>
+              <span className="w-12 text-center text-sm font-bold text-[#0d1b3e] bg-[#f8fafc] h-full flex items-center justify-center border-x border-[#e2e8f0]">
+                {hasVariants && defaultVariant ? (variantQuantities[defaultVariant.id] || 0) : baseQuantity}
+              </span>
               <button
-                onClick={() => setBaseQuantity((current) => Math.min((hasVariants ? defaultVariant?.stock : product.stock) || 1, current + 1))}
-                disabled={baseQuantity >= ((hasVariants ? defaultVariant?.stock : product.stock) || 1)}
+                onClick={() => hasVariants && defaultVariant ? incrementVariant(defaultVariant.id, defaultVariant.stock) : incrementBase()}
+                disabled={hasVariants && defaultVariant ? (variantQuantities[defaultVariant.id] || 0) >= defaultVariant.stock : baseQuantity >= product.stock}
                 className="flex h-full w-12 items-center justify-center text-[#7582a5] hover:text-[#0d1b3e] disabled:opacity-50"
               >
                 +
               </button>
+            </div>
+          )}
+          
+          {hasVariants && !showVariants && !isOnlyDefaultSelected && (
+            <div className="flex items-center justify-center px-4 rounded-md bg-[#fcfdff] sm:justify-start border border-[#e2e8f0] h-11 sm:h-12 min-w-[120px]">
+               <span className="text-xs font-bold text-[#0d1b3e]">{totalVariantsSelected} articles</span>
             </div>
           )}
 
@@ -389,10 +431,10 @@ export default function ProductInfo({
             ) : (
               <button
                 onClick={handleAddToCart}
-                disabled={isOutOfStock || isLoading || isAddingInBulk || (hasVariants && showVariants && totalVariantsSelected === 0)}
+                disabled={isOutOfStock || isLoading || isAddingInBulk || (hasVariants && totalVariantsSelected === 0)}
                 className={cn(
                   'flex h-11 flex-1 items-center justify-center gap-2 overflow-hidden whitespace-nowrap px-4 text-[10px] font-medium uppercase tracking-wider transition-all sm:h-12 sm:px-6 sm:text-xs sm:tracking-[0.2em]',
-                  isOutOfStock || (hasVariants && showVariants && totalVariantsSelected === 0)
+                  isOutOfStock || (hasVariants && totalVariantsSelected === 0)
                     ? 'cursor-not-allowed rounded-md bg-[#f8fafc] text-[#94a3b8]' 
                     : 'btn-gold rounded-md'
                 )}
@@ -403,7 +445,7 @@ export default function ProductInfo({
                   <ShoppingCart size={14} className="flex-shrink-0" />
                 )}
                 <span className="truncate">
-                  {isOutOfStock ? 'Épuisé' : hasVariants && showVariants && totalVariantsSelected === 0 ? 'Sélectionner des options' : 'Ajouter au panier'}
+                  {isOutOfStock ? 'Épuisé' : hasVariants && totalVariantsSelected === 0 ? 'Sélectionner des options' : 'Ajouter au panier'}
                 </span>
               </button>
             )}
