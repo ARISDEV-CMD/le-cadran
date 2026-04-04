@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { StreamChat, Channel as StreamChannel } from 'stream-chat'
 import { Chat, Channel, Window, MessageList, MessageInput } from 'stream-chat-react'
-import 'stream-chat-react/dist/css/v2/index.css'
 import { MessageCircle, X } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { cn } from '@/lib/utils'
@@ -187,7 +186,7 @@ export default function StreamChatWidget() {
                         <p className="truncate text-sm font-semibold uppercase tracking-[0.22em] text-white">
                           Le Cadran
                         </p>
-                        <p className="text-xs text-white/65">Un conseiller vous repond</p>
+                        <p className="text-xs text-white/65">Service client</p>
                       </div>
 
                       <button
@@ -242,15 +241,15 @@ export default function StreamChatWidget() {
               }
 
               .chat-wrapper-lecadran .str-chat__message-simple--me .str-chat__message-inner {
-                background: linear-gradient(135deg, rgba(13, 27, 62, 0.1), rgba(200, 163, 95, 0.18)) !important;
+                background: rgba(13, 27, 62, 0.08) !important;
                 border: none !important;
                 box-shadow: none !important;
                 color: #102347 !important;
               }
 
               .chat-wrapper-lecadran .str-chat__message-simple:not(.str-chat__message-simple--me) .str-chat__message-inner {
-                background: rgba(255, 255, 255, 0.94) !important;
-                border: 1px solid rgba(13, 27, 62, 0.06) !important;
+                background: transparent !important;
+                border: none !important;
                 box-shadow: none !important;
                 color: #102347 !important;
               }
