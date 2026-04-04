@@ -11,6 +11,7 @@ const firebaseConfig = {
 }
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig)
+const PWA_SERVICE_WORKER_PATH = '/sw.js'
 
 function buildFirebaseServiceWorkerPath() {
   const params = new URLSearchParams()
@@ -53,7 +54,10 @@ export const registerFirebaseMessagingServiceWorker = async () => {
     throw new Error('Service workers are not supported in this browser')
   }
 
-  const registration = await navigator.serviceWorker.register(FCM_SERVICE_WORKER_PATH, {
+  const workerPath =
+    process.env.NODE_ENV === 'production' ? PWA_SERVICE_WORKER_PATH : FCM_SERVICE_WORKER_PATH
+
+  const registration = await navigator.serviceWorker.register(workerPath, {
     updateViaCache: 'none',
   })
 

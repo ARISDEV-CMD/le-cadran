@@ -39,7 +39,7 @@ export async function POST(req: Request) {
       (!previous?.userId || previous.userId !== currentUserId)
     )
 
-    if (currentUserId && tokenAttachedToNewUser && reason === 'session_sync') {
+    if (currentUserId && tokenAttachedToNewUser && reason !== 'manual_test') {
       const user = await prisma.user.findUnique({
         where: { id: currentUserId },
         select: { name: true, createdAt: true },

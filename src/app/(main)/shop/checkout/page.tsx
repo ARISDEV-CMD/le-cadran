@@ -11,6 +11,7 @@ import { CreditCard, Package, Check, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import PhoneInput from '@/components/ui/PhoneInput'
 import GoogleRedirectOverlay from '@/components/auth/GoogleRedirectOverlay'
+import OrderSuccessCelebration from '@/components/orders/OrderSuccessCelebration'
 
 interface AddressForm {
   fullName: string
@@ -21,6 +22,7 @@ interface AddressForm {
 }
 
 const MOBILE_MONEY_MIN_AMOUNT_XAF = 5
+const ORDER_SUCCESS_REDIRECT_DELAY_MS = 1650
 
 export default function CheckoutPage() {
   const router  = useRouter()
@@ -42,6 +44,8 @@ export default function CheckoutPage() {
   const notes = ''
   const [isLoading, setIsLoading] = useState(false)
   const [isPaymentRedirecting, setIsPaymentRedirecting] = useState(false)
+  const [orderRedirectUrl, setOrderRedirectUrl] = useState<string | null>(null)
+  const [showOrderCelebration, setShowOrderCelebration] = useState(false)
   const total = subtotal
 
   useEffect(() => {
@@ -54,6 +58,20 @@ export default function CheckoutPage() {
     }
   }, [router, status])
 
+  useEffect(() => {
+    if (!orderRedirectUrl || !showOrderCelebration) {
+      return
+    }
+
+    const timeout = window.setTimeout(() => {
+      router.replace(orderRedirectUrl)
+    }, ORDER_SUCCESS_REDIRECT_DELAY_MS)
+
+    return () => {
+      window.clearTimeout(timeout)
+    }
+  }, [orderRedirectUrl, router, showOrderCelebration])
+
   if (status === 'loading' || status === 'unauthenticated' || cartLoading || !hasLoaded) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb]">
@@ -65,8 +83,8 @@ export default function CheckoutPage() {
   if (!session) {
     return null
   }
-  if (!itemCount) {
-    router.push('/shop/cart')
+  if (!itemCount && !orderRedirectUrl) {
+    router.replace('/shop/cart')
     return null
   }
 
@@ -152,16 +170,17 @@ export default function CheckoutPage() {
         }
 
         if (payData.success) {
-          router.push(`/shop/orders/${order.id}?ref=${payData.reference}`)
+          setShowOrderCelebration(true)
+          setOrderRedirectUrl(`/shop/orders/${order.id}?ref=${payData.reference}`)
           return
         }
         throw new Error(payData.error || payData.message || 'Erreur paiement')
       }
 
+      setShowOrderCelebration(true)
+      setOrderRedirectUrl(`/shop/orders/${order.id}`)
       syncClientCartAfterOrder()
       toast.success('Commande confirmée !')
-      router.push(`/shop/orders/${order.id}`)
-
     } catch (err: any) {
       setIsPaymentRedirecting(false)
       toast.error(err.message || 'Une erreur est survenue')
@@ -219,6 +238,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-screen bg-[#f4f7fb] pb-16 pt-18 sm:pb-20 sm:pt-24">
+      <OrderSuccessCelebration open={showOrderCelebration} />
       <GoogleRedirectOverlay open={isPaymentRedirecting} phase="redirecting" />
       <div className="mx-auto max-w-5xl px-3 sm:px-4 md:px-8">
 

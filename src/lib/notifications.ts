@@ -80,6 +80,24 @@ function buildPushPayload(
   }
 }
 
+function getNotificationBaseUrl() {
+  if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL
+  if (process.env.NEXTAUTH_URL) return process.env.NEXTAUTH_URL
+  if (process.env.AUTH_URL) return process.env.AUTH_URL
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`
+  return 'http://localhost:3000'
+}
+
+function toAbsoluteNotificationUrl(url?: string) {
+  if (!url) return undefined
+
+  try {
+    return new URL(url).toString()
+  } catch {
+    return new URL(url, getNotificationBaseUrl()).toString()
+  }
+}
+
 function buildMulticastMessage(
   tokens: string[],
   title: string,
@@ -87,7 +105,7 @@ function buildMulticastMessage(
   data?: NotificationData
 ): admin.messaging.MulticastMessage {
   const normalizedData = normalizeNotificationData(data)
-  const link = normalizedData?.url
+  const link = toAbsoluteNotificationUrl(normalizedData?.url)
   const tag = normalizedData?.notificationId || normalizedData?.type || 'le-cadran'
 
   return {
