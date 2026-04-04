@@ -1,7 +1,13 @@
 import Typesense from 'typesense'
 import type TypesenseClient from 'typesense/lib/Typesense/Client'
 
-import { getTypesenseApiKey, getTypesenseNodeConfig, isTypesenseConfigured } from '@/lib/typesense/config'
+import {
+  getTypesenseApiKey,
+  getTypesenseConnectionTimeoutSeconds,
+  getTypesenseNodeConfig,
+  getTypesenseNumRetries,
+  isTypesenseConfigured,
+} from '@/lib/typesense/config'
 
 let cachedClient: TypesenseClient | null = null
 
@@ -17,8 +23,8 @@ export function getTypesenseClient() {
   cachedClient = new Typesense.Client({
     nodes: [node],
     apiKey,
-    connectionTimeoutSeconds: 5,
-    numRetries: 2,
+    connectionTimeoutSeconds: getTypesenseConnectionTimeoutSeconds(),
+    numRetries: getTypesenseNumRetries(),
   })
 
   return cachedClient

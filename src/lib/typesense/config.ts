@@ -49,6 +49,19 @@ export function getTypesenseProductsCollectionName() {
   return (process.env.TYPESENSE_COLLECTION_PRODUCTS || 'products').trim()
 }
 
+function parsePositiveNumber(value: string | undefined, fallback: number) {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+}
+
+export function getTypesenseConnectionTimeoutSeconds() {
+  return parsePositiveNumber(process.env.TYPESENSE_CONNECTION_TIMEOUT_SECONDS, 15)
+}
+
+export function getTypesenseNumRetries() {
+  return Math.max(0, Math.floor(parsePositiveNumber(process.env.TYPESENSE_NUM_RETRIES, 4)))
+}
+
 export function isTypesenseConfigured() {
   return Boolean(getTypesenseNodeConfig() && getTypesenseApiKey())
 }

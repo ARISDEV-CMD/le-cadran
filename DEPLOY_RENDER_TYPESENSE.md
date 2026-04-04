@@ -25,6 +25,8 @@ Example public Render URL:
 TYPESENSE_URL="https://lecadran-typesense.onrender.com"
 TYPESENSE_API_KEY="replace-me"
 TYPESENSE_COLLECTION_PRODUCTS="products"
+TYPESENSE_CONNECTION_TIMEOUT_SECONDS="15"
+TYPESENSE_NUM_RETRIES="4"
 ```
 
 If your Next.js app also runs on Render and you prefer private networking, you can switch the service type in `render.yaml` from `web` to `pserv` and then configure:
@@ -35,6 +37,8 @@ TYPESENSE_HOST="lecadran-typesense"
 TYPESENSE_PORT="8108"
 TYPESENSE_API_KEY="replace-me"
 TYPESENSE_COLLECTION_PRODUCTS="products"
+TYPESENSE_CONNECTION_TIMEOUT_SECONDS="15"
+TYPESENSE_NUM_RETRIES="4"
 ```
 
 ## Reindexing
@@ -74,4 +78,3 @@ TYPESENSE_COLLECTION_PRODUCTS="products"
 - Never expose `TYPESENSE_API_KEY` in browser code.
 - Keep search requests going through `/api/search/products` unless you intentionally create a dedicated search-only key.
 - Render persistent disks are required, otherwise the Typesense index will be lost on redeploy or restart.
-
