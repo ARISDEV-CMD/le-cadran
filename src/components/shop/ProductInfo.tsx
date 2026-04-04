@@ -10,6 +10,8 @@ import { formatPrice, discountPercent, cn } from '@/lib/utils'
 import { useCart } from '@/hooks/useCart'
 import { useWishlist } from '@/hooks/useWishlist'
 import { parseProductDescriptionBlocks } from '@/lib/product-format'
+import StarRating, { getMockRating } from './StarRating'
+import { useRef } from 'react'
 
 export default function ProductInfo({
   product,
@@ -25,6 +27,9 @@ export default function ProductInfo({
     product.variants.length === 1 ? product.variants[0].id : null
   )
   const [quantity, setQuantity] = useState(1)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const [shouldShowButton, setShouldShowButton] = useState(false)
+  const descriptionRef = useRef<HTMLDivElement>(null)
   const { itemIds, toggleProduct } = useWishlist()
 
   const variantNames = useMemo(
@@ -68,9 +73,18 @@ export default function ProductInfo({
     gender: product.gender,
   }), [product])
 
+  const mockRating = useMemo(() => getMockRating(product.id), [product.id])
+
   useEffect(() => {
     setQuantity(1)
   }, [selectedVariantId])
+
+  useEffect(() => {
+    if (descriptionRef.current) {
+      const hasOverflow = descriptionRef.current.scrollHeight > 168
+      setShouldShowButton(hasOverflow)
+    }
+  }, [product.description])
 
   const getVariantLabel = (variant: Product['variants'][number]) => {
     const value = variant.value.trim()
@@ -158,6 +172,14 @@ export default function ProductInfo({
       </div>
 
       <h1 className="text-[1.75rem] font-display leading-tight text-[#0d1b3e] sm:text-3xl md:text-4xl">{product.name}</h1>
+
+      <StarRating 
+        rating={mockRating.rating} 
+        reviewCount={mockRating.count} 
+        size={16} 
+        showLabel
+        className="mt-1"
+      />
 
       <div className="flex flex-wrap items-end gap-2.5 sm:gap-4">
         <span className="text-[1.7rem] font-display text-[#0d1b3e] sm:text-3xl">{formatPrice(effectivePrice)}</span>
@@ -265,25 +287,49 @@ export default function ProductInfo({
         </div>
       </div>
 
-      <div className="mt-5 rounded-[18px]  border-[#e5ebf4] bg-[#fcfdff] p-4 sm:mt-6 sm:p-5">
+      <div className="mt-5 rounded-[18px] border-[#e5ebf4] bg-[#fcfdff] p-4 sm:mt-6 sm:p-5">
         <p className="text-[10px] uppercase tracking-[0.18em] text-[#7b849b]">Description</p>
-        <div className="mt-3 space-y-3 text-[14px] leading-7 text-[#5f6d88] sm:leading-relaxed">
+        <div 
+          ref={descriptionRef}
+          className={cn(
+            "mt-3 text-[14px] leading-7 text-[#5f6d88] sm:leading-relaxed transition-[max-height] duration-500 ease-in-out overflow-hidden relative",
+            !isExpanded ? "max-h-[168px]" : "max-h-[2000px]"
+          )}
+        >
           {descriptionBlocks.length > 0 ? (
             descriptionBlocks.map((block, index) =>
               block.type === 'list' ? (
-                <ul key={`product-description-list-${index}`} className="list-disc space-y-2 pl-5 marker:text-[#0f8f85]">
+                <ul key={`product-description-list-${index}`} className="mt-3 list-disc space-y-2 pl-5 marker:text-[#0f8f85]">
                   {block.items.map((item, itemIndex) => (
                     <li key={`product-description-item-${index}-${itemIndex}`}>{item}</li>
                   ))}
                 </ul>
               ) : (
-                <p key={`product-description-paragraph-${index}`}>{block.text}</p>
+                <p key={`product-description-paragraph-${index}`} className="mt-3 first:mt-0">{block.text}</p>
               )
             )
           ) : (
             <p>Aucune description disponible.</p>
           )}
+
+          {!isExpanded && shouldShowButton && (
+            <div className="absolute bottom-0 left-0 h-12 w-full bg-gradient-to-t from-[#fcfdff] to-transparent pointer-events-none" />
+          )}
         </div>
+        
+        {shouldShowButton && (
+          <button
+            type="button"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="mt-4 text-[11px] font-bold uppercase tracking-widest text-[#0f8f85] transition-colors hover:text-[#0d1b3e] flex items-center gap-1"
+          >
+            {isExpanded ? (
+              <>Voir moins <span className="text-lg">↑</span></>
+            ) : (
+              <>Voir plus <span className="text-lg">↓</span></>
+            )}
+          </button>
+        )}
       </div>
 
       <div className="mt-5 grid grid-cols-3 gap-2.5 pt-3 sm:mt-6 sm:gap-3 sm:pt-4">

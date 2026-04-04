@@ -17,6 +17,7 @@ import { useCart } from '@/hooks/useCart'
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils'
 import { motion } from 'framer-motion'
 import ImageLightbox, { ZoomIcon } from './ImageLightbox'
+import StarRating, { getMockRating } from './StarRating'
 
 interface ProductCardProps {
   id: string
@@ -57,6 +58,7 @@ export default function ProductCard({
   const { addItem } = useCart()
 
   const [loadedImageUrls, setLoadedImageUrls] = useState<string[]>([])
+  const mockRating = useMemo(() => getMockRating(id), [id])
   const [isNavigating, setIsNavigating] = useState(false)
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const [failedImageUrls, setFailedImageUrls] = useState<string[]>([])
@@ -449,6 +451,13 @@ export default function ProductCard({
         >
           {name}
         </h3>
+
+        <StarRating 
+          rating={mockRating.rating} 
+          reviewCount={mockRating.count} 
+          size={12} 
+          className="mb-2"
+        />
 
         {flat ? (
           <p className="mb-1 min-h-[1rem] overflow-hidden break-words text-[10px] leading-[1.3] text-[#55627a] line-clamp-1 sm:mb-1.5 sm:min-h-[2.6rem] sm:text-[10.5px] sm:line-clamp-2">
