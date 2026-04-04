@@ -113,15 +113,74 @@ function buildMulticastMessage(
   }
 }
 
+function decodeFirebasePrivateKey(value?: string | null) {
+  return value?.replace(/\\n/g, '\n') || undefined
+}
+
+function parseFirebaseServiceAccountJson(rawValue?: string | null) {
+  if (!rawValue) return null
+
+  try {
+    return JSON.parse(rawValue) as {
+      project_id?: string
+      projectId?: string
+      client_email?: string
+      clientEmail?: string
+      private_key?: string
+      privateKey?: string
+    }
+  } catch (error) {
+    console.error('[FCM-ADMIN] Invalid FIREBASE service account JSON:', error)
+    return null
+  }
+}
+
+function resolveFirebaseAdminCredential() {
+  const inlineServiceAccount = parseFirebaseServiceAccountJson(process.env.FIREBASE_SERVICE_ACCOUNT_JSON)
+  const base64ServiceAccount = parseFirebaseServiceAccountJson(
+    process.env.FIREBASE_SERVICE_ACCOUNT_BASE64
+      ? Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_BASE64, 'base64').toString('utf8')
+      : undefined
+  )
+  const serviceAccount = inlineServiceAccount ?? base64ServiceAccount
+
+  return {
+    projectId:
+      process.env.FIREBASE_PROJECT_ID ??
+      serviceAccount?.projectId ??
+      serviceAccount?.project_id ??
+      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    clientEmail:
+      process.env.FIREBASE_CLIENT_EMAIL ??
+      serviceAccount?.clientEmail ??
+      serviceAccount?.client_email,
+    privateKey: decodeFirebasePrivateKey(
+      process.env.FIREBASE_PRIVATE_KEY ??
+        serviceAccount?.privateKey ??
+        serviceAccount?.private_key
+    ),
+  }
+}
+
 if (!admin.apps.length) {
   try {
-    admin.initializeApp({
-      credential: admin.credential.cert({
-        projectId: process.env.FIREBASE_PROJECT_ID ?? process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-      }),
-    })
+    const firebaseAdminCredential = resolveFirebaseAdminCredential()
+
+    if (
+      !firebaseAdminCredential.projectId ||
+      !firebaseAdminCredential.clientEmail ||
+      !firebaseAdminCredential.privateKey
+    ) {
+      console.warn('[FCM-ADMIN] Firebase admin env is incomplete.', {
+        hasProjectId: Boolean(firebaseAdminCredential.projectId),
+        hasClientEmail: Boolean(firebaseAdminCredential.clientEmail),
+        hasPrivateKey: Boolean(firebaseAdminCredential.privateKey),
+      })
+    } else {
+      admin.initializeApp({
+        credential: admin.credential.cert(firebaseAdminCredential),
+      })
+    }
   } catch (error) {
     console.error('[FCM-ADMIN] Firebase admin initialization error:', error)
   }
@@ -172,6 +231,18 @@ async function sendMulticastToTokens(
   const response = await admin.messaging().sendEachForMulticast(message)
 
   if (response.failureCount > 0) {
+    const failedResponses = response.responses
+      .map((result, index) => (!result.success ? {
+        token: tokens[index],
+        code: result.error?.code ?? 'unknown',
+        message: result.error?.message ?? 'Unknown Firebase error',
+      } : null))
+      .filter((result): result is { token: string; code: string; message: string } => Boolean(result))
+
+    if (failedResponses.length > 0) {
+      console.warn('[FCM-ADMIN] Token delivery failures', failedResponses)
+    }
+
     const failedTokens = response.responses
       .map((result, index) => (!result.success ? tokens[index] : null))
       .filter((token): token is string => Boolean(token))

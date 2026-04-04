@@ -1,59 +1,31 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, unstable_after } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { syncProductsInTypesenseByIds } from '@/lib/typesense/products'
 import { generateOrderNumber } from '@/lib/utils'
 import { parseStoredPhone, validatePhoneForCountry } from '@/lib/phone'
 
-const cartItemSelect = {
-  id: true,
-  userId: true,
-  productId: true,
-  variantId: true,
-  quantity: true,
-  product: {
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      price: true,
-      stock: true,
-      brand: { select: { name: true, slug: true } },
-      images: {
-        orderBy: [{ isPrimary: 'desc' as const }, { position: 'asc' as const }],
-        take: 1,
-        select: { url: true, isPrimary: true, position: true },
-      },
-    },
-  },
-  variant: {
-    select: { id: true, name: true, value: true, price: true, stock: true },
-  },
-}
-
-// GET /api/orders  (mes commandes)
+// GET /api/orders (mes commandes)
 export async function GET(req: NextRequest) {
   const session = await auth()
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    return NextResponse.json({ error: 'Non authentifie' }, { status: 401 })
   }
 
   const { searchParams } = new URL(req.url)
-  const page     = Number(searchParams.get('page')     ?? 1)
+  const page = Number(searchParams.get('page') ?? 1)
   const pageSize = Number(searchParams.get('pageSize') ?? 10)
-  const isAdmin  = ['ADMIN', 'SUPER_ADMIN'].includes((session.user as any).role)
+  const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes((session.user as any).role)
 
-  const where = isAdmin
-    ? {}  // admin voit toutes les commandes
-    : { userId: session.user.id }
+  const where = isAdmin ? {} : { userId: session.user.id }
 
   const [total, orders] = await Promise.all([
     prisma.order.count({ where }),
     prisma.order.findMany({
       where,
       orderBy: { createdAt: 'desc' },
-      skip:    (page - 1) * pageSize,
-      take:    pageSize,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
       include: {
         items: {
           include: {
@@ -67,31 +39,35 @@ export async function GET(req: NextRequest) {
   ])
 
   return NextResponse.json({
-    data: orders, total, page, pageSize,
+    data: orders,
+    total,
+    page,
+    pageSize,
     totalPages: Math.ceil(total / pageSize),
   })
 }
 
-// POST /api/orders  (créer une commande depuis le panier)
+// POST /api/orders (creer une commande depuis le panier)
 export async function POST(req: NextRequest) {
   try {
     const session = await auth()
     const userId = session?.user?.id
+
     if (!userId) {
-      return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+      return NextResponse.json({ error: 'Non authentifie' }, { status: 401 })
     }
 
-    const {
-      addressId, paymentMethod, notes,
-      newAddress,
-    } = await req.json()
+    const { addressId, paymentMethod, notes, newAddress } = await req.json()
 
     let normalizedNewAddress = null
     if (newAddress) {
       const phone = typeof newAddress.phone === 'string' ? newAddress.phone.trim() : ''
 
       if (!phone) {
-        return NextResponse.json({ error: 'Le numéro de téléphone de livraison est requis.' }, { status: 400 })
+        return NextResponse.json(
+          { error: 'Le numero de telephone de livraison est requis.' },
+          { status: 400 }
+        )
       }
 
       const parsed = parseStoredPhone(phone)
@@ -107,14 +83,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Récupérer le panier
     const cartItems = await prisma.cartItem.findMany({
-      where:   { userId },
+      where: { userId },
       include: {
         product: {
           include: {
             variants: true,
-            images:   { orderBy: { position: 'asc' }, take: 1 },
+            images: { orderBy: { position: 'asc' }, take: 1 },
           },
         },
         variant: true,
@@ -125,58 +100,55 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Panier vide' }, { status: 400 })
     }
 
-    // Vérifier stocks
     for (const item of cartItems) {
       const stock = item.variant?.stock ?? item.product.stock
       if (item.quantity > stock) {
-        return NextResponse.json({
-          error: `Stock insuffisant pour ${item.product.name}`,
-        }, { status: 400 })
+        return NextResponse.json(
+          { error: `Stock insuffisant pour ${item.product.name}` },
+          { status: 400 }
+        )
       }
     }
 
-    // Créer adresse si nécessaire
     let finalAddressId = addressId
     if (!addressId && normalizedNewAddress) {
       const addr = await prisma.address.create({
-        data: { userId: session.user.id, ...normalizedNewAddress },
+        data: { userId, ...normalizedNewAddress },
       })
       finalAddressId = addr.id
     }
 
-    // Calculer totaux
     const subtotal = cartItems.reduce((sum, item) => {
       const price = item.variant?.price ?? item.product.price
       return sum + price * item.quantity
     }, 0)
-    
+
     const shippingCost = 0
     const total = subtotal
     const selectedPaymentMethod = paymentMethod || 'CASH_ON_DELIVERY'
     const isMobilePayment = ['ORANGE_MONEY', 'MTN_MONEY'].includes(selectedPaymentMethod)
 
-    // Créer la commande en transaction
     const order = await prisma.$transaction(async (tx) => {
       const newOrder = await tx.order.create({
         data: {
-          orderNumber:   generateOrderNumber(),
+          orderNumber: generateOrderNumber(),
           userId,
-          status:        isMobilePayment ? 'PENDING' : 'PROCESSING',
+          status: isMobilePayment ? 'PENDING' : 'PROCESSING',
           subtotal,
           shippingCost,
           total,
-          notes:         notes || null,
-          addressId:     finalAddressId || null,
+          notes: notes || null,
+          addressId: finalAddressId || null,
           paymentMethod: selectedPaymentMethod,
           paymentStatus: 'PENDING',
           items: {
-            create: cartItems.map((item: any) => ({
+            create: cartItems.map((item) => ({
               productId: item.productId,
               variantId: item.variantId || null,
-              name:      item.product.name,
-              price:     item.variant?.price ?? item.product.price,
-              quantity:  item.quantity,
-              image:     item.product.images?.[0]?.url || null,
+              name: item.product.name,
+              price: item.variant?.price ?? item.product.price,
+              quantity: item.quantity,
+              image: item.product.images?.[0]?.url || null,
             })),
           },
         },
@@ -186,17 +158,16 @@ export async function POST(req: NextRequest) {
         },
       })
 
-      // Décrémenter les stocks et vider le panier
       for (const item of cartItems) {
         if (item.variantId) {
           await tx.productVariant.update({
             where: { id: item.variantId },
-            data:  { stock: { decrement: item.quantity } },
+            data: { stock: { decrement: item.quantity } },
           })
         } else {
           await tx.product.update({
             where: { id: item.productId },
-            data:  { stock: { decrement: item.quantity } },
+            data: { stock: { decrement: item.quantity } },
           })
         }
       }
@@ -206,50 +177,84 @@ export async function POST(req: NextRequest) {
       return newOrder
     })
 
-    try {
-      await syncProductsInTypesenseByIds(cartItems.map((item) => item.productId))
-    } catch (error) {
-      console.error('Typesense sync failed after order creation', error)
-    }
+    const productIdsToSync = [...new Set(cartItems.map((item) => item.productId))]
+    const orderTotalLabel = order.total.toLocaleString()
 
-    // Envoyer notification aux admins
-    try {
-      const { sendNotificationToAdmins, sendNotificationToUser } = await import('@/lib/notifications')
-      const { sendOrderConfirmationEmail, sendOrderAlertToAdminsEmail } = await import('@/lib/transactional-email')
-
-      const dbUser = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { email: true, name: true }
-      })
-
-      if (!isMobilePayment) {
-        await sendNotificationToAdmins(
-          'Nouvelle Commande !',
-          `Commande #${order.orderNumber} d'un montant de ${order.total.toLocaleString()} FCFA.`,
-          { orderId: order.id, orderNumber: order.orderNumber },
-          { type: 'ORDER', url: `/admin/orders/${order.id}` }
-        )
-
-        await sendNotificationToUser(
-          userId,
-          'Commande enregistrée',
-          `Votre commande #${order.orderNumber} a bien été créée.`,
-          { orderId: order.id, orderNumber: order.orderNumber },
-          { type: 'ORDER', url: `/shop/orders/${order.id}` }
-        )
-
-        if (dbUser && dbUser.email) {
-          await sendOrderConfirmationEmail(dbUser.email, dbUser.name || 'Client', order)
+    unstable_after(async () => {
+      if (productIdsToSync.length > 0) {
+        try {
+          await syncProductsInTypesenseByIds(productIdsToSync)
+        } catch (error) {
+          console.error('[ORDER_TYPESENSE_SYNC]', error)
         }
-        await sendOrderAlertToAdminsEmail(order, dbUser)
       }
-    } catch (error) {
-      console.error('Order notification/email error:', error)
-    }
+
+      if (isMobilePayment) return
+
+      try {
+        const [{ sendNotificationToAdmins, sendNotificationToUser }, emailModule, dbUser] =
+          await Promise.all([
+            import('@/lib/notifications'),
+            import('@/lib/transactional-email'),
+            prisma.user.findUnique({
+              where: { id: userId },
+              select: { email: true, name: true },
+            }),
+          ])
+
+        const sideEffects: Promise<unknown>[] = [
+          sendNotificationToAdmins(
+            'Nouvelle commande',
+            `Commande #${order.orderNumber} d'un montant de ${orderTotalLabel} FCFA.`,
+            { orderId: order.id, orderNumber: order.orderNumber },
+            { type: 'ORDER', url: `/admin/orders/${order.id}` }
+          ),
+          sendNotificationToUser(
+            userId,
+            'Commande enregistree',
+            `Votre commande #${order.orderNumber} a bien ete creee.`,
+            { orderId: order.id, orderNumber: order.orderNumber },
+            { type: 'ORDER', url: `/shop/orders/${order.id}` }
+          ),
+          emailModule.sendOrderAlertToAdminsEmail(order, dbUser),
+        ]
+
+        if (dbUser?.email) {
+          sideEffects.push(
+            emailModule.sendOrderConfirmationEmail(
+              dbUser.email,
+              dbUser.name || 'Client',
+              order
+            )
+          )
+        }
+
+        const results = await Promise.allSettled(sideEffects)
+        const rejected = results.filter(
+          (result): result is PromiseRejectedResult => result.status === 'rejected'
+        )
+
+        if (rejected.length > 0) {
+          console.error(
+            '[ORDER_BACKGROUND_SIDE_EFFECTS]',
+            rejected.map((result) => result.reason)
+          )
+        }
+      } catch (error) {
+        console.error('[ORDER_BACKGROUND_NOTIFY]', error)
+      }
+    })
 
     return NextResponse.json(order, { status: 201 })
   } catch (error: any) {
     console.error('Unhandled JSON/Server error inside /api/orders POST:', error)
-    return NextResponse.json({ error: error?.message || 'Erreur système interne. Le serveur a rencontré un problème inattendu.' }, { status: 500 })
+    return NextResponse.json(
+      {
+        error:
+          error?.message ||
+          'Erreur systeme interne. Le serveur a rencontre un probleme inattendu.',
+      },
+      { status: 500 }
+    )
   }
 }

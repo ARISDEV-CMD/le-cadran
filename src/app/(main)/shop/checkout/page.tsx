@@ -9,7 +9,6 @@ import { formatPrice, getProductMainImage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import { CreditCard, Package, Check, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import Link from 'next/link'
 import PhoneInput from '@/components/ui/PhoneInput'
 import GoogleRedirectOverlay from '@/components/auth/GoogleRedirectOverlay'
 
@@ -26,7 +25,7 @@ const MOBILE_MONEY_MIN_AMOUNT_XAF = 5
 export default function CheckoutPage() {
   const router  = useRouter()
   const { data: session, status } = useSession()
-  const { items, subtotal, itemCount, isLoading: cartLoading, hasLoaded, load, clearCart } = useCart()
+  const { items, subtotal, itemCount, isLoading: cartLoading, hasLoaded, load } = useCart()
 
   const [paymentMethod, setPaymentMethod] = useState('CASH_ON_DELIVERY')
   const [mobilePhone,   setMobilePhone]   = useState('')
@@ -40,7 +39,7 @@ export default function CheckoutPage() {
     city:     'Douala',
     district: '',
   })
-  const [notes,     setNotes]     = useState('')
+  const notes = ''
   const [isLoading, setIsLoading] = useState(false)
   const [isPaymentRedirecting, setIsPaymentRedirecting] = useState(false)
   const total = subtotal
@@ -71,12 +70,16 @@ export default function CheckoutPage() {
     return null
   }
 
-  const syncClientCartAfterOrder = async () => {
-    try {
-      await clearCart()
-    } catch {
-      return
-    }
+  const syncClientCartAfterOrder = () => {
+    useCart.setState((state) => ({
+      ...state,
+      items: [],
+      subtotal: 0,
+      itemCount: 0,
+      isOpen: false,
+      isLoading: false,
+      hasLoaded: true,
+    }))
   }
 
   const handleSubmit = async () => {
@@ -155,7 +158,7 @@ export default function CheckoutPage() {
         throw new Error(payData.error || payData.message || 'Erreur paiement')
       }
 
-      await syncClientCartAfterOrder()
+      syncClientCartAfterOrder()
       toast.success('Commande confirmée !')
       router.push(`/shop/orders/${order.id}`)
 

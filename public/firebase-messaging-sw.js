@@ -9,9 +9,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim())
 })
 
-// The Firebase config will be replaced or managed via env variables in a real scenario
-// For now, these are placeholders that the user must fill
-const firebaseConfig = {
+const fallbackFirebaseConfig = {
   apiKey: "AIzaSyBKut9hXFvWdfXjmkbuw56OQVS7Zzm_FO4",
   authDomain: "le-cadran-44761.firebaseapp.com",
   projectId: "le-cadran-44761",
@@ -19,6 +17,30 @@ const firebaseConfig = {
   messagingSenderId: "675117641234",
   appId: "1:675117641234:web:807e188fccf894eca272cb"
 }
+
+function getFirebaseConfig() {
+  try {
+    const url = new URL(self.location.href)
+    const queryConfig = {
+      apiKey: url.searchParams.get('apiKey'),
+      authDomain: url.searchParams.get('authDomain'),
+      projectId: url.searchParams.get('projectId'),
+      storageBucket: url.searchParams.get('storageBucket'),
+      messagingSenderId: url.searchParams.get('messagingSenderId'),
+      appId: url.searchParams.get('appId'),
+    }
+
+    if (queryConfig.apiKey && queryConfig.projectId && queryConfig.messagingSenderId && queryConfig.appId) {
+      return queryConfig
+    }
+  } catch (error) {
+    console.error('[firebase-messaging-sw.js] Failed to parse Firebase config from service worker URL', error)
+  }
+
+  return fallbackFirebaseConfig
+}
+
+const firebaseConfig = getFirebaseConfig()
 
 firebase.initializeApp(firebaseConfig)
 const messaging = firebase.messaging()
