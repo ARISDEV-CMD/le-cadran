@@ -1,31 +1,48 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { StreamChat, Channel as StreamChannel } from 'stream-chat'
 import { Chat, Channel, Window, MessageList, MessageInput } from 'stream-chat-react'
-import { MessageCircle, X } from 'lucide-react'
+import { Bot, Headset, MessageCircle, X } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { cn } from '@/lib/utils'
+import AssistantConversationPanel from '@/components/assistant/AssistantConversationPanel'
+import { useStoreAssistantConversation } from '@/hooks/useStoreAssistantConversation'
 
 const apiKey = process.env.NEXT_PUBLIC_STREAM_API_KEY || ''
+
+type ActiveView = 'assistant' | 'support'
 
 export default function StreamChatWidget() {
   const [client, setClient] = useState<StreamChat | null>(null)
   const [channel, setChannel] = useState<StreamChannel | null>(null)
   const [isOpen, setIsOpen] = useState(false)
   const [isInitializing, setIsInitializing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [supportError, setSupportError] = useState<string | null>(null)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [activeView, setActiveView] = useState<ActiveView>('assistant')
 
   const { data: session } = useSession()
+  const assistantConversation = useStoreAssistantConversation()
+
+  const isOpenRef = useRef(isOpen)
+  const activeViewRef = useRef<ActiveView>(activeView)
+
+  useEffect(() => {
+    isOpenRef.current = isOpen
+  }, [isOpen])
+
+  useEffect(() => {
+    activeViewRef.current = activeView
+  }, [activeView])
 
   useEffect(() => {
     if (client || isInitializing) return
 
     if (!apiKey) {
-      setError("La cle API Stream (NEXT_PUBLIC_STREAM_API_KEY) n'est pas definie.")
+      setSupportError("La cle API Stream (NEXT_PUBLIC_STREAM_API_KEY) n'est pas definie.")
       return
     }
 
@@ -37,6 +54,10 @@ export default function StreamChatWidget() {
         localStorage.setItem('lc_visitor_token', visitorToken)
       }
     }
+
+    let chatClient: StreamChat | null = null
+    let supportChannel: StreamChannel | null = null
+    let handleNewMessage: ((event: any) => void) | null = null
 
     const initChat = async () => {
       setIsInitializing(true)
@@ -58,7 +79,7 @@ export default function StreamChatWidget() {
         }
 
         const authData = await res.json()
-        const chatClient = StreamChat.getInstance(apiKey)
+        chatClient = StreamChat.getInstance(apiKey)
 
         await chatClient.connectUser(
           {
@@ -70,7 +91,7 @@ export default function StreamChatWidget() {
         )
 
         const channelId = `support-${authData.userId}`
-        const supportChannel = chatClient.channel('messaging', channelId, {
+        supportChannel = chatClient.channel('messaging', channelId, {
           name: 'Le Cadran',
           members: [authData.userId],
         } as Record<string, unknown>)
@@ -80,9 +101,12 @@ export default function StreamChatWidget() {
         setClient(chatClient)
         setChannel(supportChannel)
         setUnreadCount(supportChannel.state.unreadCount)
+        setSupportError(null)
 
-        const handleNewMessage = (event: any) => {
-          if (!isOpen && event.message?.user?.id !== authData.userId) {
+        handleNewMessage = (event: any) => {
+          if (event.message?.user?.id === authData.userId) return
+
+          if (!isOpenRef.current || activeViewRef.current !== 'support') {
             setUnreadCount((prev) => prev + 1)
 
             toast.success(
@@ -98,24 +122,34 @@ export default function StreamChatWidget() {
         supportChannel.on('message.new', handleNewMessage)
       } catch (err: any) {
         console.error('Erreur Chat Init:', err)
-        setError('Impossible de se connecter au serveur de chat.')
+        setSupportError('Impossible de se connecter au serveur de chat.')
       } finally {
         setIsInitializing(false)
       }
     }
 
     void initChat()
-  }, [client, isInitializing, isOpen, session])
+
+    return () => {
+      if (supportChannel && handleNewMessage) {
+        supportChannel.off('message.new', handleNewMessage)
+      }
+    }
+  }, [client, isInitializing, session])
 
   useEffect(() => {
-    if (isOpen && channel && unreadCount > 0) {
+    if (isOpen && activeView === 'support' && channel && unreadCount > 0) {
       void channel.markRead()
       setUnreadCount(0)
     }
-  }, [channel, isOpen, unreadCount])
+  }, [activeView, channel, isOpen, unreadCount])
 
   useEffect(() => {
-    const handleOpen = () => setIsOpen(true)
+    const handleOpen = () => {
+      setActiveView('support')
+      setIsOpen(true)
+    }
+
     window.addEventListener('open-support-chat', handleOpen)
     return () => window.removeEventListener('open-support-chat', handleOpen)
   }, [])
@@ -140,88 +174,130 @@ export default function StreamChatWidget() {
 
       <div
         className={cn(
-          'fixed bottom-0 left-0 z-[55] h-[85vh] w-full overflow-hidden rounded-t-[18px] border border-[#d9e2f1] bg-[#fcfdff] shadow-2xl transition-transform duration-300 sm:bottom-8 sm:left-auto sm:right-6 sm:h-[min(600px,calc(100vh-5rem))] sm:w-[392px] sm:rounded-xl',
+          'fixed bottom-0 left-0 z-[55] h-[85vh] w-full overflow-hidden rounded-t-[18px] border border-[#d9e2f1] bg-[#fcfdff] shadow-2xl transition-transform duration-300 sm:bottom-8 sm:left-auto sm:right-6 sm:h-[min(640px,calc(100vh-5rem))] sm:w-[410px] sm:rounded-xl',
           isOpen ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-full opacity-0'
         )}
       >
-        {!client && !error && (
-          <div className="flex h-full flex-col items-center justify-center space-y-4 p-6">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#0f8f85]/30 border-t-[#0f8f85]" />
-            <p className="text-xs font-bold uppercase tracking-widest text-[#0d1b3e]">
-              Connexion au conseiller...
-            </p>
-          </div>
-        )}
+        <div className="flex h-full flex-col overflow-hidden bg-[#f9fbff]">
+          <div className="border-b border-[#18305f] bg-[#0d1b3e] px-4 py-3 text-white">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-white/10 ring-1 ring-white/15">
+                <Image
+                  src="/favicon-192.png"
+                  alt="Le Cadran"
+                  width={32}
+                  height={32}
+                  className="h-8 w-8 rounded-full object-cover"
+                />
+              </div>
 
-        {error && (
-          <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-500">
-              <X size={24} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold uppercase tracking-[0.22em] text-white">
+                  Le Cadran
+                </p>
+                <p className="text-xs text-white/65">
+                  {activeView === 'assistant' ? 'Assistant instantane' : 'Service client'}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/8 text-white transition hover:bg-white/14"
+                aria-label="Fermer la messagerie"
+              >
+                <X size={20} />
+              </button>
             </div>
-            <p className="text-sm font-bold text-[#0d1b3e]">{error}</p>
-            <p className="mt-2 text-xs text-[#637089]">
-              Notre equipe est temporairement indisponible via ce canal.
-            </p>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveView('assistant')}
+                className={cn(
+                  'inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition',
+                  activeView === 'assistant'
+                    ? 'bg-white text-[#0d1b3e]'
+                    : 'border border-white/10 bg-white/8 text-white/80 hover:bg-white/12'
+                )}
+              >
+                <Bot size={14} />
+                Assistant
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveView('support')}
+                className={cn(
+                  'relative inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition',
+                  activeView === 'support'
+                    ? 'bg-white text-[#0d1b3e]'
+                    : 'border border-white/10 bg-white/8 text-white/80 hover:bg-white/12'
+                )}
+              >
+                <Headset size={14} />
+                Conseiller
+                {activeView !== 'support' && unreadCount > 0 ? (
+                  <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#24d5d1] px-1.5 py-0.5 text-[10px] font-bold text-[#0d1b3e]">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                ) : null}
+              </button>
+            </div>
           </div>
-        )}
 
-        {client && channel && (
-          <div className="chat-wrapper-lecadran h-full w-full">
-            <Chat client={client} theme="messaging light">
-              <Channel channel={channel}>
-                <Window>
-                  <div className="flex h-full flex-col overflow-hidden bg-[#f9fbff]">
-                    <div className="flex items-center gap-3 border-b border-[#18305f] bg-[#0d1b3e] px-4 py-3 text-white">
-                      <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-white/10 ring-1 ring-white/15">
-                        <Image
-                          src="/favicon-192.png"
-                          alt="Le Cadran"
-                          width={32}
-                          height={32}
-                          className="h-8 w-8 rounded-full object-cover"
-                        />
+          <div className="min-h-0 flex-1">
+            {activeView === 'assistant' ? (
+              <AssistantConversationPanel
+                compact
+                showFooterLinks={false}
+                conversation={assistantConversation}
+                onSupportOpen={() => setActiveView('support')}
+              />
+            ) : null}
+
+            {activeView === 'support' && !client && !supportError ? (
+              <div className="flex h-full flex-col items-center justify-center space-y-4 p-6">
+                <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#0f8f85]/30 border-t-[#0f8f85]" />
+                <p className="text-xs font-bold uppercase tracking-widest text-[#0d1b3e]">
+                  Connexion au conseiller...
+                </p>
+              </div>
+            ) : null}
+
+            {activeView === 'support' && supportError ? (
+              <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-500">
+                  <X size={24} />
+                </div>
+                <p className="text-sm font-bold text-[#0d1b3e]">{supportError}</p>
+                <p className="mt-2 text-xs text-[#637089]">
+                  Notre equipe est temporairement indisponible via ce canal.
+                </p>
+              </div>
+            ) : null}
+
+            {activeView === 'support' && client && channel ? (
+              <div className="chat-wrapper-lecadran h-full w-full">
+                <Chat client={client} theme="messaging light">
+                  <Channel channel={channel}>
+                    <Window>
+                      <div className="flex h-full flex-col overflow-hidden bg-[#f8fbff]">
+                        <div className="min-h-0 flex-1 overflow-hidden">
+                          <div className="h-full">
+                            <MessageList />
+                          </div>
+                        </div>
+
+                        <MessageInput focus />
                       </div>
-
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold uppercase tracking-[0.22em] text-white">
-                          Le Cadran
-                        </p>
-                        <p className="text-xs text-white/65">Service client</p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setIsOpen(false)}
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/8 text-white transition hover:bg-white/14"
-                        aria-label="Fermer la messagerie"
-                      >
-                        <X size={20} />
-                      </button>
-                    </div>
-
-                    <div className="chat-message-stage relative min-h-0 flex-1 overflow-hidden">
-                      <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center">
-                        <Image
-                          src="/favicon-192.png"
-                          alt=""
-                          width={220}
-                          height={220}
-                          className="h-40 w-40 rounded-full object-contain opacity-[0.05] sm:h-44 sm:w-44"
-                        />
-                      </div>
-
-                      <div className="relative z-10 h-full">
-                        <MessageList />
-                      </div>
-                    </div>
-
-                    <MessageInput focus />
-                  </div>
-                </Window>
-              </Channel>
-            </Chat>
+                    </Window>
+                  </Channel>
+                </Chat>
+              </div>
+            ) : null}
           </div>
-        )}
+        </div>
 
         <style
           dangerouslySetInnerHTML={{
@@ -233,31 +309,11 @@ export default function StreamChatWidget() {
               .chat-wrapper-lecadran .str-chat__message-list-scroll,
               .chat-wrapper-lecadran .str-chat__virtual-list,
               .chat-wrapper-lecadran .str-chat__ul {
-                background: transparent !important;
+                background: #f8fbff !important;
               }
 
               .chat-wrapper-lecadran .str-chat__avatar {
                 display: none !important;
-              }
-
-              .chat-wrapper-lecadran .str-chat__message-simple--me .str-chat__message-inner {
-                background: rgba(13, 27, 62, 0.08) !important;
-                border: none !important;
-                box-shadow: none !important;
-                color: #102347 !important;
-              }
-
-              .chat-wrapper-lecadran .str-chat__message-simple:not(.str-chat__message-simple--me) .str-chat__message-inner {
-                background: transparent !important;
-                border: none !important;
-                box-shadow: none !important;
-                color: #102347 !important;
-              }
-
-              .chat-wrapper-lecadran .str-chat__message-text-inner,
-              .chat-wrapper-lecadran .str-chat__message-bubble,
-              .chat-wrapper-lecadran .str-chat__message-text {
-                color: inherit !important;
               }
 
               .chat-wrapper-lecadran .str-chat__date-separator {
@@ -266,14 +322,14 @@ export default function StreamChatWidget() {
 
               .chat-wrapper-lecadran .str-chat__input-flat-wrapper {
                 border-top: 1px solid rgba(13, 27, 62, 0.08) !important;
-                background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(246, 249, 255, 0.98)) !important;
+                background: #fbfdff !important;
                 padding: 12px 14px 14px !important;
               }
 
               .chat-wrapper-lecadran .str-chat__input-flat {
-                background: rgba(255, 255, 255, 0.96) !important;
-                border: 1px solid rgba(13, 27, 62, 0.1) !important;
-                border-radius: 999px !important;
+                background: #f1f4f9 !important;
+                border: none !important;
+                border-radius: 16px !important;
                 box-shadow: none !important;
               }
 
@@ -294,11 +350,6 @@ export default function StreamChatWidget() {
               .chat-wrapper-lecadran .str-chat__send-button svg,
               .chat-wrapper-lecadran .str-chat__send-button path {
                 fill: currentColor !important;
-              }
-
-              .chat-wrapper-lecadran .str-chat__message-team,
-              .chat-wrapper-lecadran .str-chat__message-simple {
-                background: transparent !important;
               }
             `,
           }}

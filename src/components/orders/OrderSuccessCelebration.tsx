@@ -93,9 +93,9 @@ export default function OrderSuccessCelebration({ open }: OrderSuccessCelebratio
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="absolute inset-x-4 top-24 mx-auto max-w-sm rounded-[28px] border border-white/70 bg-white/92 px-6 py-5 text-center shadow-[0_28px_70px_rgba(13,27,62,0.22)]"
+            className="absolute inset-x-4 top-24 mx-auto max-w-sm rounded-[28px] border-white/70 bg-white/92 px-6 py-5 text-center shadow-[0_28px_70px_rgba(13,27,62,0.22)]"
           >
-            <p className="text-[11px] font-bold uppercase tracking-[0.34em] text-[#24bcb8]">
+            {/* <p className="text-[11px] font-bold uppercase tracking-[0.34em] text-[#24bcb8]">
               Commande validee
             </p>
             <h3 className="mt-3 text-2xl font-semibold text-[#0d1b3e]">
@@ -103,7 +103,7 @@ export default function OrderSuccessCelebration({ open }: OrderSuccessCelebratio
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[#51607b]">
               Les fleurs et rubans tombent pendant que nous vous emmenons vers le suivi de commande.
-            </p>
+            </p> */}
           </motion.div>
         </motion.div>
       ) : null}

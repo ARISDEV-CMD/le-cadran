@@ -7,7 +7,6 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Search, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { CONTACT } from '@/lib/contact'
 import { formatPrice } from '@/lib/utils'
 
 type SearchCategoryNode = {
@@ -416,17 +415,16 @@ export default function SearchOverlay({
                   <div className="overflow-y-auto px-0 pb-8 pt-0 sm:max-h-[calc(100vh-7rem)] sm:border-t sm:border-[#e7ecf3] sm:px-5 sm:pb-5 sm:pt-4">
                     <div className="grid gap-0 sm:gap-6 lg:grid-cols-[248px,minmax(0,1fr)] xl:grid-cols-[270px,minmax(0,1fr)]">
                     <aside className="space-y-6">
-                    <a
-                      href={`https://wa.me/${CONTACT.whatsappDigits}`}
-                      target="_blank"
-                      rel="noreferrer"
+                    <Link
+                      href="/shop/assistant"
+                      onClick={onClose}
                       className="flex items-center gap-3 border-b border-[#e7ecf3] px-4 py-4 text-[15px] font-semibold text-[#1d2850] transition-colors hover:text-[#0fc9c4] sm:inline-flex sm:border-b-0 sm:px-0 sm:py-0"
                     >
                       <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#24d5d1]/14 sm:h-8 sm:w-8">
                         <Sparkles size={18} className="text-[#24d5d1]" />
                       </span>
                       Demander à l&apos;assistant
-                    </a>
+                    </Link>
 
                     <div className="hidden sm:block">
                       <h3 className="text-[15px] font-extrabold text-[#1d2850]">Recherches populaires</h3>
