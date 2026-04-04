@@ -228,8 +228,6 @@ export async function getAdminAnalyticsData(period: AnalyticsPeriodKey = '30d') 
     customers,
     cookieConsents,
     notifications,
-    supportConversations,
-    supportMessageCounts,
     activeProducts,
   ] = await Promise.all([
     prisma.order.findMany({
@@ -298,18 +296,6 @@ export async function getAdminAnalyticsData(period: AnalyticsPeriodKey = '30d') 
         type: true,
         readAt: true,
       },
-    }),
-    prisma.supportConversation.findMany({
-      select: {
-        userId: true,
-        status: true,
-        createdAt: true,
-      },
-    }),
-    prisma.supportMessage.groupBy({
-      by: ['sender'],
-      where: { createdAt: { gte: currentStart, lt: endExclusive } },
-      _count: { _all: true },
     }),
     prisma.product.count({ where: { isActive: true } }),
   ])
@@ -385,23 +371,10 @@ export async function getAdminAnalyticsData(period: AnalyticsPeriodKey = '30d') 
   }, {})
   const unreadNotificationsCount = notifications.filter((notification) => !notification.readAt).length
 
-  const openSupportCount = supportConversations.filter((conversation) => conversation.status === 'OPEN').length
-  const supportConversationsCurrent = supportConversations.filter(
-    (conversation) => conversation.createdAt >= currentStart
-  ).length
-  const supportVisitorCount = supportConversations.filter((conversation) => !conversation.userId).length
-  const supportMessageTotals = supportMessageCounts.reduce(
-    (accumulator, entry) => {
-      if (entry.sender === 'ADMIN') {
-        accumulator.admin += entry._count._all
-      } else {
-        accumulator.visitor += entry._count._all
-      }
-
-      return accumulator
-    },
-    { admin: 0, visitor: 0 }
-  )
+  const openSupportCount = 0
+  const supportConversationsCurrent = 0
+  const supportVisitorCount = 0
+  const supportMessageTotals = { admin: 0, visitor: 0 }
 
   const revenueSeries = buildTimeSeries({
     items: currentPaidOrders,
@@ -551,7 +524,7 @@ export async function getAdminAnalyticsData(period: AnalyticsPeriodKey = '30d') 
         color: '#3b82f6',
       },
     ] satisfies AnalyticsBarDatum[],
-    supportVisitorShare: analyticsPercentage(supportVisitorCount, supportConversations.length),
+    supportVisitorShare: 0,
     topCategories,
     topProducts,
     totalCustomers,
