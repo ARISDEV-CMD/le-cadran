@@ -21,7 +21,7 @@ export default function ProductInfo({
   isVipLocked?: boolean
   minVipLevel?: string
 }) {
-  const { addItem, isLoading } = useCart()
+  const { addItem, addItems, isLoading } = useCart()
   
   const hasVariants = product.variants.length > 0
   const defaultVariant = product.variants?.[0] || null
@@ -134,11 +134,13 @@ export default function ProductInfo({
           return
         }
 
-        for (const vId of selectedVariantIds) {
-          const qty = variantQuantities[vId]
+        const itemsToAdd = selectedVariantIds.map(vId => {
           const variant = product.variants.find(v => v.id === vId)
-          if (variant) {
-            await addItem(product.id, variant.id, qty, {
+          return {
+            productId: product.id,
+            variantId: vId,
+            quantity: variantQuantities[vId],
+            optimistic: {
               product: {
                 id: product.id,
                 name: product.name,
@@ -152,16 +154,18 @@ export default function ProductInfo({
                   position: img.position,
                 })),
               },
-              variant: {
+              variant: variant ? {
                 id: variant.id,
                 name: variant.name,
                 value: variant.value,
                 price: variant.price ?? null,
                 stock: variant.stock,
-              }
-            })
+              } : null
+            }
           }
-        }
+        })
+
+        await addItems(itemsToAdd)
         
         const addedVariantNames = selectedVariantIds.map(id => product.variants.find(v => v.id === id)?.value || product.variants.find(v => v.id === id)?.name)
         if (selectedVariantIds.length === 1) {

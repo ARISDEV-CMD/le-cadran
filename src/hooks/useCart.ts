@@ -36,6 +36,14 @@ type CartState = CartSummary & {
     quantity?: number,
     optimistic?: AddItemOptimisticData
   ) => Promise<void>
+  addItems: (
+    itemsToAdd: Array<{
+      productId: string
+      variantId?: string | null
+      quantity: number
+      optimistic?: AddItemOptimisticData
+    }>
+  ) => Promise<void>
   updateItem: (itemId: string, quantity: number) => Promise<void>
   removeItem: (itemId: string) => Promise<void>
   clearCart: () => Promise<void>
@@ -321,6 +329,100 @@ export const useCart = create<CartState>((set, get) => ({
           hasLoaded: true,
         }
       })
+    } catch (err) {
+      set({ items: prev.items, subtotal: prev.subtotal, itemCount: prev.itemCount })
+      throw err
+    }
+  },
+
+  addItems: async (itemsToAdd) => {
+    if (!get().hasLoaded) {
+      await get().load()
+    }
+    const prev = get()
+
+    if (prev.mode === 'guest') {
+      for (const item of itemsToAdd) {
+        await get().addItem(item.productId, item.variantId, item.quantity, item.optimistic)
+      }
+      return
+    }
+
+    // Optimistic UI update for bulk mode
+    set((state) => {
+      const nextItems = [...state.items]
+
+      for (const item of itemsToAdd) {
+        const normalizedVariantId = typeof item.variantId === 'string' && item.variantId.length > 0 ? item.variantId : null
+        
+        const existingIdx = nextItems.findIndex(
+          (i) => i.productId === item.productId && (i.variantId ?? null) === normalizedVariantId
+        )
+
+        // Stock verification optimistic
+        const maxStock =
+          (existingIdx >= 0 ? nextItems[existingIdx].variant?.stock ?? nextItems[existingIdx].product.stock : null) ??
+          item.optimistic?.variant?.stock ??
+          item.optimistic?.product.stock
+
+        const currentQty = existingIdx >= 0 ? nextItems[existingIdx].quantity : 0
+        if (typeof maxStock === 'number' && currentQty + item.quantity > maxStock) {
+           // Skip optimistic addition for this item or allow it and let server error catch it.
+           // Allowing it to proceed because the server will ultimately reject if it's over stock.
+        }
+
+        if (existingIdx >= 0) {
+          nextItems[existingIdx] = { ...nextItems[existingIdx], quantity: nextItems[existingIdx].quantity + item.quantity }
+        } else if (item.optimistic) {
+          nextItems.push({
+            id: `optimistic:${item.productId}:${normalizedVariantId ?? 'base'}:${Date.now()}-${Math.random()}`,
+            userId: state.items[0]?.userId ?? 'optimistic',
+            productId: item.productId,
+            variantId: normalizedVariantId,
+            quantity: item.quantity,
+            product: {
+              id: item.optimistic.product.id,
+              name: item.optimistic.product.name,
+              slug: item.optimistic.product.slug,
+              price: item.optimistic.product.price,
+              stock: item.optimistic.product.stock,
+              brand: item.optimistic.product.brand ?? null,
+              images: item.optimistic.product.images ?? [],
+            },
+            variant: item.optimistic.variant ?? null,
+          } as unknown as CartItem)
+        }
+      }
+
+      const summary = recalc(nextItems)
+      return {
+        items: nextItems,
+        subtotal: summary.subtotal,
+        itemCount: summary.itemCount,
+        isOpen: true,
+        hasLoaded: true,
+      }
+    })
+
+    try {
+      const payload = itemsToAdd.map(i => ({
+         productId: i.productId,
+         variantId: typeof i.variantId === 'string' && i.variantId.length > 0 ? i.variantId : null,
+         quantity: i.quantity
+      }))
+
+      const res = await fetch('/api/cart/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: payload }),
+      })
+      const data = await safeJson<{ success: boolean; error?: string }>(res)
+      if (!res.ok) {
+        throw new Error((data as any)?.error || 'Impossible d’ajouter les articles en masse')
+      }
+
+      // Silent reload to get real DB IDs
+      await get().load()
     } catch (err) {
       set({ items: prev.items, subtotal: prev.subtotal, itemCount: prev.itemCount })
       throw err
