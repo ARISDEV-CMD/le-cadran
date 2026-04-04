@@ -25,13 +25,13 @@ export default function StreamChatWidget() {
   const [isOpen, setIsOpen] = useState(false)
   const [isInitializing, setIsInitializing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [unreadCount, setUnreadCount] = useState(0)
 
   const { data: session } = useSession()
 
   useEffect(() => {
-    // Ne se connecter que lorsque l'utilisateur ouvre le panel pour la première fois
-    // pour éviter de drainer les connexions Websockets pour les visiteurs silencieux.
-    if (!isOpen || client || isInitializing) return
+    // Initialiser le chat dès que possible pour avoir les notifications de messages entrants
+    if (client || isInitializing) return
 
     if (!apiKey) {
       setError('La clé API Stream (NEXT_PUBLIC_STREAM_API_KEY) n\'est pas définie.')
@@ -83,13 +83,24 @@ export default function StreamChatWidget() {
         const channelId = `support-${authData.userId}`
         const supportChannel = chatClient.channel('messaging', channelId, {
           name: 'Service Client - Le Cadran',
-          members: [authData.userId], // L'admin peut voir tous les channels via l'API, pas obligé de l'ajouter en membre forcé dès ici
+          members: [authData.userId],
         } as Record<string, any>)
 
         await supportChannel.watch()
 
         setClient(chatClient)
         setChannel(supportChannel)
+        setUnreadCount(supportChannel.state.unreadCount)
+
+        // Écouter les nouveaux messages pour mettre à jour le badge
+        const handleNewMessage = (event: any) => {
+          if (!isOpen && event.message?.user?.id !== authData.userId) {
+            setUnreadCount((prev) => prev + 1)
+          }
+        }
+
+        supportChannel.on('message.new', handleNewMessage)
+
       } catch (err: any) {
         console.error('Erreur Chat Init:', err)
         setError('Impossible de se connecter au serveur de chat.')
@@ -99,7 +110,15 @@ export default function StreamChatWidget() {
     }
 
     void initChat()
-  }, [isOpen, client, isInitializing, session])
+  }, [client, isInitializing, session, isOpen])
+
+  // Reset unread count when opening the chat
+  useEffect(() => {
+    if (isOpen && channel && unreadCount > 0) {
+      void channel.markRead()
+      setUnreadCount(0)
+    }
+  }, [isOpen, channel, unreadCount])
 
   // Écouter l'événement global d'ouverture du chat (depuis la Navbar)
   useEffect(() => {
@@ -132,6 +151,12 @@ export default function StreamChatWidget() {
         )}
       >
         {isOpen ? <X size={24} /> : <MessageCircle size={24} />}
+        
+        {!isOpen && unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-lg animate-in zoom-in duration-300">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        )}
       </button>
 
       {/* Rendu principal du chat */}
