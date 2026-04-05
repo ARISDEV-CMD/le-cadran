@@ -45,16 +45,32 @@ export default function GuestSignupPrompt() {
       return
     }
 
-    const hasSeenPrompt = window.localStorage.getItem(STORAGE_KEY) === 'true'
-    if (!hasSeenPrompt) {
+    const tryOpen = () => {
+      const hasSeenPrompt = window.localStorage.getItem(STORAGE_KEY) === 'true'
+      if (hasSeenPrompt) return
+
+      if (document.body.getAttribute('data-popup-active') === 'true') {
+        // Un autre popup est actif, on réessaie dans 2 secondes
+        setTimeout(tryOpen, 2000)
+        return
+      }
+
+      // Prendre le verrou
+      document.body.setAttribute('data-popup-active', 'true')
       setOpen(true)
     }
+
+    const timer = setTimeout(tryOpen, 25000) // 25 secondes
+
+    return () => clearTimeout(timer)
   }, [isAuthPage, mounted, session?.user?.id, status])
 
   const handleDismiss = () => {
     window.localStorage.setItem(STORAGE_KEY, 'true')
+    document.body.removeAttribute('data-popup-active')
     setOpen(false)
   }
+
 
   if (!mounted || !open || status === 'loading' || session?.user?.id || isAuthPage) {
     return null

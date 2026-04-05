@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { StreamChat, Channel as StreamChannel } from 'stream-chat'
 import { Chat, Channel, Window, MessageList, MessageInput } from 'stream-chat-react'
-import { Bot, Headset, MessageCircle, X } from 'lucide-react'
+import { Bot, Headset, MessageCircle, X, Lightbulb, MessageSquare } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { cn } from '@/lib/utils'
 import AssistantConversationPanel from '@/components/assistant/AssistantConversationPanel'
@@ -22,7 +22,9 @@ export default function StreamChatWidget() {
   const [isInitializing, setIsInitializing] = useState(false)
   const [supportError, setSupportError] = useState<string | null>(null)
   const [unreadCount, setUnreadCount] = useState(0)
-  const [activeView, setActiveView] = useState<ActiveView>('assistant')
+  const [activeView, setActiveView] = useState<ActiveView>('support')
+  const [showSuggestion, setShowSuggestion] = useState(true)
+  const [showTooltip, setShowTooltip] = useState(true)
 
   const { data: session } = useSession()
   const assistantConversation = useStoreAssistantConversation()
@@ -37,6 +39,12 @@ export default function StreamChatWidget() {
   useEffect(() => {
     activeViewRef.current = activeView
   }, [activeView])
+
+  // Le tooltip s'écrit puis "part" (disparaît) au bout pour ne pas déranger (8s max garanti)
+  useEffect(() => {
+    const timer = setTimeout(() => setShowTooltip(false), 7500)
+    return () => clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
     if (client || isInitializing) return
@@ -157,19 +165,39 @@ export default function StreamChatWidget() {
   return (
     <>
       {!isOpen && (
-        <button
-          onClick={() => setIsOpen(true)}
-          className="fixed bottom-20 right-4 z-[60] flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#16a398] bg-[#0f8f85] text-white shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 sm:bottom-6 sm:right-6"
-          aria-label="Ouvrir la messagerie Le Cadran"
-        >
-          <MessageCircle size={24} />
-
-          {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-lg animate-in zoom-in duration-300">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
+        <div className="fixed bottom-20 right-4 z-[60] flex items-center gap-3 sm:bottom-6 sm:right-6">
+          {/* Bulle d'attention */}
+          {showTooltip && (
+            <div className="relative animate-bounce">
+              <div className="relative rounded-2xl bg-white px-4 py-3 text-xs font-bold text-[#0d1b3e] shadow-[0_8px_30px_rgb(0,0,0,0.16)] border border-[#0f8f85]/20 flex items-center gap-2">
+                <MessageSquare size={14} className="shrink-0 text-[#0f8f85]" />
+                <TypewriterText text="Causer avec un conseiller" />
+                <div className="absolute right-[-5px] top-1/2 -translate-y-1/2 rotate-45 h-3 w-3 bg-white border-r border-t border-[#0f8f85]/20" />
+              </div>
+              <button
+                onClick={() => setShowTooltip(false)}
+                className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-white border border-slate-200 text-[#637089] hover:text-[#0d1b3e] hover:bg-slate-100 shadow-sm transition-colors z-10"
+                aria-label="Fermer ce message"
+              >
+                <X size={10} />
+              </button>
+            </div>
           )}
-        </button>
+
+          <button
+            onClick={() => setIsOpen(true)}
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-[#16a398] bg-[#0f8f85] text-white shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95"
+            aria-label="Ouvrir la messagerie Le Cadran"
+          >
+            <MessageCircle size={24} />
+
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-lg animate-in zoom-in duration-300">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </button>
+        </div>
       )}
 
       <div
@@ -248,12 +276,22 @@ export default function StreamChatWidget() {
 
           <div className="min-h-0 flex-1">
             {activeView === 'assistant' ? (
-              <AssistantConversationPanel
-                compact
-                showFooterLinks={false}
-                conversation={assistantConversation}
-                onSupportOpen={() => setActiveView('support')}
-              />
+              <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#e2e8f0]/60 text-[#64748b]">
+                  <Bot size={28} />
+                </div>
+                <h3 className="text-sm font-bold text-[#0d1b3e]">Assistant IA en cours d'entraînement</h3>
+                <p className="mt-2 text-xs leading-relaxed text-[#637089] max-w-[240px] mx-auto">
+                  Notre intelligence artificielle apprend actuellement le catalogue complet pour mieux vous guider.
+                </p>
+                <button
+                  onClick={() => setActiveView('support')}
+                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#0d1b3e] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#1a2b5e]"
+                >
+                  <Headset size={14} />
+                  Parler à un conseiller
+                </button>
+              </div>
             ) : null}
 
             {activeView === 'support' && !client && !supportError ? (
@@ -288,6 +326,31 @@ export default function StreamChatWidget() {
                             <MessageList />
                           </div>
                         </div>
+
+                        {showSuggestion && (
+                          <div className="px-4 pb-3 pt-1 relative animate-in fade-in slide-in-from-bottom-2 duration-300">
+                            <button
+                              onClick={(e) => {
+                                e.preventDefault();
+                                channel.sendMessage({ text: 'Bonjour, je voudrais savoir comment passer une commande.' })
+                                setShowSuggestion(false)
+                              }}
+                              className="w-full text-left flex items-center pr-10 gap-2 bg-[#f1fcfa] hover:bg-[#e0f1ef] text-[#0f8f85] text-xs font-bold px-4 py-3 rounded-2xl border border-[#0f8f85]/15 shadow-sm transition-colors"
+                            >
+                              <div className="bg-white rounded-full p-1.5 text-[#0f8f85] shadow-sm flex items-center justify-center">
+                                <Lightbulb size={12} />
+                              </div>
+                              Comment passer une commande ?
+                            </button>
+                            <button
+                              onClick={() => setShowSuggestion(false)}
+                              className="absolute right-7 top-[18px] p-0.5 text-[#0f8f85]/50 hover:text-[#0f8f85] transition-colors"
+                              aria-label="Fermer la suggestion"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
+                        )}
 
                         <MessageInput focus />
                       </div>
@@ -356,5 +419,30 @@ export default function StreamChatWidget() {
         />
       </div>
     </>
+  )
+}
+
+function TypewriterText({ text }: { text: string }) {
+  const [displayedText, setDisplayedText] = useState('')
+  const [isDone, setIsDone] = useState(false)
+
+  useEffect(() => {
+    let index = 0;
+    const timer = setInterval(() => {
+      index++;
+      setDisplayedText(text.slice(0, index));
+      if (index >= text.length) {
+        clearInterval(timer);
+        setIsDone(true)
+      }
+    }, 20); // Vitesse de frappe super rapide
+    return () => clearInterval(timer);
+  }, [text]);
+
+  return (
+    <span className="inline-block min-w-[155px]">
+      {displayedText}
+      {!isDone && <span className="animate-pulse text-[#0f8f85] ml-[2px]">|</span>}
+    </span>
   )
 }

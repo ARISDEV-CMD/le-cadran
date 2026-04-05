@@ -112,6 +112,19 @@ export default function CookieConsent() {
   }, [mounted, ui])
 
   useEffect(() => {
+    if (ui !== 'hidden') {
+      document.body.setAttribute('data-popup-active', 'true')
+    } else {
+      document.body.removeAttribute('data-popup-active')
+    }
+
+    // Sécurité: Si le composant est démonté, relâcher le verrou
+    return () => {
+      document.body.removeAttribute('data-popup-active')
+    }
+  }, [ui])
+
+  useEffect(() => {
     if (ui !== 'panel') return
     closeBtnRef.current?.focus()
   }, [ui])

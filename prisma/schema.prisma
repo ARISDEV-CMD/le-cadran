@@ -424,3 +424,14 @@ enum NotificationType {
   ORDER
   SUPPORT
 }
+
+model Lead {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  name      String?
+  source    String   @default("PROMO_POPUP")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("leads")
+}

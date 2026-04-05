@@ -1,0 +1,36 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { z } from 'zod'
+
+const LeadSchema = z.object({
+  phone: z.string().min(8, 'Numéro invalide').max(20, 'Numéro trop long'),
+  name: z.string().optional(),
+  source: z.string().default('PROMO_POPUP'),
+})
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json()
+    const { phone, name, source } = LeadSchema.parse(body)
+
+    // On utilise upsert pour ne pas planter si le numéro existe déjà
+    // S'il existe, on met juste à jour la date (updatedAt) en simulant un update vide
+    const lead = await prisma.lead.upsert({
+      where: { phone },
+      update: { name: name || undefined },
+      create: {
+        phone,
+        name,
+        source,
+      },
+    })
+
+    return NextResponse.json({ success: true, lead })
+  } catch (error) {
+    console.error('[LEADS_ERROR]', error)
+    if (error instanceof z.ZodError) {
+      return new NextResponse('Invalid data', { status: 400 })
+    }
+    return new NextResponse('Internal Error', { status: 500 })
+  }
+}
