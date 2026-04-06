@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma'
 import { getProductListing } from '@/lib/products'
 import { ORDER_STATUS_LABELS } from '@/lib/utils'
 import type { AssistantAction, AssistantClientMessage } from '@/lib/assistant/types'
+import { getCollection } from '@/lib/mongodb'
 
 type AssistantToolOutput = {
   actions?: AssistantAction[]
@@ -446,6 +447,21 @@ Contexte client:
 
     const normalizedToolResults = (toolResults ?? []) as Array<{ output?: AssistantToolOutput | null }>
     const actions = normalizeActions(normalizedToolResults)
+
+    // Save to MongoDB (asynchronous, don't await to not block response)
+    void getCollection('ai_conversations').then(col => {
+      col.insertOne({
+        userId,
+        userName,
+        messages,
+        reply: text?.trim(),
+        actions,
+        metadata: {
+          timestamp: new Date(),
+          userAgent: req.headers.get('user-agent'),
+        }
+      }).catch(err => console.error('[MONGO_SAVE_ERROR]', err))
+    }).catch(err => console.error('[MONGO_CONN_ERROR]', err))
 
     return NextResponse.json({
       reply: text?.trim() || 'Je suis pret a vous aider.',

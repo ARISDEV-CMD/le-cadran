@@ -71,6 +71,13 @@ export default function CookieConsent() {
         keepalive: true,
         body: JSON.stringify({ anonymousId, ...record }),
       })
+
+      // Log à MongoDB (audit behavioral asynchrone)
+      void fetch('/api/privacy/log-consent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ anonymousId, ...record }),
+      }).catch(err => console.error('[MONGO_LOG_CONSENT_ERROR]', err))
     } catch { }
   }
 

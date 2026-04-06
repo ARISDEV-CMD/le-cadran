@@ -37,6 +37,7 @@
     "firebase-admin": "^13.7.0",
     "framer-motion": "^11.2.11",
     "lucide-react": "^0.395.0",
+    "mongodb": "^7.1.1",
     "nanoid": "^5.0.7",
     "next": "15.0.7",
     "next-auth": "^5.0.0-beta.19",

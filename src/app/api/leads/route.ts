@@ -1,6 +1,6 @@
-import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { z } from 'zod'
+import { getCollection } from '@/lib/mongodb'
 
 const LeadSchema = z.object({
   phone: z.string().min(8, 'Numéro invalide').max(20, 'Numéro trop long'),
@@ -24,6 +24,19 @@ export async function POST(request: Request) {
         source,
       },
     })
+
+    // Log à MongoDB en mode "Document" (facultatif, non bloquant)
+    void getCollection('leads_documents').then(col => {
+      col.insertOne({
+        phone,
+        name,
+        source,
+        timestamp: new Date(),
+        metadata: {
+          userAgent: request.headers.get('user-agent'),
+        }
+      }).catch(err => console.error('[MONGO_LEAD_SAVE_ERROR]', err))
+    }).catch(err => console.error('[MONGO_CONN_ERROR]', err))
 
     return NextResponse.json({ success: true, lead })
   } catch (error) {
