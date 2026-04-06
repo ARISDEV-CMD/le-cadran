@@ -448,9 +448,10 @@ Contexte client:
     const normalizedToolResults = (toolResults ?? []) as Array<{ output?: AssistantToolOutput | null }>
     const actions = normalizeActions(normalizedToolResults)
 
-    // Save to MongoDB (asynchronous, don't await to not block response)
-    void getCollection('ai_conversations').then(col => {
-      col.insertOne({
+    // Save to MongoDB (on attend la fin sur Vercel/Serverless)
+    try {
+      const col = await getCollection('ai_conversations')
+      await col.insertOne({
         userId,
         userName,
         messages,
@@ -460,8 +461,10 @@ Contexte client:
           timestamp: new Date(),
           userAgent: req.headers.get('user-agent'),
         }
-      }).catch(err => console.error('[MONGO_SAVE_ERROR]', err))
-    }).catch(err => console.error('[MONGO_CONN_ERROR]', err))
+      })
+    } catch (err) {
+      console.error('[MONGO_SAVE_ERROR]', err)
+    }
 
     return NextResponse.json({
       reply: text?.trim() || 'Je suis pret a vous aider.',

@@ -26,9 +26,10 @@ export async function POST(request: Request) {
       },
     })
 
-    // Log à MongoDB en mode "Document" (facultatif, non bloquant)
-    void getCollection('leads_documents').then(col => {
-      col.insertOne({
+    // Enregistrement MongoDB (on attend la fin pour éviter la coupure SSL sur Vercel)
+    try {
+      const col = await getCollection('leads_documents')
+      await col.insertOne({
         phone,
         name,
         source,
@@ -36,8 +37,10 @@ export async function POST(request: Request) {
         metadata: {
           userAgent: request.headers.get('user-agent'),
         }
-      }).catch(err => console.error('[MONGO_LEAD_SAVE_ERROR]', err))
-    }).catch(err => console.error('[MONGO_CONN_ERROR]', err))
+      })
+    } catch (err) {
+      console.error('[MONGO_LEAD_SAVE_ERROR]', err)
+    }
 
     return NextResponse.json({ success: true, lead })
   } catch (error) {
