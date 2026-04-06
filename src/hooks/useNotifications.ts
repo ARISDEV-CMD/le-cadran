@@ -57,31 +57,10 @@ function toastFreshNotifications(userId: string | null, notifications: ClientNot
     return
   }
 
-  const freshUnread = notifications.filter((notification) => {
-    if (notification.readAt) return false
-    if (announcedNotificationIds.has(notification.id)) return false
-    return true
-  })
-
+  // On enregistre juste les IDs pour ne pas les re-notifier en boucle
   for (const notification of notifications) {
     announcedNotificationIds.add(notification.id)
   }
-
-  if (freshUnread.length === 0) return
-
-  if (freshUnread.length === 1) {
-    const notification = freshUnread[0]
-    toast.success(`${notification.title}${notification.body ? `: ${notification.body}` : ''}`, {
-      id: `notification-${notification.id}`,
-      duration: 5000,
-    })
-    return
-  }
-
-  toast.success(`${freshUnread.length} nouvelles notifications reçues.`, {
-    id: `notifications-batch-${userId ?? 'guest'}`,
-    duration: 5000,
-  })
 }
 
 export function emitNotificationsChanged() {

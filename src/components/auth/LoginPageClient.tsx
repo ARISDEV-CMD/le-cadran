@@ -50,7 +50,6 @@ export default function LoginPageClient() {
       return
     }
 
-    toast.success('Connexion réussie')
     const target = (() => {
       if (res?.url) {
         try {
@@ -106,15 +105,15 @@ export default function LoginPageClient() {
           className="flex items-center gap-2 text-sm font-bold text-[#0d1b3e] hover:text-[#24bcb8] transition-colors"
         >
           <ArrowLeft size={16} strokeWidth={2.5} />
-          <span className="underline underline-offset-2">Back</span>
+          <span className="underline underline-offset-2">Retour</span>
         </Link>
       </div>
 
       {/* Main Login Card */}
       <div className="w-full max-w-[480px] bg-white border border-[#e2e8f0] rounded-lg p-8 sm:p-10">
         <div className="mb-8 text-left">
-          <h1 className="text-3xl font-bold text-[#0d1b3e] mb-2 tracking-tight">Login</h1>
-          <p className="text-sm text-[#637089]">Access your personal or professional account</p>
+          <h1 className="text-3xl font-bold text-[#0d1b3e] mb-2 tracking-tight">Connexion</h1>
+          <p className="text-sm text-[#637089]">Accédez à votre compte personnel ou professionnel</p>
         </div>
 
         {(reasonMessage || authErrorMessage) && (
@@ -149,7 +148,7 @@ export default function LoginPageClient() {
             <div className="w-full border-t border-[#f1f5f9]"></div>
           </div>
           <span className="relative px-4 bg-white text-xs font-semibold text-[#637089]">
-            Or sign in with your email
+            Ou connectez-vous avec votre e-mail
           </span>
         </div>
 
@@ -161,7 +160,7 @@ export default function LoginPageClient() {
               value={form.email}
               onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
               className="w-full px-4 py-3 bg-white border border-[#e2e8f0] rounded-md focus:outline-none focus:border-[#24bcb8] text-[#0d1b3e] text-sm transition-all"
-              placeholder="Email address"
+              placeholder="Adresse e-mail"
             />
           </div>
 
@@ -172,7 +171,7 @@ export default function LoginPageClient() {
               value={form.password}
               onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
               className="w-full px-4 py-3 bg-white border border-[#e2e8f0] rounded-md focus:outline-none focus:border-[#24bcb8] text-[#0d1b3e] text-sm pr-12 transition-all"
-              placeholder="Password"
+              placeholder="Mot de passe"
             />
             <button
               type="button"
@@ -188,7 +187,7 @@ export default function LoginPageClient() {
               href="/auth/forgot-password" 
               className="text-sm font-bold text-[#0d1b3e] hover:underline"
             >
-              Forgot your password?
+              Mot de passe oublié ?
             </Link>
           </div>
 
@@ -200,19 +199,19 @@ export default function LoginPageClient() {
             {loading ? (
               <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-white" />
             ) : (
-              'Log in'
+              'Se connecter'
             )}
           </button>
         </form>
 
         <div className="mt-12">
-          <h2 className="text-xl font-bold text-[#0d1b3e] mb-2 tracking-tight">Create an account</h2>
-          <p className="text-sm text-[#637089] mb-6">Don't have an account yet? Create one, personal or professional.</p>
+          <h2 className="text-xl font-bold text-[#0d1b3e] mb-2 tracking-tight">Créer un compte</h2>
+          <p className="text-sm text-[#637089] mb-6">Vous n'avez pas encore de compte ? Créez-en un, personnel ou professionnel.</p>
           <Link 
             href="/auth/register" 
             className="w-full h-12 flex items-center justify-center border border-[#e2e8f0] rounded-md text-[#0d1b3e] font-bold text-sm hover:bg-[#f8fafc] transition-all"
           >
-            Create an account
+            Créer un compte
           </Link>
         </div>
       </div>

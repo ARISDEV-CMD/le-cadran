@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Package, ShoppingBag, Users,
-  Tag, BarChart2, Settings, LogOut, ExternalLink, MessageSquare,
+  Tag, BarChart2, Settings, LogOut, ExternalLink, MessageSquare, MessageCircle
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import NotificationBell from '@/components/notifications/NotificationBell'
@@ -17,6 +17,7 @@ const navItems = [
   { href: '/admin/products',  label: 'Produits',   icon: Package },
   { href: '/admin/orders',    label: 'Commandes',  icon: ShoppingBag },
   { href: '/admin/support',   label: 'Support',    icon: MessageSquare },
+  { href: '/admin/leads',     label: 'Leads (WA)', icon: MessageCircle },
   { href: '/admin/customers', label: 'Clients',    icon: Users },
   { href: '/admin/categories',label: 'Catégories', icon: Tag },
   { href: '/admin/analytics', label: 'Analytique', icon: BarChart2 },

@@ -83,7 +83,10 @@ export default function RootLayout({
         </AuthProvider>
         <Toaster
           position="bottom-right"
+          gutter={8}
+          containerStyle={{ bottom: 20, right: 20 }}
           toastOptions={{
+            duration: 3000, // Durée par défaut réduite
             style: {
               background: '#ffffff',
               color: '#1d2850',
@@ -91,10 +94,15 @@ export default function RootLayout({
               boxShadow: '0 18px 45px rgba(15,22,40,0.12)',
               fontFamily: 'Poppins, sans-serif',
               fontSize: '13px',
+              padding: '12px 16px',
             },
             success: {
+              duration: 2000, // Les messages de succès disparaissent plus vite
               iconTheme: { primary: '#24d5d1', secondary: '#ffffff' },
             },
+            error: {
+              duration: 4000, // On garde les erreurs un peu plus longtemps pour info
+            }
           }}
         />
       </body>

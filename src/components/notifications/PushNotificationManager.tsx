@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react'
 import { useSession } from 'next-auth/react'
-import { toast } from 'react-hot-toast'
 import {
   FCM_NOTIFICATION_BADGE_PATH,
   FCM_NOTIFICATION_ICON_PATH,
@@ -115,14 +114,6 @@ export default function PushNotificationManager() {
           console.error('[FCM] Native foreground notification error:', error)
         }
       }
-
-      toast.success(
-        <div>
-          <p className="font-bold">{title}</p>
-          <p className="text-sm">{body}</p>
-        </div>,
-        { duration: 6000 }
-      )
     })
       .then((unsubscribe) => {
         unsubscribeForeground = unsubscribe

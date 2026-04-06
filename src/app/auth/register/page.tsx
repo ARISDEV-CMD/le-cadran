@@ -36,7 +36,6 @@ export default function RegisterPage() {
         const data = await res.json().catch(() => null)
         throw new Error(data?.error || 'Erreur lors de la création du compte')
       }
-      toast.success('Compte créé ! Connectez-vous.')
       router.push('/auth/login')
     } catch (err: any) {
       toast.error(err?.message || 'Erreur lors de la création du compte')
@@ -79,15 +78,15 @@ export default function RegisterPage() {
           className="flex items-center gap-2 text-sm font-bold text-[#0d1b3e] hover:text-[#24bcb8] transition-colors"
         >
           <ArrowLeft size={16} strokeWidth={2.5} />
-          <span className="underline underline-offset-2">Back</span>
+          <span className="underline underline-offset-2">Retour</span>
         </Link>
       </div>
 
       {/* Main Register Card */}
       <div className="w-full max-w-[480px] bg-white border border-[#e2e8f0] rounded-lg p-8 sm:p-10 shadow-none">
         <div className="mb-8 text-left">
-          <h1 className="text-3xl font-bold text-[#0d1b3e] mb-2 tracking-tight">Create an account</h1>
-          <p className="text-sm text-[#637089]">Join the Le Cadran boutique and keep your orders, favorites and advice in one place.</p>
+          <h1 className="text-3xl font-bold text-[#0d1b3e] mb-2 tracking-tight">Créer un compte</h1>
+          <p className="text-sm text-[#637089]">Rejoignez la boutique Le Cadran et gardez toutes vos commandes, favoris et conseils au même endroit.</p>
         </div>
 
         <div className="mb-8">
@@ -118,7 +117,7 @@ export default function RegisterPage() {
                 value={form.name}
                 onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
                 className="w-full px-4 py-3 bg-white border border-[#e2e8f0] rounded-md focus:outline-none focus:border-[#24bcb8] text-[#0d1b3e] text-sm transition-all"
-                placeholder="Full Name (e.g. John Doe)"
+                placeholder="Nom complet (ex: Jean Dupont)"
               />
             </div>
 
@@ -129,7 +128,7 @@ export default function RegisterPage() {
                 value={form.email}
                 onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
                 className="w-full px-4 py-3 bg-white border border-[#e2e8f0] rounded-md focus:outline-none focus:border-[#24bcb8] text-[#0d1b3e] text-sm transition-all"
-                placeholder="Email address"
+                placeholder="Adresse e-mail"
               />
             </div>
 
@@ -152,7 +151,7 @@ export default function RegisterPage() {
                 value={form.password}
                 onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
                 className="w-full px-4 py-3 bg-white border border-[#e2e8f0] rounded-md focus:outline-none focus:border-[#24bcb8] text-[#0d1b3e] text-sm pr-12 transition-all"
-                placeholder="Create password"
+                placeholder="Créer un mot de passe"
               />
               <button
                 type="button"
@@ -165,7 +164,7 @@ export default function RegisterPage() {
           </div>
 
           <p className="text-[11px] text-[#637089] leading-relaxed">
-            By creating an account, you agree to our <span className="underline italic">Terms of Service</span> and <span className="underline italic">Privacy Policy</span>.
+            En créant un compte, vous acceptez nos <span className="underline italic">Conditions générales</span> et notre <span className="underline italic">Politique de confidentialité</span>.
           </p>
 
           <button 
@@ -176,16 +175,16 @@ export default function RegisterPage() {
             {loading ? (
               <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-white" />
             ) : (
-              'Create my account'
+              'Créer mon compte'
             )}
           </button>
         </form>
 
         <div className="mt-10 pt-8 border-t border-[#f1f5f9] text-center">
           <p className="text-sm text-[#637089]">
-            Already have an account?{' '}
+            Vous avez déjà un compte ?{' '}
             <Link href="/auth/login" className="font-bold text-[#0d1b3e] hover:text-[#24bcb8] transition-colors whitespace-nowrap">
-              Log in here
+              Connectez-vous ici
             </Link>
           </p>
         </div>
