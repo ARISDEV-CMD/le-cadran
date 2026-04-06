@@ -6,8 +6,8 @@ if (!process.env.MONGODB_URI) {
 
 const uri = process.env.MONGODB_URI
 const options = {
-  connectTimeoutMS: 5000,
-  serverSelectionTimeoutMS: 5000,
+  connectTimeoutMS: 2000,
+  serverSelectionTimeoutMS: 2000,
 }
 
 let client: MongoClient
