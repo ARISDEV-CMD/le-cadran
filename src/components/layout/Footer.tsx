@@ -35,7 +35,7 @@ const footerColumns = [
       ['Livraison', '/shop/checkout'],
       ['Support client', '/shop/profile'],
       ['Catalogue', '/catalogue'],
-      ['Club Le Cadran', '/shop/club'],
+      ['Club Le Cadran', CONTACT.whatsappClubUrl],
     ],
   },
 ] as const
@@ -85,15 +85,27 @@ export default function Footer() {
                 </summary>
 
                 <div className="space-y-3 pb-4 pl-1">
-                  {column.links.map(([label, href]) => (
-                    <Link
-                      key={label}
-                      href={href}
-                      className="block text-[15px] text-[#46546f] transition-colors hover:text-[#0f8f85]"
-                    >
-                      {label}
-                    </Link>
-                  ))}
+                  {column.links.map(([label, href]) =>
+                    href.startsWith('http') ? (
+                      <a
+                        key={label}
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block text-[15px] text-[#46546f] transition-colors hover:text-[#0f8f85]"
+                      >
+                        {label}
+                      </a>
+                    ) : (
+                      <Link
+                        key={label}
+                        href={href}
+                        className="block text-[15px] text-[#46546f] transition-colors hover:text-[#0f8f85]"
+                      >
+                        {label}
+                      </Link>
+                    )
+                  )}
                 </div>
               </details>
             ))}
@@ -133,12 +145,14 @@ export default function Footer() {
               >
                 Catalogue
               </Link>
-              <Link
-                href="/shop/club"
+              <a
+                href={CONTACT.whatsappClubUrl}
+                target="_blank"
+                rel="noreferrer"
                 className="inline-flex items-center justify-center rounded-[10px] border border-white/16 bg-white/8 px-4 py-3 text-sm font-extrabold text-white"
               >
                 Club
-              </Link>
+              </a>
             </div>
 
             <div className="mt-5 flex items-end justify-between gap-4">
@@ -232,15 +246,27 @@ export default function Footer() {
               {column.title}
             </h4>
             <div className="mt-4 space-y-3">
-              {column.links.map(([label, href]) => (
-                <Link
-                  key={label}
-                  href={href}
-                  className="block text-sm text-[#55627a] transition-colors hover:text-[#0f8f85]"
-                >
-                  {label}
-                </Link>
-              ))}
+              {column.links.map(([label, href]) =>
+                href.startsWith('http') ? (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block text-sm text-[#55627a] transition-colors hover:text-[#0f8f85]"
+                  >
+                    {label}
+                  </a>
+                ) : (
+                  <Link
+                    key={label}
+                    href={href}
+                    className="block text-sm text-[#55627a] transition-colors hover:text-[#0f8f85]"
+                  >
+                    {label}
+                  </Link>
+                )
+              )}
             </div>
           </div>
         ))}

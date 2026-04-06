@@ -317,12 +317,14 @@ export default function Navbar({
           </button>
 
           <div className="flex flex-none items-center justify-end gap-1 pr-1 sm:gap-1.5 sm:pr-0">
-            <Link
-              href="/shop/club"
+            <a
+              href={CONTACT.whatsappClubUrl}
+              target="_blank"
+              rel="noreferrer"
               className="hidden rounded-full bg-[#f5d000] px-3 py-1.5 text-[13px] font-extrabold text-[#0d1b3e] transition-transform hover:scale-[1.02] lg:inline-flex"
             >
               Club
-            </Link>
+            </a>
 
             {isAuthenticated ? (
               <NotificationBell />
@@ -602,13 +604,15 @@ export default function Navbar({
                 >
                   ✦ Assistant
                 </button>
-                <Link
-                  href="/shop/club"
+                <a
+                  href={CONTACT.whatsappClubUrl}
+                  target="_blank"
+                  rel="noreferrer"
                   onClick={() => setMobileOpen(false)}
                   className="inline-flex items-center justify-center rounded-full bg-[#f5d000] px-4 py-2.5 text-sm font-extrabold text-[#0d1b3e]"
                 >
                   Club
-                </Link>
+                </a>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
