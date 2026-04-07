@@ -18,3 +18,46 @@ services:
       - key: TYPESENSE_API_KEY
         sync: false
 
+  # ================================
+  # N8N — Automatisations (Workflows)
+  # Données stockées dans Supabase PostgreSQL (schéma "n8n")
+  # ================================
+  - type: web
+    name: lecadran-n8n
+    runtime: image
+    image:
+      url: docker.io/n8nio/n8n
+    plan: free
+    region: frankfurt
+    envVars:
+      # --- Base de données (Supabase PostgreSQL) ---
+      - key: DB_TYPE
+        value: postgresdb
+      - key: DB_POSTGRESDB_HOST
+        value: aws-1-eu-west-1.pooler.supabase.com
+      - key: DB_POSTGRESDB_PORT
+        value: "5432"
+      - key: DB_POSTGRESDB_DATABASE
+        value: postgres
+      - key: DB_POSTGRESDB_USER
+        value: postgres.zmoxusvaeawxvgddauvj
+      - key: DB_POSTGRESDB_PASSWORD
+        sync: false
+      - key: DB_POSTGRESDB_SCHEMA
+        value: n8n
+      - key: DB_POSTGRESDB_SSL_REJECT_UNAUTHORIZED
+        value: "false"
+      # --- Configuration n8n ---
+      - key: N8N_ENCRYPTION_KEY
+        sync: false
+      - key: N8N_PROTOCOL
+        value: https
+      - key: WEBHOOK_URL
+        sync: false
+      # --- Protection par mot de passe ---
+      - key: N8N_BASIC_AUTH_ACTIVE
+        value: "true"
+      - key: N8N_BASIC_AUTH_USER
+        value: admin
+      - key: N8N_BASIC_AUTH_PASSWORD
+        sync: false
