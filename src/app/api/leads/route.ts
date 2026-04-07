@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { z } from 'zod'
 import { getCollection } from '@/lib/mongodb'
+import { notifyN8n } from '@/lib/n8n'
 
 const LeadSchema = z.object({
   phone: z.string().min(8, 'Numéro invalide').max(20, 'Numéro trop long'),
@@ -41,6 +42,9 @@ export async function POST(request: Request) {
     } catch (err) {
       console.error('[MONGO_LEAD_SAVE_ERROR]', err)
     }
+
+    // Notifier n8n pour les automatisations (non-bloquant)
+    notifyN8n('nouveau-lead', { phone, name: name || '', source })
 
     return NextResponse.json({ success: true, lead })
   } catch (error) {
