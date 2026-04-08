@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { syncProductsInTypesenseByIds } from '@/lib/typesense/products'
 import { generateOrderNumber } from '@/lib/utils'
 import { parseStoredPhone, validatePhoneForCountry } from '@/lib/phone'
+import { notifyN8n } from '@/lib/n8n'
 
 // GET /api/orders (mes commandes)
 export async function GET(req: NextRequest) {
@@ -181,6 +182,7 @@ export async function POST(req: NextRequest) {
     const orderTotalLabel = order.total.toLocaleString()
 
     unstable_after(async () => {
+      // 1. Sync Typesense (toujours faire ça en premier)
       if (productIdsToSync.length > 0) {
         try {
           await syncProductsInTypesenseByIds(productIdsToSync)
@@ -189,8 +191,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      if (isMobilePayment) return
-
+      // 2. Notifications et Emails
       try {
         const [{ sendNotificationToAdmins, sendNotificationToUser }, emailModule, dbUser] =
           await Promise.all([
@@ -201,6 +202,24 @@ export async function POST(req: NextRequest) {
               select: { email: true, name: true },
             }),
           ])
+
+        // Notification n8n enrichie
+        notifyN8n('nouvelle-commande', {
+          id: order.id,
+          orderNumber: order.orderNumber,
+          total: order.total,
+          paymentMethod: order.paymentMethod,
+          customerEmail: dbUser?.email,
+          customerName: dbUser?.name || 'Client',
+          items: order.items.map((i) => ({
+            name: i.name,
+            qty: i.quantity,
+            price: i.price,
+          })),
+          userId,
+        })
+
+        if (isMobilePayment) return
 
         const sideEffects: Promise<unknown>[] = [
           sendNotificationToAdmins(

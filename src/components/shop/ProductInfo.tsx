@@ -303,24 +303,38 @@ export default function ProductInfo({
             className="flex items-center gap-1.5 text-[11px] font-bold text-[#637089] border border-[#e2e8f0] px-3.5 py-2.5 rounded-lg hover:bg-[#f8fafc] hover:border-[#cbd5e1] transition-all bg-white"
           >
             <PlusCircle size={15} className="text-[#0f8f85]"/>
-            Ajouter différentes options ou couleurs
+            Ajouter différentes options
           </button>
         </div>
       )}
 
       {/* Logique Alibaba détaillée */}
-      {hasVariants && showVariants && (
-        <div className="space-y-3 rounded-xl bg-[#fff] p-4 sm:p-5 relative animate-fade-in shadow-sm">
+      {hasVariants && (
+        <div
+          className={cn(
+            'grid overflow-hidden transition-[grid-template-rows,opacity,margin] duration-300 ease-out',
+            showVariants ? 'mt-3 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+          )}
+          aria-hidden={!showVariants}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div
+              className={cn(
+                'relative space-y-3 rounded-xl bg-[#fff] p-4 shadow-sm transition-[transform,opacity] duration-300 ease-out sm:p-5',
+                showVariants ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
+              )}
+            >
           <button 
             onClick={() => setShowVariants(false)} 
             className="absolute top-1 right-4 text-[10px] text-[#94a3b8] hover:text-[#0f8f85] font-bold uppercase tracking-widest"
+            tabIndex={showVariants ? 0 : -1}
           >
             Masquer
           </button>
           
           <div className="flex items-center justify-between pb-1 mt-2 sm:mt-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#0d1b3e]">
-              Options & Quantités
+              Variantes du produit
             </p>
             {totalVariantsSelected > 0 && (
               <span className="text-[10px] font-bold text-[#0f8f85] bg-[#effdfc] px-2.5 py-1 rounded-full border border-[#0f8f85]/20">
@@ -338,12 +352,12 @@ export default function ProductInfo({
                 <div
                   key={variant.id}
                   className={cn(
-                    'flex items-center justify-between rounded-xl border-2 p-3 transition-all duration-200',
-                    isSelected
-                      ? 'border-[#0f8f85] bg-[#effdfc] shadow-sm'
-                      : variant.stock === 0
-                        ? 'border-[#f1f5f9] bg-[#f8fafc] opacity-50 grayscale'
-                        : 'border-[#f1f5f9] bg-white hover:border-[#cbd5e1]'
+                    'flex items-center justify-between rounded-xl p-3 transition-all duration-200',
+                    // isSelected
+                    //   ? 'border-[#0f8f85] bg-[#effdfc] shadow-sm'
+                    //   : variant.stock === 0
+                    //     ? 'border-[#f1f5f9] bg-[#f8fafc] opacity-50 grayscale'
+                    //     : 'border-[#f1f5f9] bg-white hover:border-[#cbd5e1]'
                   )}
                 >
                   <div className="flex flex-col">
@@ -364,6 +378,7 @@ export default function ProductInfo({
                         onClick={() => decrementVariant(variant.id)}
                         className={cn("flex h-full w-8 items-center justify-center text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#0f172a] transition-colors", qty <= 0 ? "opacity-50 cursor-not-allowed" : "")}
                         disabled={qty <= 0}
+                        tabIndex={showVariants ? 0 : -1}
                       >
                         -
                       </button>
@@ -374,6 +389,7 @@ export default function ProductInfo({
                         onClick={() => incrementVariant(variant.id, variant.stock)}
                         className={cn("flex h-full w-8 items-center justify-center text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#0f172a] transition-colors", qty >= variant.stock ? "opacity-50 cursor-not-allowed" : "")}
                         disabled={qty >= variant.stock}
+                        tabIndex={showVariants ? 0 : -1}
                       >
                         +
                       </button>
@@ -386,6 +402,8 @@ export default function ProductInfo({
                 </div>
               )
             })}
+          </div>
+            </div>
           </div>
         </div>
       )}
@@ -479,9 +497,20 @@ export default function ProductInfo({
           {descriptionBlocks.length > 0 ? (
             descriptionBlocks.map((block, index) =>
               block.type === 'list' ? (
-                <ul key={`product-description-list-${index}`} className="mt-3 list-disc space-y-2 pl-5 marker:text-[#0f8f85]">
+                <ul key={`product-description-list-${index}`} className="mt-3 space-y-2.5">
                   {block.items.map((item, itemIndex) => (
-                    <li key={`product-description-item-${index}-${itemIndex}`}>{item}</li>
+                    <li
+                      key={`product-description-item-${index}-${itemIndex}`}
+                      className="flex items-start gap-3 rounded-xl bg-white/70 px-3 py-2"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-1.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#d9e2ef] bg-[#f7fafc]"
+                      >
+                        <span className="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-[#24d5d1] via-[#0f8f85] to-[#c9a84c]" />
+                      </span>
+                      <span className="flex-1 leading-7 text-[#526179]">{item}</span>
+                    </li>
                   ))}
                 </ul>
               ) : (
