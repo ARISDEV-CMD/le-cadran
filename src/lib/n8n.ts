@@ -8,6 +8,7 @@
 const N8N_BASE = process.env.N8N_WEBHOOK_BASE_URL?.trim()
   .replace(/\/+$/, '')
   .replace(/\/webhook-test$/i, '/webhook')
+const N8N_TIMEOUT_MS = Math.max(3000, Number(process.env.N8N_WEBHOOK_TIMEOUT_MS || 15000))
 
 type N8nEvent =
   | 'nouveau-lead'
@@ -33,7 +34,7 @@ export async function notifyN8n(event: N8nEvent, data: Record<string, unknown>) 
         _timestamp: new Date().toISOString(),
       }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(N8N_TIMEOUT_MS),
     })
 
     if (!response.ok) {
