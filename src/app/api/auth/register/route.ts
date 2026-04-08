@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, unstable_after } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 import { parseStoredPhone, validatePhoneForCountry } from '@/lib/phone'
+import { notifyN8n } from '@/lib/n8n'
 
 export async function POST(req: NextRequest) {
   const { name, email, password, phone } = await req.json()
@@ -31,6 +32,18 @@ export async function POST(req: NextRequest) {
       role: 'CUSTOMER',
       lastLoginAt: new Date(),
     } 
+  })
+
+  unstable_after(async () => {
+    await notifyN8n('nouvel-utilisateur', {
+      id: user.id,
+      email: user.email,
+      name: user.name || '',
+      phone: user.phone || '',
+      role: user.role,
+      source: 'platform-register',
+      createdAt: user.createdAt?.toISOString?.() ?? new Date().toISOString(),
+    })
   })
 
   try {

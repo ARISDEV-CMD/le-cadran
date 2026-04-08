@@ -13,6 +13,7 @@ const N8N_TIMEOUT_MS = Math.max(3000, Number(process.env.N8N_WEBHOOK_TIMEOUT_MS 
 type N8nEvent =
   | 'nouveau-lead'
   | 'nouvelle-commande'
+  | 'nouvel-utilisateur'
   | 'conversation-ia'
 
 /**
