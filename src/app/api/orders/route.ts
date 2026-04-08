@@ -204,7 +204,7 @@ export async function POST(req: NextRequest) {
           ])
 
         // Notification n8n enrichie
-        notifyN8n('nouvelle-commande', {
+        await notifyN8n('nouvelle-commande', {
           id: order.id,
           orderNumber: order.orderNumber,
           total: order.total,

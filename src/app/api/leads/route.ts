@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, unstable_after } from 'next/server'
 import prisma from '@/lib/prisma'
 import { z } from 'zod'
 import { getCollection } from '@/lib/mongodb'
@@ -43,8 +43,10 @@ export async function POST(request: Request) {
       console.error('[MONGO_LEAD_SAVE_ERROR]', err)
     }
 
-    // Notifier n8n pour les automatisations (non-bloquant)
-    notifyN8n('nouveau-lead', { phone, name: name || '', source })
+    // Notifier n8n pour les automatisations apres reponse, sans couper l appel trop tot
+    unstable_after(async () => {
+      await notifyN8n('nouveau-lead', { phone, name: name || '', source })
+    })
 
     return NextResponse.json({ success: true, lead })
   } catch (error) {
