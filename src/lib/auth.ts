@@ -4,6 +4,7 @@ import Google from 'next-auth/providers/google'
 import type { Provider } from 'next-auth/providers'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
+import { normalizeEmailAddress } from '@/lib/utils'
 import { z } from 'zod'
 
 const authSecret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET
@@ -18,8 +19,15 @@ async function syncGoogleUser(params: {
   name?: string | null
   image?: string | null
 }) {
-  const existingUser = await prisma.user.findUnique({
-    where: { email: params.email },
+  const normalizedEmail = normalizeEmailAddress(params.email)
+
+  const existingUser = await prisma.user.findFirst({
+    where: {
+      email: {
+        equals: normalizedEmail,
+        mode: 'insensitive',
+      },
+    },
   })
 
   if (existingUser) {
@@ -38,6 +46,7 @@ async function syncGoogleUser(params: {
         name: true,
         image: true,
         role: true,
+        createdAt: true,
       },
     })
 
@@ -46,8 +55,8 @@ async function syncGoogleUser(params: {
 
   const createdUser = await prisma.user.create({
     data: {
-      email: params.email,
-      name: params.name ?? params.email.split('@')[0],
+      email: normalizedEmail,
+      name: params.name ?? normalizedEmail.split('@')[0],
       image: params.image ?? null,
       role: 'CUSTOMER',
       emailVerified: new Date(),
@@ -60,6 +69,7 @@ async function syncGoogleUser(params: {
       name: true,
       image: true,
       role: true,
+      createdAt: true,
     },
   })
 
@@ -72,6 +82,8 @@ function scheduleAuthSideEffects(params: {
   name?: string | null
   provider: 'credentials' | 'google'
   isNewUser?: boolean
+  role?: string
+  createdAt?: Date
 }) {
   void (async () => {
     try {
@@ -102,7 +114,19 @@ function scheduleAuthSideEffects(params: {
       }
 
       if (params.isNewUser) {
+        const { notifyN8n } = await import('@/lib/n8n')
+
         await Promise.allSettled([
+          notifyN8n('nouvel-utilisateur', {
+            id: params.userId,
+            email: params.email,
+            name: params.name || '',
+            phone: '',
+            role: params.role || 'CUSTOMER',
+            source: 'google-oauth',
+            authProvider: 'google',
+            createdAt: params.createdAt?.toISOString() ?? new Date().toISOString(),
+          }),
           sendMarketingEmail({ type: 'welcome', email: params.email, name: params.name }),
           createNotificationForUser(params.userId, {
             type: 'ACCOUNT',
@@ -169,15 +193,22 @@ const providers: Provider[] = [
       const parsed = loginSchema.safeParse(credentials)
       if (!parsed.success) return null
 
-      const user = await prisma.user.findUnique({
-        where: { email: parsed.data.email },
+      const normalizedEmail = normalizeEmailAddress(parsed.data.email)
+
+      const user = await prisma.user.findFirst({
+        where: {
+          email: {
+            equals: normalizedEmail,
+            mode: 'insensitive',
+          },
+        },
       })
       if (!user || !user.password) return null
 
       const isValid = await bcrypt.compare(parsed.data.password, user.password)
       if (!isValid) return null
 
-      await prisma.user.update({
+      const loggedInUser = await prisma.user.update({
         where: { id: user.id },
         data: {
           lastLoginAt: new Date(),
@@ -186,18 +217,18 @@ const providers: Provider[] = [
       })
 
       scheduleAuthSideEffects({
-        userId: user.id,
-        email: user.email,
-        name: user.name,
+        userId: loggedInUser.id,
+        email: loggedInUser.email,
+        name: loggedInUser.name,
         provider: 'credentials',
       })
 
       return {
-        id:    user.id,
-        email: user.email,
-        name:  user.name,
-        role:  user.role,
-        image: user.image,
+        id:    loggedInUser.id,
+        email: loggedInUser.email,
+        name:  loggedInUser.name,
+        role:  loggedInUser.role,
+        image: loggedInUser.image,
       }
     },
   }),
@@ -240,7 +271,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async signIn({ user, account, profile }) {
       if (account?.provider !== 'google') return true
 
-      const email = user.email?.trim().toLowerCase()
+      const email = user.email ? normalizeEmailAddress(user.email) : ''
       if (!email) return false
 
       const isEmailVerified =
@@ -268,11 +299,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         name: syncedUser.user.name,
         provider: 'google',
         isNewUser: syncedUser.isNewUser,
+        role: syncedUser.user.role,
+        createdAt: syncedUser.user.createdAt,
       })
 
       return true
     },
-    async jwt({ token, user, account }) {
+    async jwt({ token, user }) {
       if (user) {
         token.id = (user as typeof user & { id?: string }).id
         token.role = (user as typeof user & { role?: string }).role
@@ -281,8 +314,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
 
       if (token.email && !token.id) {
-        const dbUser = await prisma.user.findUnique({
-          where: { email: token.email.toLowerCase() },
+        const dbUser = await prisma.user.findFirst({
+          where: {
+            email: {
+              equals: normalizeEmailAddress(token.email),
+              mode: 'insensitive',
+            },
+          },
           select: { id: true, role: true, image: true, name: true },
         })
 

@@ -415,16 +415,19 @@ export default function SearchOverlay({
                   <div className="overflow-y-auto px-0 pb-8 pt-0 sm:max-h-[calc(100vh-7rem)] sm:border-t sm:border-[#e7ecf3] sm:px-5 sm:pb-5 sm:pt-4">
                     <div className="grid gap-0 sm:gap-6 lg:grid-cols-[248px,minmax(0,1fr)] xl:grid-cols-[270px,minmax(0,1fr)]">
                     <aside className="space-y-6">
-                    <Link
-                      href="/shop/assistant"
-                      onClick={onClose}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose()
+                        window.dispatchEvent(new CustomEvent('open-assistant-chat'))
+                      }}
                       className="flex items-center gap-3 border-b border-[#e7ecf3] px-4 py-4 text-[15px] font-semibold text-[#1d2850] transition-colors hover:text-[#0fc9c4] sm:inline-flex sm:border-b-0 sm:px-0 sm:py-0"
                     >
                       <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#24d5d1]/14 sm:h-8 sm:w-8">
                         <Sparkles size={18} className="text-[#24d5d1]" />
                       </span>
                       Demander à l&apos;assistant
-                    </Link>
+                    </button>
 
                     <div className="hidden sm:block">
                       <h3 className="text-[15px] font-extrabold text-[#1d2850]">Recherches populaires</h3>

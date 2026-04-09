@@ -3,10 +3,13 @@ import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 import { parseStoredPhone, validatePhoneForCountry } from '@/lib/phone'
 import { notifyN8n } from '@/lib/n8n'
+import { normalizeEmailAddress } from '@/lib/utils'
 
 export async function POST(req: NextRequest) {
   const { name, email, password, phone } = await req.json()
-  if (!email || !password) return NextResponse.json({ error: 'Email et mot de passe requis' }, { status: 400 })
+  const normalizedName = typeof name === 'string' ? name.trim() : ''
+  const normalizedEmail = typeof email === 'string' ? normalizeEmailAddress(email) : ''
+  if (!normalizedEmail || !password) return NextResponse.json({ error: 'Email et mot de passe requis' }, { status: 400 })
   if (password.length < 8) return NextResponse.json({ error: 'Mot de passe trop court (min. 8 caractères)' }, { status: 400 })
   let normalizedPhone: string | null = null
 
@@ -20,17 +23,25 @@ export async function POST(req: NextRequest) {
 
     normalizedPhone = validation.value
   }
-  const existing = await prisma.user.findUnique({ where: { email } })
+  const existing = await prisma.user.findFirst({
+    where: {
+      email: {
+        equals: normalizedEmail,
+        mode: 'insensitive',
+      },
+    },
+  })
   if (existing) return NextResponse.json({ error: 'Cet email est déjà utilisé' }, { status: 409 })
   const hashedPassword = await bcrypt.hash(password, 12)
   const user = await prisma.user.create({ 
     data: { 
-      name, 
-      email, 
+      name: normalizedName || null,
+      email: normalizedEmail,
       password: hashedPassword, 
       phone: normalizedPhone,
       role: 'CUSTOMER',
       lastLoginAt: new Date(),
+      lastActiveAt: new Date(),
     } 
   })
 
@@ -46,6 +57,7 @@ export async function POST(req: NextRequest) {
           phone: user.phone || '',
           role: user.role,
           source: 'platform-register',
+          authProvider: 'credentials',
           createdAt: user.createdAt?.toISOString?.() ?? new Date().toISOString(),
         }),
         sendMarketingEmail({

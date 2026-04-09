@@ -5,6 +5,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+export function normalizeEmailAddress(email: string): string {
+  return email.trim().toLowerCase()
+}
+
 export const ORDER_STATUS_LABELS: Record<string, string> = {
   PENDING:    'Paiement en attente',
   CONFIRMED:  'En préparation',

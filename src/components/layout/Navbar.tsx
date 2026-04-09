@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import Image from 'next/image'
 import Link from 'next/link'
@@ -51,6 +51,8 @@ const UTILITY_LINKS = [
 const SEASONAL_PROMO_MESSAGE =
   '✨ Fête de Pâques : idées cadeaux, montres et bijoux à offrir • Sélections exclusives • Découvrez nos plus belles offres ✨'
 const PRIMARY_LOGO_SRC = '/logo/default-monochrome.svg'
+const DESKTOP_PROMO_MESSAGE =
+  "L'élégance au rendez-vous - Montres d'exception - Bijoux raffinés - Pièces choisies avec soin -"
 
 function categoryHref(slug: string) {
   const params = new URLSearchParams()
@@ -270,26 +272,24 @@ export default function Navbar({
 
   const renderPrimaryNav = (mode: 'static' | 'sticky') => {
     const content = (
-      <nav className="mx-auto max-w-[1320px] px-1.5 sm:px-5">
-        <div className="flex h-[60px] items-center justify-between gap-2 lg:h-[66px]">
-          <div className="flex flex-1 items-center lg:hidden">
+      <nav className="mx-auto max-w-[1320px] px-2 sm:px-5">
+        <div className="flex h-[68px] items-center justify-between gap-2.5 lg:h-[66px]">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen((current) => !current)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] bg-white/6 text-white transition-colors hover:bg-white/10"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-[12px] bg-white/6 text-white transition-colors hover:bg-white/10 sm:h-11 sm:w-11 sm:rounded-[10px] lg:hidden"
               aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
             >
-              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+              {mobileOpen ? <X className="h-[22px] w-[22px] sm:h-5 sm:w-5" /> : <Menu className="h-[22px] w-[22px] sm:h-5 sm:w-5" />}
             </button>
-          </div>
-
-          <div className="flex flex-none items-center lg:flex-none">
+          
             <Link
               href="/"
               className="flex shrink-0 items-center"
               aria-label="Retour à l'accueil"
             >
-              <span className="relative inline-flex h-10 w-[138px] shrink-0 overflow-hidden sm:h-11 sm:w-[154px] lg:h-12 lg:w-[168px]">
+              <span className="relative inline-flex h-11 w-[146px] shrink-0 overflow-hidden sm:h-11 sm:w-[154px] lg:h-12 lg:w-[168px]">
                 <Image
                   src={PRIMARY_LOGO_SRC}
                   alt="Le Cadran"
@@ -297,26 +297,26 @@ export default function Navbar({
                   priority
                   quality={100}
                   className="object-contain object-left"
-                  sizes="(max-width: 640px) 138px, (max-width: 1024px) 154px, 168px"
+                  sizes="(max-width: 640px) 146px, (max-width: 1024px) 154px, 168px"
                 />
               </span>
             </Link>
           </div>
 
-            <button
+          <button
               type="button"
               onClick={() => {
                 setActiveRootSlug(null)
                 setSearchOpen(true)
               }}
-            className="mx-3 hidden min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-left text-[14px] text-slate-500 transition-all hover:bg-slate-50 md:flex lg:mx-5"
+            className="mx-3 hidden min-w-0 flex-1 items-center gap-3 rounded-full bg-white px-4 py-2.5 text-left text-[14px] text-slate-500 transition-all hover:bg-slate-50 md:flex lg:mx-5"
             aria-label="Ouvrir la recherche"
           >
-            <Search size={17} className="shrink-0 text-slate-400" />
+            <Search size={19} className="shrink-0 text-slate-400" />
             <span className="min-w-0 flex-1 truncate">Que recherchez-vous ?</span>
           </button>
 
-          <div className="flex flex-none items-center justify-end gap-1 pr-1 sm:gap-1.5 sm:pr-0">
+          <div className="ml-auto flex flex-none items-center justify-end gap-1.5 sm:gap-1.5">
             <a
               href={CONTACT.whatsappClubUrl}
               target="_blank"
@@ -327,11 +327,13 @@ export default function Navbar({
             </a>
 
             {isAuthenticated ? (
-              <NotificationBell />
+              <div className="hidden sm:flex">
+                <NotificationBell />
+              </div>
             ) : (
               <Link
                 href="/auth/connexion"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc]"
+                className="hidden h-9 w-9 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:inline-flex"
                 aria-label="Se connecter pour voir les notifications"
               >
                 <Bell size={18} />
@@ -340,9 +342,9 @@ export default function Navbar({
 
             <Link
               href={accountHref}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:w-auto sm:gap-2 sm:px-2.5"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-[12px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:h-9 sm:w-auto sm:gap-2 sm:rounded-[8px] sm:px-2.5"
             >
-              <User size={16} />
+              <User className="h-5 w-5 sm:h-4 sm:w-4" />
               <span className="hidden text-xs font-bold sm:inline">{isAuthenticated ? 'Mon compte' : 'Connexion'}</span>
             </Link>
 
@@ -357,10 +359,10 @@ export default function Navbar({
             <button
               type="button"
               onClick={toggleCart}
-              className="inline-flex h-9 items-center gap-2 rounded-[8px] px-2.5 text-xs font-bold text-white transition-colors hover:bg-white/6"
+              className="inline-flex h-12 min-w-[50px] items-center justify-center gap-2 rounded-[12px] px-3 text-sm font-bold text-white transition-colors hover:bg-white/6 sm:h-9 sm:rounded-[8px] sm:px-2.5 sm:text-xs"
             >
               <div className="relative inline-flex items-center justify-center">
-                <ShoppingCart size={16} />
+                <ShoppingCart className="h-5 w-5 sm:h-4 sm:w-4" />
                 {cartBadgeCount > 0 ? (
                   <span className="absolute -right-2 -top-2 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#1ecfc4] px-1 text-[10px] font-black text-[#0d1b3e]">
                     {cartBadgeCount > 9 ? '9+' : cartBadgeCount}
@@ -380,9 +382,9 @@ export default function Navbar({
               setActiveRootSlug(null)
               setSearchOpen(true)
             }}
-            className="flex w-full items-center gap-2 rounded-[8px] bg-white px-3 py-1.5 text-left text-[13px] text-slate-500 transition-all active:scale-[0.98]"
+            className="flex w-full items-center gap-2.5 rounded-[10px] bg-white px-4 py-2 text-left text-[14px] text-slate-500 transition-all active:scale-[0.98]"
           >
-            <Search size={15} className="shrink-0 text-slate-400" />
+            <Search size={16} className="shrink-0 text-slate-400" />
             <span className="flex-1 truncate">Rechercher une montre, un bijou...</span>
           </button>
         </div>
@@ -420,13 +422,16 @@ export default function Navbar({
         </a>
 
         <div className="overflow-hidden border-b border-[#62d8cc] bg-[#7de8dc]">
-          <div className="mx-auto flex max-w-[1320px] justify-center overflow-hidden px-4 py-2.5 sm:px-6">
+          <div className="mx-auto max-w-[1320px] overflow-hidden px-4 py-2.5 sm:px-6">
             <Link
               href="/catalogue?featured=true"
-              className="flex min-w-0 w-full items-center gap-2 overflow-hidden text-[13px] font-extrabold text-[#0d1b3e] transition-opacity hover:opacity-85 sm:inline-flex sm:w-auto sm:text-center sm:text-sm"
+              className="flex min-w-0 w-full items-center gap-2 overflow-hidden text-[13px] font-extrabold text-[#0d1b3e] transition-opacity hover:opacity-85 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-0 sm:text-[14px]"
             >
-              <span className="hidden sm:inline">{SEASONAL_PROMO_MESSAGE}</span>
-              <span className="relative block h-[22px] min-w-0 max-w-full flex-1 overflow-hidden sm:hidden">
+              <span className="hidden sm:block" aria-hidden="true" />
+              <span className="hidden whitespace-nowrap text-center sm:inline-flex sm:justify-self-center">
+                {SEASONAL_PROMO_MESSAGE}
+              </span>
+              <span className="relative block h-[22px] min-w-0 flex-1 overflow-hidden sm:hidden">
                 <span className="promo-marquee-track absolute inset-y-0 left-0 flex items-center">
                   <span className="promo-marquee-item">{SEASONAL_PROMO_MESSAGE}</span>
                   <span className="promo-marquee-item" aria-hidden="true">
@@ -434,7 +439,7 @@ export default function Navbar({
                   </span>
                 </span>
               </span>
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#0d1b3e]">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#0d1b3e] sm:justify-self-end">
                 <ChevronRight size={11} />
               </span>
             </Link>
@@ -513,6 +518,16 @@ export default function Navbar({
               <Headphones size={15} />
               Vous êtes pro ?
             </a>
+            <div className="hidden min-w-0 flex-1 lg:flex lg:justify-center">
+              <div className="relative mx-auto flex h-8 w-full max-w-[320px] items-center overflow-hidden rounded-full border-white/10 bg-white/6 px-4 text-[12px] font-semibold text-[#fff]">
+                <span className="promo-marquee-track absolute inset-y-0 left-0 flex items-center px-4">
+                  <span className="promo-marquee-item">{DESKTOP_PROMO_MESSAGE}</span>
+                  <span className="promo-marquee-item" aria-hidden="true">
+                    {DESKTOP_PROMO_MESSAGE}
+                  </span>
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -553,7 +568,7 @@ export default function Navbar({
 
                   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {activeRoot.children!.map((sub) => (
-                      <div key={sub.slug} className="min-w-0 rounded-lg border border-[#e2e8f0] bg-white p-5">
+                      <div key={sub.slug} className="min-w-0 rounded-lg border border-[#e2e8f0] bg-white p-3">
                         <Link
                           href={categoryHref(sub.slug)}
                           className="text-[17px] font-extrabold text-[#1d2850] transition-colors hover:text-[#24bcb8]"
@@ -785,7 +800,7 @@ export default function Navbar({
                 })}
               </div>
 
-              <div className="rounded-[12px] border border-white/10 bg-white/6 p-4 text-[#d8e0f0]">
+              {/* <div className="rounded-[12px] border border-white/10 bg-white/6 p-4 text-[#d8e0f0]">
                 <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#7de8dc]">Besoin d’aide</p>
                 <div className="mt-3 space-y-2 text-sm">
                   <a
@@ -800,10 +815,11 @@ export default function Navbar({
                     {CONTACT.email}
                   </a>
                 </div>
-              </div>
+              </div> */}
             </div>
           </div>
       ) : null}
     </>
   )
 }
+

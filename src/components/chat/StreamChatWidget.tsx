@@ -162,6 +162,16 @@ export default function StreamChatWidget() {
     return () => window.removeEventListener('open-support-chat', handleOpen)
   }, [])
 
+  useEffect(() => {
+    const handleOpenAssistant = () => {
+      setActiveView('assistant')
+      setIsOpen(true)
+    }
+
+    window.addEventListener('open-assistant-chat', handleOpenAssistant)
+    return () => window.removeEventListener('open-assistant-chat', handleOpenAssistant)
+  }, [])
+
   return (
     <>
       {!isOpen && (
@@ -224,7 +234,7 @@ export default function StreamChatWidget() {
                   Le Cadran
                 </p>
                 <p className="text-xs text-white/65">
-                  {activeView === 'assistant' ? 'Assistant instantane' : 'Service client'}
+                  {activeView === 'assistant' ? 'Assistant IA' : 'Service client'}
                 </p>
               </div>
 

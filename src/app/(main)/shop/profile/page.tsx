@@ -194,10 +194,10 @@ export default async function ProfilePage() {
             </div>
 
             {/* Suggestions */}
-            <div className="bg-white border border-[#e2e8f0] rounded-lg p-5">
-              <h2 className="text-sm font-bold text-[#0d1b3e] mb-4">Vous aimerez peut-être</h2>
+            <div className="space-y-4">
+              <h2 className="text-sm font-bold text-[#0d1b3e]">Vous aimerez peut-être</h2>
               <div className="grid grid-cols-2 gap-2.5">
-                {cardProducts.map((p) => <ProductCard key={p.id} {...p} tone="neutral" />)}
+                {cardProducts.map((p) => <ProductCard key={p.id} {...p} flat />)}
               </div>
             </div>
           </aside>
