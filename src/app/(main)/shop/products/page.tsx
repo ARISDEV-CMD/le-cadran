@@ -85,22 +85,25 @@ export default async function ProductsPage({ searchParams }: PageProps) {
 
         <div className="flex gap-8">
           {/* ── Sidebar ── */}
-          <aside className="hidden lg:block w-64 flex-shrink-0 space-y-4">
-            <ProductFilters
-              categories={categories}
-              brands={brands}
-              currentFilters={filters}
-            />
+          <aside className="hidden w-64 flex-shrink-0 lg:block">
+            <div className="sticky top-[7.5rem]">
+              <ProductFilters
+                categories={categories}
+                brands={brands}
+                currentFilters={filters}
+              />
+            </div>
           </aside>
 
           {/* ── Main ── */}
           <div className="flex-1 min-w-0">
-            {/* Sort bar */}
-            <div className="flex items-center justify-between mb-6 bg-white border border-[#e2e8f0] rounded-lg px-4 py-3">
+            <div className="mb-6 flex items-center justify-between gap-3">
               <p className="text-sm text-[#637089]">
                 Page <span className="font-semibold text-[#0d1b3e]">{page}</span> sur {totalPages || 1}
               </p>
-              <ProductSort currentSort={filters.sortBy} />
+              <div className="lg:hidden">
+                <ProductSort currentSort={filters.sortBy} />
+              </div>
             </div>
 
             {/* Grid */}

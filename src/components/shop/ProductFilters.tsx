@@ -1,8 +1,9 @@
 'use client'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { ChevronDown, SlidersHorizontal } from 'lucide-react'
 import { Category, Brand } from '@/types'
+import { PRODUCT_SORT_OPTIONS } from './ProductSort'
 
 interface Props { categories: Category[]; brands: Brand[]; currentFilters: any }
 export default function ProductFilters({ categories, brands, currentFilters }: Props) {
@@ -13,14 +14,23 @@ export default function ProductFilters({ categories, brands, currentFilters }: P
     const updated = { ...localFilters, [key]: value, page: 1 }
     setLocalFilters(updated)
     const params = new URLSearchParams()
-    Object.entries(updated).forEach(([k, v]) => v && params.set(k, String(v)))
+    Object.entries(updated).forEach(([k, v]) => {
+      if (!v || k === 'pageSize') return
+      if (k === 'sortBy' && v === 'newest') return
+      params.set(k, String(v))
+    })
     router.push(`/shop/products?${params}`)
   }
 
-  const hasFilters = localFilters.category || localFilters.brand || localFilters.inStock
+  const hasFilters =
+    localFilters.category ||
+    localFilters.brand ||
+    localFilters.inStock ||
+    (localFilters.sortBy && localFilters.sortBy !== 'newest')
 
   return (
-    <div className="bg-white border border-[#e2e8f0] rounded-lg p-5 space-y-5">      {/* Header */}
+    <div className="max-h-[calc(100vh-8.5rem)] overflow-y-auto  border border-[#e2e8f0] bg-white p-5 rounded-lg [scrollbar-width:thin] [scrollbar-color:#b8c6dc_transparent]">      {/* Header */}
+      <div className="space-y-5 pr-1">
       <div className="flex items-center gap-2 pb-4 border-b border-[#f1f5f9]">
         <SlidersHorizontal size={15} className="text-[#24bcb8]" />
         <span className="text-xs font-bold tracking-[0.2em] uppercase text-[#0d1b3e]">Filtres</span>
@@ -68,12 +78,32 @@ export default function ProductFilters({ categories, brands, currentFilters }: P
         </div>
       )}
 
+      <div>
+        <label className="block text-[10px] tracking-[0.22em] uppercase text-[#6a768f] mb-2.5 font-bold">
+          Trier
+        </label>
+        <div className="relative">
+          <select
+            value={localFilters.sortBy || 'newest'}
+            onChange={(e) => apply('sortBy', e.target.value)}
+            className="input-luxury w-full text-sm cursor-pointer appearance-none pr-8 py-2.5"
+          >
+            {PRODUCT_SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94a3b8] pointer-events-none" />
+        </div>
+      </div>
+
       {/* En stock */}
       <div>
         <label className="flex items-center gap-3 cursor-pointer p-3 hover:bg-[#f8fafc] rounded-md transition-colors border border-transparent hover:border-[#e8f4f8]">
           <input
             type="checkbox"
-            checked={localFilters.inStock === 'true'}
+            checked={String(localFilters.inStock) === 'true'}
             onChange={e => apply('inStock', e.target.checked ? 'true' : '')}
             className="w-4 h-4 rounded accent-[#0d1b3e] cursor-pointer"
           />
@@ -92,6 +122,7 @@ export default function ProductFilters({ categories, brands, currentFilters }: P
           </button>
         </div>
       )}
+      </div>
     </div>
   )
 }

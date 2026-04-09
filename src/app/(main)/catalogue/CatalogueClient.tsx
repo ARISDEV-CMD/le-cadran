@@ -82,7 +82,7 @@ function buildPriceValue(filters: MobileFilters) {
   return `${filters.minPrice}-${filters.maxPrice}`
 }
 
-export default function CatalogueClient({ products, total: _total, categories }: Props) {
+export default function CatalogueClient({ products, total, categories }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -172,55 +172,65 @@ export default function CatalogueClient({ products, total: _total, categories }:
   ].reduce((sum, value) => sum + value, 0)
 
   return (
-    <div className="page-shell pt-0.5 pb-24 sm:pt-1 sm:pb-8">
-      <div className="mb-3 hidden flex-col gap-3 sm:mb-4 sm:flex lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-3">
-          <div className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
-            {GENDER_OPTIONS.map((g) => (
-              <button
-                key={g.value}
-                onClick={() => updateParam('genre', g.value)}
-                className={cn(
-                  'whitespace-nowrap rounded-full border px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.14em] transition-all',
-                  currentGender === g.value
-                    ? 'border-[#24d5d1] bg-white text-[#0f8f85]'
-                    : 'border-[#d7deec] bg-white text-[#55627a] hover:border-[#24d5d1] hover:text-[#0d1b3e]'
-                )}
-              >
-                {g.label}
-              </button>
-            ))}
-          </div>
+    <div className="page-shell pt-4 pb-24 sm:pt-7 sm:pb-8">
+      <div className="mb-5 flex flex-col gap-4 sm:mb-6 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
+        <div className="max-w-2xl">
+          <p className="page-kicker text-[10px] sm:text-[11px]">Catalogue</p>
+          <h1 className="mt-2 text-[1.5rem] font-bold leading-tight text-[#0d1b3e] sm:mt-2.5 sm:text-[2.2rem] md:page-title">
+            Notre collection
+          </h1>
+          <p className="mt-2 max-w-2xl text-[13px] leading-5 text-[#5b6880] sm:mt-2.5 sm:text-[15px] sm:leading-6 md:page-copy">
+            Montres, bijoux et accessoires organises pour une exploration plus claire, avec filtres rapides et navigation marchande.
+          </p>
+          <p className="mt-3 text-[13px] font-medium text-[#637089]">
+            <span className="font-semibold text-[#0d1b3e]">{total}</span> piece{total > 1 ? 's' : ''} disponible{total > 1 ? 's' : ''}
+          </p>
         </div>
 
-        <div className="flex items-center justify-between gap-3 sm:justify-end">
-          <div className="relative min-w-0 flex-1 sm:flex-none">
-            <select
-              value={currentSort}
-              onChange={(e) => updateParam('sort', e.target.value)}
-              className="input-dark w-full appearance-none rounded-full !border-[#d7deec] !bg-white py-2.5 pr-8 text-[11px] font-bold uppercase tracking-[0.14em] cursor-pointer sm:w-auto"
-              style={{ paddingRight: '2rem' }}
-            >
-              {SORT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-            <ChevronDown size={12} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#66748d] pointer-events-none" />
-          </div>
+        <div className="hidden sm:flex sm:justify-end lg:min-w-[420px]">
+          <div className="flex items-center gap-3 rounded-[18px] border border-[#d7deec] bg-white px-3 py-2 shadow-[0_18px_38px_rgba(13,27,62,0.08)]">
+            <div className="relative min-w-[156px]">
+              <select
+                value={currentGender}
+                onChange={(e) => updateParam('genre', e.target.value)}
+                className="input-dark w-full appearance-none rounded-[12px] !border-[#d7deec] !bg-white py-2.5 pr-9 text-[11px] font-bold uppercase tracking-[0.14em] cursor-pointer"
+                style={{ paddingRight: '2.25rem' }}
+              >
+                {GENDER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+              <ChevronDown size={12} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#66748d] pointer-events-none" />
+            </div>
 
-          <div className="flex shrink-0 overflow-hidden rounded-full border border-[#d7deec] bg-white">
-            <button
-              onClick={() => setView('grid')}
-              className={cn('p-2.5 transition-colors', view === 'grid' ? 'bg-white text-[#0f8f85]' : 'text-[#66748d] hover:text-[#0d1b3e]')}
-            >
-              <Grid2X2 size={16} />
-            </button>
-            <button
-              onClick={() => setView('list')}
-              className={cn('border-l border-[#d7deec] p-2.5 transition-colors', view === 'list' ? 'bg-white text-[#0f8f85]' : 'text-[#66748d] hover:text-[#0d1b3e]')}
-            >
-              <List size={16} />
-            </button>
+            <div className="relative min-w-[210px]">
+              <select
+                value={currentSort}
+                onChange={(e) => updateParam('sort', e.target.value)}
+                className="input-dark w-full appearance-none rounded-[12px] !border-[#d7deec] !bg-white py-2.5 pr-9 text-[11px] font-bold uppercase tracking-[0.14em] cursor-pointer"
+                style={{ paddingRight: '2.25rem' }}
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+              <ChevronDown size={12} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#66748d] pointer-events-none" />
+            </div>
+
+            <div className="flex shrink-0 overflow-hidden rounded-full border border-[#d7deec] bg-white">
+              <button
+                onClick={() => setView('grid')}
+                className={cn('p-2.5 transition-colors', view === 'grid' ? 'bg-white text-[#0f8f85]' : 'text-[#66748d] hover:text-[#0d1b3e]')}
+              >
+                <Grid2X2 size={16} />
+              </button>
+              <button
+                onClick={() => setView('list')}
+                className={cn('border-l border-[#d7deec] p-2.5 transition-colors', view === 'list' ? 'bg-white text-[#0f8f85]' : 'text-[#66748d] hover:text-[#0d1b3e]')}
+              >
+                <List size={16} />
+              </button>
+            </div>
           </div>
         </div>
       </div>

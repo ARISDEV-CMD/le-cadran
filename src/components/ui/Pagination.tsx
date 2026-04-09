@@ -1,29 +1,67 @@
 import Link from 'next/link'
+
 import { cn } from '@/lib/utils'
 
-interface Props { currentPage: number; totalPages: number; filters: any }
+interface Props {
+  currentPage: number
+  totalPages: number
+  filters: Record<string, unknown>
+}
+
 export default function Pagination({ currentPage, totalPages, filters }: Props) {
   const makeHref = (page: number) => {
     const params = new URLSearchParams()
-    Object.entries({ ...filters, page }).forEach(([k,v]) => v && params.set(k, String(v)))
+
+    Object.entries({ ...filters, page }).forEach(([key, value]) => {
+      if (!value || key === 'pageSize') return
+      if (key === 'sortBy' && value === 'newest') return
+      params.set(key, String(value))
+    })
+
     return `/shop/products?${params}`
   }
-  const pages = Array.from({ length: Math.min(totalPages, 7) }, (_, i) => i + 1)
+
+  const pages = Array.from({ length: Math.min(totalPages, 7) }, (_, index) => index + 1)
+
   return (
-    <div className="flex items-center justify-center gap-2">
-      {currentPage > 1 && (
-        <Link href={makeHref(currentPage-1)} className="w-9 h-9 border border-dark-200 flex items-center justify-center text-silver-400 hover:border-gold-500/50 hover:text-gold-400 transition-colors text-sm">‹</Link>
-      )}
-      {pages.map(p => (
-        <Link key={p} href={makeHref(p)}
-          className={cn('w-9 h-9 flex items-center justify-center text-xs border transition-colors',
-            p===currentPage ? 'bg-gold-500 text-dark-700 border-gold-500 font-medium' : 'border-dark-200 text-silver-400 hover:border-gold-500/50 hover:text-gold-400')}>
-          {p}
-        </Link>
-      ))}
-      {currentPage < totalPages && (
-        <Link href={makeHref(currentPage+1)} className="w-9 h-9 border border-dark-200 flex items-center justify-center text-silver-400 hover:border-gold-500/50 hover:text-gold-400 transition-colors text-sm">›</Link>
-      )}
+    <div className="flex items-center justify-center">
+      <div className="inline-flex items-center gap-2 rounded-xl border-[#dbe4ef] bg-white p-2">
+        {currentPage > 1 ? (
+          <Link
+            href={makeHref(currentPage - 1)}
+            aria-label="Page precedente"
+            className="flex h-10 w-10 items-center justify-center rounded-[12px] border border-[#d9e2ee] text-sm font-semibold text-[#6c7891] transition-colors hover:border-[#24bcb8]/50 hover:bg-[#ecfffc] hover:text-[#0d1b3e]"
+          >
+            ‹
+          </Link>
+        ) : null}
+
+        {pages.map((page) => (
+          <Link
+            key={page}
+            href={makeHref(page)}
+            aria-current={page === currentPage ? 'page' : undefined}
+            className={cn(
+              'flex h-10 min-w-10 items-center justify-center rounded-[12px] border px-3 text-sm font-semibold transition-all',
+              page === currentPage
+                ? 'border-[#0d1b3e] bg-[#0d1b3e] text-white shadow-[0_12px_24px_rgba(13,27,62,0.2)]'
+                : 'border-[#d9e2ee] text-[#6c7891] hover:border-[#24bcb8]/50 hover:bg-[#ecfffc] hover:text-[#0d1b3e]'
+            )}
+          >
+            {page}
+          </Link>
+        ))}
+
+        {currentPage < totalPages ? (
+          <Link
+            href={makeHref(currentPage + 1)}
+            aria-label="Page suivante"
+            className="flex h-10 w-10 items-center justify-center rounded-[12px] border border-[#d9e2ee] text-sm font-semibold text-[#6c7891] transition-colors hover:border-[#24bcb8]/50 hover:bg-[#ecfffc] hover:text-[#0d1b3e]"
+          >
+            ›
+          </Link>
+        ) : null}
+      </div>
     </div>
   )
 }
