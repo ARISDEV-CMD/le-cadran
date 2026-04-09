@@ -188,7 +188,7 @@ export default function CatalogueClient({ products, total, categories }: Props) 
         </div>
 
         <div className="hidden sm:flex sm:justify-end lg:min-w-[420px]">
-          <div className="flex items-center gap-3 rounded-[18px] border border-[#d7deec] bg-white px-3 py-2 shadow-[0_18px_38px_rgba(13,27,62,0.08)]">
+          <div className="flex items-center gap-3 rounded-[18px]  border-[#d7deec] bg-white px-3 py-2 ">
             <div className="relative min-w-[156px]">
               <select
                 value={currentGender}
