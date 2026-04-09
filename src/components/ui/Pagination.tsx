@@ -5,16 +5,17 @@ import { cn } from '@/lib/utils'
 interface Props {
   currentPage: number
   totalPages: number
-  filters: Record<string, unknown>
+  filters: object
 }
 
 export default function Pagination({ currentPage, totalPages, filters }: Props) {
   const makeHref = (page: number) => {
     const params = new URLSearchParams()
+    const entries = Object.entries({ ...(filters as Record<string, unknown>), page })
 
-    Object.entries({ ...filters, page }).forEach(([key, value]) => {
+    entries.forEach(([key, value]) => {
       if (!value || key === 'pageSize') return
-      if (key === 'sortBy' && value === 'newest') return
+      if (key === 'sortBy' && String(value) === 'newest') return
       params.set(key, String(value))
     })
 
