@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { syncProductsInTypesenseByIds } from '@/lib/typesense/products'
 import { generateOrderNumber } from '@/lib/utils'
 import { parseStoredPhone, validatePhoneForCountry } from '@/lib/phone'
-import { notifyN8n } from '@/lib/n8n'
+import { notifyOrderRecordedWorkflow } from '@/lib/order-workflow'
 
 // GET /api/orders (mes commandes)
 export async function GET(req: NextRequest) {
@@ -91,6 +91,8 @@ export async function POST(req: NextRequest) {
           include: {
             variants: true,
             images: { orderBy: { position: 'asc' }, take: 1 },
+            brand: { select: { name: true } },
+            category: { select: { name: true, slug: true } },
           },
         },
         variant: true,
@@ -199,24 +201,67 @@ export async function POST(req: NextRequest) {
             import('@/lib/transactional-email'),
             prisma.user.findUnique({
               where: { id: userId },
-              select: { email: true, name: true },
+              select: { email: true, name: true, phone: true },
             }),
           ])
 
-        // Notification n8n enrichie
-        await notifyN8n('nouvelle-commande', {
-          id: order.id,
-          orderNumber: order.orderNumber,
-          total: order.total,
-          paymentMethod: order.paymentMethod,
-          customerEmail: dbUser?.email,
-          customerName: dbUser?.name || 'Client',
-          items: order.items.map((i) => ({
-            name: i.name,
-            qty: i.quantity,
-            price: i.price,
-          })),
-          userId,
+        await notifyOrderRecordedWorkflow({
+          source: 'api-orders-post',
+          order: {
+            id: order.id,
+            orderNumber: order.orderNumber,
+            userId,
+            addressId: order.addressId,
+            status: order.status,
+            paymentStatus: order.paymentStatus,
+            paymentMethod: order.paymentMethod,
+            subtotal: order.subtotal,
+            shippingCost: order.shippingCost,
+            total: order.total,
+            notes: order.notes,
+            paymentRef: order.paymentRef,
+            mobileMoneyRef: order.mobileMoneyRef,
+            mobileMoneyPhone: order.mobileMoneyPhone,
+            createdAt: order.createdAt,
+            updatedAt: order.updatedAt,
+          },
+          customer: {
+            id: userId,
+            email: dbUser?.email ?? null,
+            name: dbUser?.name ?? null,
+            phone: dbUser?.phone ?? null,
+          },
+          address: order.address
+            ? {
+                id: order.address.id,
+                label: order.address.label,
+                fullName: order.address.fullName,
+                phone: order.address.phone,
+                street: order.address.street,
+                district: order.address.district,
+                city: order.address.city,
+                country: order.address.country,
+                isDefault: order.address.isDefault,
+              }
+            : null,
+          items: cartItems.map((item) => {
+            const unitPrice = item.variant?.price ?? item.product.price
+
+            return {
+              productId: item.productId,
+              variantId: item.variantId ?? null,
+              productSlug: item.product.slug,
+              name: item.product.name,
+              quantity: item.quantity,
+              unitPrice,
+              lineTotal: unitPrice * item.quantity,
+              image: item.product.images?.[0]?.url ?? null,
+              brand: item.product.brand?.name ?? null,
+              category: item.product.category?.name ?? null,
+              variantName: item.variant?.name ?? null,
+              variantValue: item.variant?.value ?? null,
+            }
+          }),
         })
 
         if (isMobilePayment) return
