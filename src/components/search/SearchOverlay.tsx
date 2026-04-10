@@ -298,7 +298,7 @@ export default function SearchOverlay({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="fixed inset-0 z-[70] bg-white sm:bg-transparent"
+            className="fixed inset-0 z-[70] bg-white/18 backdrop-blur-md sm:bg-white/10"
             onClick={onClose}
             aria-hidden="true"
           />
@@ -309,7 +309,7 @@ export default function SearchOverlay({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="fixed inset-0 z-[71] overflow-y-auto bg-white sm:bg-transparent sm:px-5 sm:pt-3"
+            className="fixed inset-0 z-[71] overflow-y-auto bg-white sm:bg-transparent sm:px-5 sm:pt-2"
             role="dialog"
             aria-modal="true"
             aria-label="Recherche produits"
@@ -317,20 +317,18 @@ export default function SearchOverlay({
               if (event.target === event.currentTarget) onClose()
             }}
           >
-            <div className="relative mx-auto min-h-full max-w-[1025px] sm:pt-5" onClick={(event) => event.stopPropagation()}>
+            <div className="relative mx-auto min-h-full max-w-[1025px] sm:pt-2" onClick={(event) => event.stopPropagation()}>
               <button
                 type="button"
                 onClick={onClose}
-                className="absolute right-2 top-0 z-10 hidden h-10 w-10 items-center justify-center rounded-full border border-[#d8dfec] bg-white text-[#1d2850] shadow-[0_8px_22px_rgba(18,31,76,0.16)] transition-colors hover:bg-slate-50 sm:inline-flex"
+                className="absolute -right-3 top-0 z-10 hidden h-10 w-10 items-center justify-center rounded-full border border-[#d8dfec] bg-white text-[#1d2850] shadow-[0_8px_22px_rgba(18,31,76,0.16)] transition-colors hover:bg-slate-50 sm:inline-flex"
                 aria-label="Fermer"
               >
                 <X size={20} />
               </button>
 
               <div className="min-h-full bg-white sm:min-h-0 sm:bg-transparent">
-                <div className="sm:overflow-hidden sm:rounded-[26px] sm:border sm:border-[#dfe6f2] sm:bg-white sm:shadow-[0_30px_90px_rgba(11,23,63,0.26)]">
-                  <div className="hidden h-1 w-full bg-[#24d5d1] sm:block" />
-
+                <div className="sm:overflow-hidden sm:rounded-[24px] sm:border sm:border-[#dfe6f2] sm:bg-white sm:shadow-[0_24px_72px_rgba(11,23,63,0.22)]">
                   <div className="border-b border-[#dfe6f2] px-4 py-4 sm:hidden">
                     <div className="flex items-center gap-3">
                       <button
@@ -377,9 +375,9 @@ export default function SearchOverlay({
                     </div>
                   </div>
 
-                  <div className="hidden px-4 pb-3 pt-3 sm:block sm:px-5 sm:pt-4">
+                  <div className="hidden px-4 pb-2 pt-2 sm:block sm:px-4 sm:pt-3">
                     <div className="relative pr-12">
-                      <Search size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#1d2850]" />
+                      <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#1d2850]" />
                       <input
                         ref={inputRef}
                         type="search"
@@ -393,7 +391,7 @@ export default function SearchOverlay({
                           }
                         }}
                         placeholder="Que recherchez-vous ?"
-                        className="w-full rounded-full border-2 border-[#24d5d1] bg-white py-3.5 pl-12 pr-12 text-[15px] text-[#1d2850] placeholder:text-[#7582a5] outline-none transition-colors focus:border-[#1dc9c4] sm:text-base"
+                        className="w-full rounded-full border-2 border-[#24d5d1] bg-white py-3 pl-11 pr-11 text-[14px] text-[#1d2850] placeholder:text-[#7582a5] outline-none transition-colors focus:border-[#1dc9c4] sm:text-[15px]"
                         aria-label="Rechercher un produit"
                       />
                       {query ? (
@@ -412,8 +410,8 @@ export default function SearchOverlay({
                     </div>
                   </div>
 
-                  <div className="overflow-y-auto px-0 pb-8 pt-0 sm:max-h-[calc(100vh-7rem)] sm:border-t sm:border-[#e7ecf3] sm:px-5 sm:pb-5 sm:pt-4">
-                    <div className="grid gap-0 sm:gap-6 lg:grid-cols-[248px,minmax(0,1fr)] xl:grid-cols-[270px,minmax(0,1fr)]">
+                  <div className="overflow-y-auto px-0 pb-8 pt-0 sm:max-h-[calc(100vh-6rem)] sm:px-4 sm:pb-4 sm:pt-2">
+                    <div className="grid gap-0 sm:gap-5 lg:grid-cols-[240px,minmax(0,1fr)] xl:grid-cols-[258px,minmax(0,1fr)]">
                     <aside className="space-y-6">
                     <button
                       type="button"
@@ -478,8 +476,8 @@ export default function SearchOverlay({
                     </div>
                   </aside>
 
-                  <div className={`${hasQuery ? 'block' : 'hidden sm:block'} px-4 pt-5 sm:px-0 sm:pt-0`}>
-                    <div className="mb-4 flex items-center justify-between gap-3">
+                  <div className={`${hasQuery ? 'block' : 'hidden sm:block'} px-4 pt-4 sm:px-0 sm:pt-0`}>
+                    <div className="mb-3 flex items-center justify-between gap-3">
                       <div>
                         <h3 className="text-[15px] font-extrabold text-[#1d2850] sm:text-[16px]">
                           {hasQuery ? `Résultats pour “${debouncedQuery}”` : 'Top ventes du moment'}
@@ -504,18 +502,18 @@ export default function SearchOverlay({
                     </div>
 
                     {loading ? (
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {Array.from({ length: 8 }).map((_, index) => (
-                          <div key={index} className="overflow-hidden rounded-[12px] border border-[#dfe6f2] bg-white p-3 animate-pulse">
-                            <div className="aspect-[4/3] rounded-[10px] bg-slate-100" />
-                            <div className="mt-3 h-3 w-16 rounded-full bg-slate-100" />
-                            <div className="mt-3 h-3 w-5/6 rounded-full bg-slate-100" />
+                          <div key={index} className="overflow-hidden rounded-[12px] border border-[#dfe6f2] bg-white p-2.5 animate-pulse">
+                            <div className="aspect-[1.02/1] rounded-[10px] bg-slate-100" />
+                            <div className="mt-2.5 h-3 w-16 rounded-full bg-slate-100" />
+                            <div className="mt-2.5 h-3 w-5/6 rounded-full bg-slate-100" />
                             <div className="mt-2 h-3 w-3/5 rounded-full bg-slate-100" />
                           </div>
                         ))}
                       </div>
                     ) : displayItems.length > 0 ? (
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {displayItems.map((item) => (
                           <Link
                             key={item.id}
@@ -523,13 +521,13 @@ export default function SearchOverlay({
                             onClick={onClose}
                             className="group min-w-0 overflow-hidden rounded-[9px] border border-[#dfe6f2] bg-white transition-colors hover:border-[#bfcde4] lg:rounded-[10px]"
                           >
-                            <div className="relative aspect-[1.08/1] overflow-hidden bg-[#f8fafc] lg:aspect-square">
+                            <div className="relative aspect-[1.02/1] overflow-hidden bg-[#f8fafc] lg:aspect-[0.98/1]">
                               {item.image ? (
                                 <Image
                                   src={item.image}
                                   alt={item.name}
                                   fill
-                                  className="object-contain p-3 transition-transform duration-500 group-hover:scale-[1.03]"
+                                  className="object-contain p-2.5 transition-transform duration-500 group-hover:scale-[1.03]"
                                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 18vw, 190px"
                                 />
                               ) : (
@@ -537,7 +535,7 @@ export default function SearchOverlay({
                               )}
                             </div>
 
-                            <div className="p-2.5 lg:p-3">
+                            <div className="p-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 {item.brand ? (
                                   <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[#1d2850]">
@@ -549,14 +547,14 @@ export default function SearchOverlay({
                                 </span>
                               </div>
 
-                              <p className="mt-2 min-h-[52px] line-clamp-3 text-[13px] leading-5 text-[#1d2850] lg:min-h-[58px] lg:text-[14px]">
+                              <p className="mt-2 line-clamp-2 text-[13px] leading-5 text-[#1d2850] lg:text-[14px]">
                                 {renderHighlightedText(item.name, liveHighlightQuery)}
                               </p>
-                              <p className="mt-2 line-clamp-2 text-[12px] leading-5 text-[#7582a5]">
+                              <p className="mt-1.5 line-clamp-2 text-[12px] leading-5 text-[#7582a5]">
                                 {renderHighlightedText(getCardTeaser(item), liveHighlightQuery)}
                               </p>
 
-                              <div className="mt-3 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+                              <div className="mt-2.5 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
                                 <p className="text-[1.05rem] font-extrabold text-[#ff3f2b] whitespace-nowrap">
                                   {formatPrice(item.price)}
                                 </p>

@@ -215,7 +215,7 @@ export default function OffersProductCarousel({
           </div>
 
           <Link
-            href="/catalogue"
+            href="/shop/products"
             className="mt-4 inline-flex w-full min-h-[44px] items-center justify-center rounded-[8px] bg-white px-5 text-[0.98rem] font-bold text-[#0d1b3e] shadow-[0_10px_18px_rgba(8,18,73,0.18)] transition-transform hover:-translate-y-0.5 sm:min-h-[48px] sm:text-[1.05rem]"
           >
             Voir tous les produits
