@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, unstable_after } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { syncProductsInTypesenseByIds } from '@/lib/typesense/products'
 import { ORDER_STATUS_LABELS } from '@/lib/utils'
+import { notifyOrderStatusValidationWorkflow } from '@/lib/order-workflow'
 
 // GET /api/orders/[orderId]/status
 export async function GET(
@@ -136,12 +137,34 @@ export async function PATCH(
     })
   })
 
+  const shouldTriggerValidationWorkflow =
+    newStatus !== order.status && ['SHIPPED', 'DELIVERED', 'CANCELLED'].includes(newStatus)
+
   if (newStatus === 'CANCELLED' && !['CANCELLED', 'REFUNDED', 'DELIVERED'].includes(order.status)) {
     try {
       await syncProductsInTypesenseByIds(order.items.map((item) => item.productId))
     } catch (error) {
       console.error('Typesense sync failed after order cancellation', error)
     }
+  }
+
+  if (shouldTriggerValidationWorkflow) {
+    unstable_after(async () => {
+      await notifyOrderStatusValidationWorkflow({
+        order: {
+          id: updated.id,
+          orderNumber: updated.orderNumber,
+          status: updated.status,
+          paymentStatus: updated.paymentStatus,
+          updatedAt: updated.updatedAt,
+        },
+        previousStatus: order.status,
+        previousPaymentStatus: order.paymentStatus,
+        changedBy: isAdmin ? 'admin' : 'customer',
+        changedById: session.user.id,
+        source: isAdmin ? 'admin-order-status' : 'customer-order-status',
+      })
+    })
   }
 
   try {

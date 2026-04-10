@@ -57,6 +57,21 @@ export type OrderWorkflowInput = {
   source?: string
 }
 
+export type OrderStatusValidationInput = {
+  order: {
+    id: string
+    orderNumber: string
+    status: string
+    paymentStatus: string
+    updatedAt?: Date | string | null
+  }
+  previousStatus: string
+  previousPaymentStatus: string
+  changedBy: 'admin' | 'customer'
+  changedById: string
+  source?: string
+}
+
 function toIsoString(value: Date | string | null | undefined) {
   if (!value) return null
   return value instanceof Date ? value.toISOString() : value
@@ -152,4 +167,28 @@ export type OrderWorkflowPayload = ReturnType<typeof buildOrderRecordedWorkflowP
 
 export async function notifyOrderRecordedWorkflow(input: OrderWorkflowInput) {
   await notifyN8n('nouvelle-commande', buildOrderRecordedWorkflowPayload(input))
+}
+
+export function buildOrderStatusValidationPayload(input: OrderStatusValidationInput) {
+  return {
+    workflow: 'validation-commande',
+    workflowVersion: 1,
+    eventType: 'ORDER_STATUS_UPDATED',
+    orderId: input.order.id,
+    orderNumber: input.order.orderNumber,
+    status: input.order.status,
+    previousStatus: input.previousStatus,
+    paymentStatus: input.order.paymentStatus,
+    previousPaymentStatus: input.previousPaymentStatus,
+    changedBy: input.changedBy,
+    changedById: input.changedById,
+    changedAt: toIsoString(input.order.updatedAt) ?? new Date().toISOString(),
+    source: input.source ?? `${input.changedBy}-order-status`,
+  }
+}
+
+export type OrderStatusValidationPayload = ReturnType<typeof buildOrderStatusValidationPayload>
+
+export async function notifyOrderStatusValidationWorkflow(input: OrderStatusValidationInput) {
+  await notifyN8n('validation-commande', buildOrderStatusValidationPayload(input))
 }
