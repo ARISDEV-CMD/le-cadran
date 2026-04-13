@@ -51,6 +51,8 @@ const UTILITY_LINKS = [
 const SEASONAL_PROMO_MESSAGE =
   '✨ Fête de Pâques : idées cadeaux, montres et bijoux à offrir • Sélections exclusives • Découvrez nos plus belles offres ✨'
 const PRIMARY_LOGO_SRC = '/logo/default-monochrome.svg'
+const MEGA_MENU_WATCH_IMAGE = '/images/banair/category_mega-menu.png'
+const MEGA_MENU_JEWELRY_IMAGE = '/images/banair/category_mega-menu_chaine.jpg'
 const DESKTOP_PROMO_MESSAGE =
   "L'élégance au rendez-vous - Montres d'exception - Bijoux raffinés - Pièces choisies avec soin -"
 
@@ -269,11 +271,17 @@ export default function Navbar({
 
   const shouldShowStickyPrimaryBar =
     scrollY > 120 && showStickySearchBar && !mobileOpen && !searchOpen && !isCartOpen
+  const isWatchMegaMenu = activeRoot?.slug === 'montres'
+  const isJewelryMegaMenu = activeRoot?.slug === 'bijoux'
+  const isVisualMegaMenu = isWatchMegaMenu || isJewelryMegaMenu
+  const activeMegaMenuImage = isWatchMegaMenu ? MEGA_MENU_WATCH_IMAGE : MEGA_MENU_JEWELRY_IMAGE
 
   const renderPrimaryNav = (mode: 'static' | 'sticky') => {
     const content = (
       <nav className="mx-auto max-w-[1320px] px-2 sm:px-5">
-        <div className="flex h-[68px] items-center justify-between gap-2.5 lg:h-[66px]">
+        <div className="flex h-[68px] items-center justify-between gap-2.5 lg:h-[66px]"
+          onMouseEnter={closeMega}
+        >
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
@@ -463,6 +471,7 @@ export default function Navbar({
           <div className="mx-auto flex h-10 max-w-[1320px] items-center gap-1 px-1.5 sm:px-5">
             <button
               type="button"
+              onMouseEnter={closeMega}
               onClick={() => setActiveRootSlug((current) => (current ? null : roots[0]?.slug ?? null))}
               className="inline-flex h-8 items-center gap-2 rounded-[6px] pr-2  text-[13px] font-bold text-white transition-colors hover:bg-white/6"
             >
@@ -472,12 +481,14 @@ export default function Navbar({
 
             <button
               type="button"
+              onMouseEnter={closeMega}
               onClick={() => window.dispatchEvent(new CustomEvent('open-support-chat'))}
               className="mr-1 inline-flex items-center gap-2 rounded-full bg-[#1ecfc4] px-3.5 py-1.5 text-[13px] font-extrabold text-[#0d1b3e] transition-opacity hover:opacity-90"
             >
               ✦ Assistant
             </button>
 
+            <div>
             {roots.map((root) => (
               <button
                 key={root.slug}
@@ -486,7 +497,7 @@ export default function Navbar({
                 onFocus={() => openMega(root.slug)}
                 onClick={() => setActiveRootSlug((current) => (current === root.slug ? null : root.slug))}
                 className={cn(
-                  'inline-flex h-8 items-center gap-2 rounded-[6px] px-2.5 text-[13px] font-bold text-[#fff] transition-colors hover:bg-white/6 hover:text-white',
+                  'inline-flex h-8 items-center gap-2 rounded-[6px] px-2.5 text-[13px] font-bold text-[#fff] transition-colors hover:bg-white/6 hover:text-[]',
                   activeRootSlug === root.slug && 'bg-white/8 text-white'
                 )}
               >
@@ -494,10 +505,12 @@ export default function Navbar({
                 {(root.children?.length ?? 0) > 0 ? <ChevronDown size={14} className="text-white/60" /> : null}
               </button>
             ))}
+            </div>
 
             <div className="mx-2 h-5 w-px bg-white/20" />
 
-            <div className="flex h-full items-center gap-1">
+            <div className="flex h-full items-center gap-1" 
+            onMouseEnter={closeMega}>
               {UTILITY_LINKS.map((link) => (
                 <Link
                   key={link.href}
@@ -513,12 +526,15 @@ export default function Navbar({
 
             <a
               href={`mailto:${CONTACT.email}`}
+              onMouseEnter={closeMega}
               className="inline-flex items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-[13px] font-bold text-[#d8e0f0] transition-colors hover:bg-white/6 hover:text-white"
             >
               <Headphones size={15} />
               Vous êtes pro ?
             </a>
-            <div className="hidden min-w-0 flex-1 lg:flex lg:justify-center">
+            <div className="hidden min-w-0 flex-1 lg:flex lg:justify-center"
+              onMouseEnter={closeMega}
+            >
               <div className="relative mx-auto flex h-8 w-full max-w-[320px] items-center overflow-hidden rounded-full border-white/10 bg-white/6 px-4 text-[12px] font-semibold text-[#fff]">
                 <span className="promo-marquee-track absolute inset-y-0 left-0 flex items-center px-4">
                   <span className="promo-marquee-item">{DESKTOP_PROMO_MESSAGE}</span>
@@ -545,25 +561,59 @@ export default function Navbar({
 
               <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
                 <div className="grid gap-6 py-6 xl:grid-cols-[280px,minmax(0,1fr)]">
-                  <div className="rounded-lg border border-[#e7ecf3] bg-[#f8fafc] p-5">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#24bcb8]">Univers</p>
-                    <h2 className="mt-3 text-[1.85rem] font-playfair font-bold text-[#1d2850]">{activeRoot.name}</h2>
-                    <p className="mt-3 text-sm leading-6 text-[#7582a5]">
-                      Explorez les familles de produits, les sous-catégories fortes et les accès rapides les plus demandés.
-                    </p>
+                  <div
+                    className={cn(
+                      'rounded-lg border border-[#e7ecf3] p-5',
+                      isVisualMegaMenu
+                        ? 'relative overflow-hidden bg-[#f2f7fb] min-h-[378px] flex items-end'
+                        : 'bg-[#f8fafc]'
+                    )}
+                  >
+                    {isVisualMegaMenu ? (
+                      <>
+                        <div className="absolute inset-0">
+                          <Image
+                            src={activeMegaMenuImage}
+                            alt={activeRoot.name}
+                            fill
+                            className="object-cover"
+                            sizes="280px"
+                          />
+                          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.06)_0%,rgba(12,27,61,0.2)_58%,rgba(12,27,61,0.72)_100%)]" />
+                        </div>
 
-                    <div className="mt-5 rounded-lg border border-[#dfe6f2] bg-white px-4 py-4">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7582a5]">Références liées</p>
-                      <p className="mt-2 text-lg font-semibold text-[#1d2850]">{countLeaves(activeRoot)} accès produits</p>
-                    </div>
+                        <div className="relative z-10">
+                          <Link
+                            href={categoryHref(activeRoot.slug)}
+                            className="inline-flex items-center justify-between rounded-md bg-[#0d1b3e] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1a2d5e]"
+                          >
+                            Voir tout {activeRoot.name}
+                            <ChevronRight size={16} />
+                          </Link>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#24bcb8]">Univers</p>
+                        <h2 className="mt-3 text-[1.85rem] font-playfair font-bold text-[#1d2850]">{activeRoot.name}</h2>
+                        <p className="mt-3 text-sm leading-6 text-[#7582a5]">
+                          Explorez les familles de produits, les sous-catégories fortes et les accès rapides les plus demandés.
+                        </p>
 
-                    <Link
-                      href={categoryHref(activeRoot.slug)}
-                      className="mt-4 inline-flex items-center justify-between rounded-md bg-[#0d1b3e] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1a2d5e]"
-                    >
-                      Voir tout {activeRoot.name}
-                      <ChevronRight size={16} />
-                    </Link>
+                        <div className="mt-5 rounded-lg border border-[#dfe6f2] bg-white px-4 py-4">
+                          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7582a5]">Références liées</p>
+                          <p className="mt-2 text-lg font-semibold text-[#1d2850]">{countLeaves(activeRoot)} accès produits</p>
+                        </div>
+
+                        <Link
+                          href={categoryHref(activeRoot.slug)}
+                          className="mt-4 inline-flex items-center justify-between rounded-md bg-[#0d1b3e] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1a2d5e]"
+                        >
+                          Voir tout {activeRoot.name}
+                          <ChevronRight size={16} />
+                        </Link>
+                      </>
+                    )}
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

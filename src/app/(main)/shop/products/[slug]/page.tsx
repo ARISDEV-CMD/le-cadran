@@ -103,7 +103,7 @@ export default async function ProductPage({ params }: PageProps) {
   }))
 
   return (
-    <div className="min-h-screen bg-[#fbfcfe] pb-12 pt-16 sm:pb-16 sm:pt-20">
+    <div className="min-h-screen bg-[#fbfcfe] pb-1 pt-16 sm:pb-16 sm:pt-20">
       <div className="page-shell">
 
         {/* Breadcrumb */}

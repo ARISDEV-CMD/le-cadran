@@ -29,6 +29,7 @@ interface Category {
   id: string
   name: string
   slug: string
+  parentId?: string | null
 }
 
 interface Props {
@@ -67,6 +68,43 @@ const PRICE_OPTIONS = [
   { value: '300000-', label: 'Plus de 300 000' },
 ]
 
+const ROOT_CATEGORY_OPTIONS = [
+  { value: '', label: 'Toutes les categories' },
+  { value: 'montres', label: 'Montres' },
+  { value: 'bijoux', label: 'Bijoux' },
+  { value: 'accessoires', label: 'Accessoires' },
+]
+
+const CATALOGUE_HERO_IMAGES: Record<string, string> = {
+  default: '/images/banair/banair_montres.png',
+  montres: '/images/banair/banair_montres.png',
+  bijoux: '/images/banair/banair_bijoux.png',
+  accessoires: '/images/banair/main_banair.png',
+}
+
+function getRootCategorySlug(categories: Category[], slug?: string | null) {
+  if (!slug) return ''
+
+  if (ROOT_CATEGORY_OPTIONS.some((option) => option.value === slug && option.value)) {
+    return slug
+  }
+
+  const bySlug = new Map(categories.map((category) => [category.slug, category]))
+  const byId = new Map(categories.map((category) => [category.id, category]))
+
+  let current = bySlug.get(slug)
+
+  while (current?.parentId) {
+    const parent = byId.get(current.parentId)
+    if (!parent || parent.id === current.id) break
+    current = parent
+  }
+
+  return current?.slug && ROOT_CATEGORY_OPTIONS.some((option) => option.value === current.slug)
+    ? current.slug
+    : ''
+}
+
 function buildFiltersFromSearchParams(searchParams: ReadonlyURLSearchParams): MobileFilters {
   return {
     sort: searchParams.get('sort') || 'newest',
@@ -82,17 +120,26 @@ function buildPriceValue(filters: MobileFilters) {
   return `${filters.minPrice}-${filters.maxPrice}`
 }
 
-export default function CatalogueClient({ products, total, categories }: Props) {
+export default function CatalogueClient({ products, categories }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const currentCategory = searchParams.get('categorie') || ''
+  const currentRootCategory = getRootCategorySlug(categories, currentCategory)
+  const currentHeroImage = CATALOGUE_HERO_IMAGES[currentRootCategory || 'default']
 
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [mobileFilters, setMobileFilters] = useState<MobileFilters>(() => buildFiltersFromSearchParams(searchParams))
+  const [mobileFilters, setMobileFilters] = useState<MobileFilters>(() => ({
+    ...buildFiltersFromSearchParams(searchParams),
+    categorie: getRootCategorySlug(categories, searchParams.get('categorie') || ''),
+  }))
 
   useEffect(() => {
-    setMobileFilters(buildFiltersFromSearchParams(searchParams))
-  }, [searchParams])
+    setMobileFilters({
+      ...buildFiltersFromSearchParams(searchParams),
+      categorie: getRootCategorySlug(categories, searchParams.get('categorie') || ''),
+    })
+  }, [categories, searchParams])
 
   useEffect(() => {
     if (!filtersOpen) return
@@ -107,7 +154,6 @@ export default function CatalogueClient({ products, total, categories }: Props) 
 
   const currentSort = searchParams.get('sort') || 'newest'
   const currentGender = searchParams.get('genre') || 'all'
-  const currentCategory = searchParams.get('categorie') || ''
   const hasActiveFilters =
     currentCategory ||
     currentGender !== 'all' ||
@@ -172,31 +218,23 @@ export default function CatalogueClient({ products, total, categories }: Props) 
   ].reduce((sum, value) => sum + value, 0)
 
   return (
-    <div className="page-shell pt-4 pb-24 sm:pt-7 sm:pb-8">
-      <div className="mb-5 flex flex-col gap-4 sm:mb-6 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
-        <div className="max-w-2xl">
-          <p className="page-kicker text-[10px] sm:text-[11px]">Catalogue</p>
-          <h1 className="mt-2 text-[1.5rem] font-bold leading-tight text-[#0d1b3e] sm:mt-2.5 sm:text-[2.2rem] md:page-title">
-            Notre collection
-          </h1>
-          <p className="mt-2 max-w-2xl text-[13px] leading-5 text-[#5b6880] sm:mt-2.5 sm:text-[15px] sm:leading-6 md:page-copy">
-            Montres, bijoux et accessoires organises pour une exploration plus claire, avec filtres rapides et navigation marchande.
-          </p>
-          <p className="mt-3 text-[13px] font-medium text-[#637089]">
-            <span className="font-semibold text-[#0d1b3e]">{total}</span> piece{total > 1 ? 's' : ''} disponible{total > 1 ? 's' : ''}
-          </p>
-        </div>
+    <div className="pb-24 sm:pb-8">
+      <div
+        className="relative left-1/2 right-1/2 h-[120px] w-screen -translate-x-1/2 overflow-hidden bg-[#eef2f7] bg-cover bg-center bg-no-repeat sm:h-[160px] lg:h-[240px] xl:h-[290px]"
+        style={{ backgroundImage: `url('${currentHeroImage}')` }}
+      />
 
-        <div className="hidden sm:flex sm:justify-end lg:min-w-[420px]">
-          <div className="flex items-center gap-3 rounded-[18px]  border-[#d7deec] bg-white px-3 py-2 ">
+      <div className="page-shell pt-4 sm:pt-5">
+        <div className="mb-5 hidden sm:mb-6 sm:flex sm:justify-end">
+          <div className="flex items-center gap-3">
             <div className="relative min-w-[156px]">
               <select
-                value={currentGender}
-                onChange={(e) => updateParam('genre', e.target.value)}
-                className="input-dark w-full appearance-none rounded-[12px] !border-[#d7deec] !bg-white py-2.5 pr-9 text-[11px] font-bold uppercase tracking-[0.14em] cursor-pointer"
+                value={currentRootCategory}
+                onChange={(e) => updateParam('categorie', e.target.value)}
+                className="input-dark w-full appearance-none rounded-[12px] !border-[#d7deec] !bg-white/95 py-2.5 pr-9 text-[11px] font-bold uppercase tracking-[0.14em] cursor-pointer"
                 style={{ paddingRight: '2.25rem' }}
               >
-                {GENDER_OPTIONS.map((option) => (
+                {ROOT_CATEGORY_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
@@ -207,7 +245,7 @@ export default function CatalogueClient({ products, total, categories }: Props) 
               <select
                 value={currentSort}
                 onChange={(e) => updateParam('sort', e.target.value)}
-                className="input-dark w-full appearance-none rounded-[12px] !border-[#d7deec] !bg-white py-2.5 pr-9 text-[11px] font-bold uppercase tracking-[0.14em] cursor-pointer"
+                className="input-dark w-full appearance-none rounded-[12px] !border-[#d7deec] !bg-white/95 py-2.5 pr-9 text-[11px] font-bold uppercase tracking-[0.14em] cursor-pointer"
                 style={{ paddingRight: '2.25rem' }}
               >
                 {SORT_OPTIONS.map((option) => (
@@ -233,7 +271,6 @@ export default function CatalogueClient({ products, total, categories }: Props) 
             </div>
           </div>
         </div>
-      </div>
 
       {products.length === 0 ? (
         <div className="surface-card px-6 py-20 text-center">
@@ -361,9 +398,8 @@ export default function CatalogueClient({ products, total, categories }: Props) 
                       onChange={(e) => setMobileFilters((prev) => ({ ...prev, categorie: e.target.value }))}
                       className="w-full appearance-none bg-transparent pr-7 text-[14px] font-semibold text-[#0d1b3e] outline-none"
                     >
-                      <option value="">Toutes les categories</option>
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.slug}>{cat.name}</option>
+                      {ROOT_CATEGORY_OPTIONS.map((cat) => (
+                        <option key={cat.value} value={cat.value}>{cat.label}</option>
                       ))}
                     </select>
                     <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#94a3b8]" />
@@ -410,6 +446,7 @@ export default function CatalogueClient({ products, total, categories }: Props) 
         </motion.div>
       )}
       </AnimatePresence>
+      </div>
     </div>
   )
 }
