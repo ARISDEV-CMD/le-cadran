@@ -1,16 +1,17 @@
 import { Suspense } from 'react'
-import { prisma } from '@/lib/prisma'
+import { Search } from 'lucide-react'
+import { unstable_cache } from 'next/cache'
+
 import SearchEngineConsoleLog from '@/components/debug/SearchEngineConsoleLog'
 import ProductCard from '@/components/shop/ProductCard'
 import ProductFilters from '@/components/shop/ProductFilters'
-import ProductSort from '@/components/shop/ProductSort'
+import MobileProductQuickFilters from '@/components/shop/MobileProductQuickFilters'
 import Pagination from '@/components/ui/Pagination'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { Search } from 'lucide-react'
-import type { ProductFilters as Filters } from '@/types'
-import { getPreferredProductImageUrl } from '@/lib/utils'
-import { unstable_cache } from 'next/cache'
+import { prisma } from '@/lib/prisma'
 import { getProductListing } from '@/lib/products'
+import { getPreferredProductImageUrl } from '@/lib/utils'
+import type { ProductFilters as Filters } from '@/types'
 
 interface PageProps {
   searchParams?: Promise<Filters & { page?: string }>
@@ -28,8 +29,10 @@ const getBrands = unstable_cache(async () => {
   return prisma.brand.findMany({ orderBy: { name: 'asc' } })
 }, ['shop-products-brands'], { revalidate: 3600, tags: ['brands'] })
 
-export const metadata = { title: 'Catalogue — Le Cadran' }
+export const metadata = { title: 'Catalogue - Le Cadran' }
 export const revalidate = 60
+
+const SHOP_PRODUCTS_HERO_IMAGE = '/images/banair/all_product.png'
 
 export default async function ProductsPage({ searchParams }: PageProps) {
   const resolved = (await searchParams) ?? {}
@@ -42,24 +45,24 @@ export default async function ProductsPage({ searchParams }: PageProps) {
     getBrands(),
   ])
 
-  const cardProducts = (products ?? []).map((p: any) => ({
-    id: p.id,
-    name: p.name,
-    description: p.description,
-    slug: p.slug,
-    price: p.price,
-    comparePrice: p.comparePrice,
-    image: getPreferredProductImageUrl(p.images ?? []) ?? null,
-    images: (p.images ?? []).map((item: { url: string }) => item.url),
-    brand: p.brand?.name ?? null,
-    category: p.category?.name ?? '',
-    stock: p.stock,
-    featured: p.isFeatured,
-    gender: p.gender,
+  const cardProducts = (products ?? []).map((product: any) => ({
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    slug: product.slug,
+    price: product.price,
+    comparePrice: product.comparePrice,
+    image: getPreferredProductImageUrl(product.images ?? []) ?? null,
+    images: (product.images ?? []).map((item: { url: string }) => item.url),
+    brand: product.brand?.name ?? null,
+    category: product.category?.name ?? '',
+    stock: product.stock,
+    featured: product.isFeatured,
+    gender: product.gender,
   }))
 
   return (
-    <div className="min-h-screen bg-white pt-24 pb-20">
+    <div className="min-h-screen bg-white pb-20">
       <SearchEngineConsoleLog
         scope="shop-products-page"
         source={source}
@@ -71,74 +74,60 @@ export default async function ProductsPage({ searchParams }: PageProps) {
           page,
         }}
       />
-      <div className="max-w-7xl mx-auto px-1.5 md:px-8">
 
-        {/* ── Header ── */}
-        <div className="py-10 text-center">
-          <p className="page-kicker mb-3">Boutique</p>
-          <h1 className="page-title">Notre Catalogue</h1>
-          <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-[#24bcb8] to-transparent mx-auto mt-4 mb-3" />
-          <p className="text-[#637089] text-sm">
-            <span className="font-semibold text-[#0d1b3e]">{total}</span> pièce{total > 1 ? 's' : ''} disponible{total > 1 ? 's' : ''}
-          </p>
-        </div>
+      <div
+        className="relative left-1/2 right-1/2 h-[120px] w-screen -translate-x-1/2 overflow-hidden bg-[#eef2f7] bg-cover bg-center bg-no-repeat sm:h-[165px] lg:h-[250px] xl:h-[300px]"
+        style={{ backgroundImage: `url('${SHOP_PRODUCTS_HERO_IMAGE}')` }}
+      />
 
+      <div className="mx-auto max-w-7xl px-1.5 pt-4 md:px-8 md:pt-5">
         <div className="flex gap-8">
-          {/* ── Sidebar ── */}
           <aside className="hidden w-64 flex-shrink-0 lg:block">
             <div className="sticky top-[7.5rem]">
-              <ProductFilters
-                categories={categories}
-                brands={brands}
-                currentFilters={filters}
-              />
+              <ProductFilters categories={categories} brands={brands} currentFilters={filters} />
             </div>
           </aside>
 
-          {/* ── Main ── */}
-          <div className="flex-1 min-w-0">
-            <div className="mb-6 flex items-center justify-between gap-3">
-              <p className="text-sm text-[#637089]">
-                Page <span className="font-semibold text-[#0d1b3e]">{page}</span> sur {totalPages || 1}
-              </p>
-              <div className="lg:hidden">
-                <ProductSort currentSort={filters.sortBy} />
-              </div>
+          <div className="min-w-0 flex-1">
+            <div className="mb-4 lg:hidden">
+              <MobileProductQuickFilters categories={categories} />
             </div>
 
-            {/* Grid */}
-            <Suspense fallback={
-              <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
-                {Array.from({ length: 12 }).map((_, i) => (
-                  <Skeleton key={i} className="aspect-[3/4] rounded-lg" />
-                ))}
-              </div>
-            }>
+            <Suspense
+              fallback={
+                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+                  {Array.from({ length: 12 }).map((_, index) => (
+                    <Skeleton key={index} className="aspect-[3/4] rounded-lg" />
+                  ))}
+                </div>
+              }
+            >
               {cardProducts.length > 0 ? (
                 <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3 md:gap-3.5">
-                  {cardProducts.map((product: any) => <ProductCard key={product.id} {...product} flat />)}
+                  {cardProducts.map((product: any) => (
+                    <ProductCard key={product.id} {...product} flat />
+                  ))}
                 </div>
               ) : (
-                <div className="text-center py-24 bg-white rounded-lg border border-[#e2e8f0]">
-                  <div className="w-16 h-16 bg-[#f8fafc] rounded-md flex items-center justify-center mx-auto mb-4 border border-[#e2e8f0]">
+                <div className="rounded-lg border border-[#e2e8f0] bg-white py-24 text-center">
+                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-md border border-[#e2e8f0] bg-[#f8fafc]">
                     <Search size={28} className="text-[#cbd5e1]" />
                   </div>
-                  <p className="font-semibold text-[#0d1b3e] text-lg mb-2">Aucun produit trouvé</p>
-                  <p className="text-[#637089] text-sm">Essayez de modifier vos filtres de recherche</p>
+                  <p className="mb-2 text-lg font-semibold text-[#0d1b3e]">Aucun produit trouve</p>
+                  <p className="text-sm text-[#637089]">Essayez de modifier vos filtres de recherche</p>
                 </div>
               )}
             </Suspense>
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="mt-12">
-                <Pagination
-                  currentPage={page}
-                  totalPages={totalPages}
-                  filters={filters}
-                />
-              </div>
-            )}
+            <div className="mt-10">
+              <p className="mb-3 text-center text-sm text-[#637089]">
+                Page <span className="font-semibold text-[#0d1b3e]">{page}</span> sur {totalPages || 1}
+              </p>
+
+              {totalPages > 1 && (
+                <Pagination currentPage={page} totalPages={totalPages} filters={filters} />
+              )}
+            </div>
           </div>
         </div>
       </div>

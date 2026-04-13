@@ -3,15 +3,10 @@ import { Skeleton } from '@/components/ui/Skeleton'
 
 export default function ShopProductsPageSkeleton() {
   return (
-    <div className="min-h-screen bg-white pt-24 pb-20">
-      <div className="max-w-7xl mx-auto px-4 md:px-8">
-        <div className="py-10 text-center">
-          <Skeleton className="mx-auto h-3 w-16 rounded sm:h-4 sm:w-20" />
-          <Skeleton className="mx-auto mt-4 h-9 w-56 rounded sm:h-11 sm:w-72" />
-          <Skeleton className="mx-auto mt-4 h-1 w-16 rounded-full" />
-          <Skeleton className="mx-auto mt-4 h-4 w-40 rounded" />
-        </div>
+    <div className="min-h-screen bg-white pb-20">
+      <Skeleton className="relative left-1/2 right-1/2 h-[120px] w-screen -translate-x-1/2 sm:h-[165px] lg:h-[250px] xl:h-[300px]" />
 
+      <div className="mx-auto max-w-7xl px-4 pt-4 md:px-8 md:pt-5">
         <div className="flex gap-8">
           <aside className="hidden w-64 flex-shrink-0 lg:block">
             <div className="rounded-[18px] border border-[#e2e8f0] bg-white p-5 shadow-[0_16px_38px_rgba(13,27,62,0.08)]">
@@ -33,9 +28,9 @@ export default function ShopProductsPageSkeleton() {
           </aside>
 
           <div className="min-w-0 flex-1">
-            <div className="mb-6 flex items-center justify-between gap-3">
-              <Skeleton className="h-4 w-28 rounded" />
-              <Skeleton className="h-10 w-32 rounded-full lg:hidden" />
+            <div className="mb-4 grid grid-cols-2 gap-2 lg:hidden">
+              <Skeleton className="h-9 rounded-[10px]" />
+              <Skeleton className="h-9 rounded-[10px]" />
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-3.5">
@@ -44,11 +39,14 @@ export default function ShopProductsPageSkeleton() {
               ))}
             </div>
 
-            <div className="mt-12 flex justify-center">
-              <div className="inline-flex items-center gap-2 rounded-[20px] border border-[#dbe4ef] bg-white p-2 shadow-[0_18px_38px_rgba(13,27,62,0.08)]">
-                {Array.from({ length: 5 }).map((_, index) => (
-                  <Skeleton key={index} className="h-10 w-10 rounded-[12px]" />
-                ))}
+            <div className="mt-10">
+              <Skeleton className="mx-auto mb-3 h-4 w-28 rounded" />
+              <div className="flex justify-center">
+                <div className="inline-flex items-center gap-2 rounded-[20px] border border-[#dbe4ef] bg-white p-2 shadow-[0_18px_38px_rgba(13,27,62,0.08)]">
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <Skeleton key={index} className="h-10 w-10 rounded-[12px]" />
+                  ))}
+                </div>
               </div>
             </div>
           </div>

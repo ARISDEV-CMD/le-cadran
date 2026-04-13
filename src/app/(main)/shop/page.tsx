@@ -308,21 +308,12 @@ const getTopSellingProducts = unstable_cache(async (): Promise<ProductLite[]> =>
 }, ['shop-home-top-selling-products'], { revalidate: 300, tags: ['orders', 'products'] })
 
 export default async function ShopHomePage() {
-  const [
-    featuredProducts,
-    homeSelectionProducts,
-    promoProducts,
-    spotlightProducts,
-    topSellingProducts,
-    latestProducts,
-  ] = await Promise.all([
-    getFeaturedProducts(),
-    getHomeSelectionProducts(),
-    getPromoProducts(),
-    getSpotlightProducts(),
-    getTopSellingProducts(),
-    getLatestProducts(),
-  ])
+  const featuredProducts = await getFeaturedProducts()
+  const homeSelectionProducts = await getHomeSelectionProducts()
+  const promoProducts = await getPromoProducts()
+  const spotlightProducts = await getSpotlightProducts()
+  const topSellingProducts = await getTopSellingProducts()
+  const latestProducts = await getLatestProducts()
 
   const featuredCards = featuredProducts.map(mapProductCard)
   const featuredShowcaseCards = featuredCards.slice(0, 5)

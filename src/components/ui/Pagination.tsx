@@ -9,6 +9,8 @@ interface Props {
 }
 
 export default function Pagination({ currentPage, totalPages, filters }: Props) {
+  const maxVisiblePages = 5
+
   const makeHref = (page: number) => {
     const params = new URLSearchParams()
     const entries = Object.entries({ ...(filters as Record<string, unknown>), page })
@@ -22,11 +24,14 @@ export default function Pagination({ currentPage, totalPages, filters }: Props) 
     return `/shop/products?${params}`
   }
 
-  const pages = Array.from({ length: Math.min(totalPages, 7) }, (_, index) => index + 1)
+  const visiblePages = Math.min(totalPages, maxVisiblePages)
+  const halfWindow = Math.floor(maxVisiblePages / 2)
+  const startPage = Math.max(1, Math.min(currentPage - halfWindow, totalPages - visiblePages + 1))
+  const pages = Array.from({ length: visiblePages }, (_, index) => startPage + index)
 
   return (
-    <div className="flex items-center justify-center">
-      <div className="inline-flex items-center gap-2 rounded-xl border-[#dbe4ef] bg-white p-2">
+    <div className="flex max-w-full items-center justify-center overflow-x-hidden">
+      <div className="inline-flex max-w-full items-center gap-1.5 rounded-xl border-[#dbe4ef] bg-white p-1.5 sm:gap-2 sm:p-2">
         {currentPage > 1 ? (
           <Link
             href={makeHref(currentPage - 1)}
