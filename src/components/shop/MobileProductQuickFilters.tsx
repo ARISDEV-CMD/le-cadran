@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReadonlyURLSearchParams } from 'next/navigation'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
 
