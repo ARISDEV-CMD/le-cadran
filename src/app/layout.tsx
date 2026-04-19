@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import Script from 'next/script'
+import { Poppins } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'react-hot-toast'
 import AuthProvider from '@/components/providers/AuthProvider'
@@ -8,6 +9,13 @@ import GuestSignupPrompt from '@/components/auth/GuestSignupPrompt'
 import CookieConsent from '@/components/privacy/CookieConsent'
 import StreamChatWidget from '@/components/chat/StreamChatWidget'
 import PushNotificationManager from '@/components/notifications/PushNotificationManager'
+
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-poppins',
+})
 
 export const metadata: Metadata = {
   title: {
@@ -51,7 +59,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="fr" suppressHydrationWarning>
+    <html lang="fr" suppressHydrationWarning className={poppins.variable}>
       <head>
         <Script id="google-tag-manager" strategy="afterInteractive">
           {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -61,7 +69,7 @@ export default function RootLayout({
             })(window,document,'script','dataLayer','GTM-WHJVW9V6');`}
         </Script>
       </head>
-      <body className="theme-light">
+      <body className={`${poppins.className} theme-light`}>
         <noscript>
           <iframe
             src="https://www.googletagmanager.com/ns.html?id=GTM-WHJVW9V6"

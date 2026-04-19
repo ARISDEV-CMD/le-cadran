@@ -64,10 +64,10 @@ const config: Config = {
         'border-cadran': '#E8E2D5',
       },
       fontFamily: {
-        serif: ['var(--font-playfair)', 'Georgia', 'serif'],
-        sans: ['var(--font-cormorant)', 'Garamond', 'serif'],
+        serif: ['var(--font-poppins)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-poppins)', 'system-ui', 'sans-serif'],
         body: ['var(--font-inter)', 'system-ui', 'sans-serif'],
-        playfair: ['Playfair Display', 'Georgia', 'serif'],
+        playfair: ['var(--font-poppins)', 'system-ui', 'sans-serif'],
         dm: ['var(--font-dm)', 'system-ui', 'sans-serif'],
       },
       backgroundImage: {

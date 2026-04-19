@@ -476,7 +476,7 @@ export default function SearchOverlay({
                     </div>
                   </aside>
 
-                  <div className={`${hasQuery ? 'block' : 'hidden sm:block'} px-4 pt-4 sm:px-0 sm:pt-0`}>
+                  <div className="block px-4 pt-4 sm:px-0 sm:pt-0">
                     <div className="mb-3 flex items-center justify-between gap-3">
                       <div>
                         <h3 className="text-[15px] font-extrabold text-[#1d2850] sm:text-[16px]">

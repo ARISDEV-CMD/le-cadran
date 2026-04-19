@@ -7,15 +7,17 @@ import HorizontalProductRow from '@/components/shop/HorizontalProductRow'
 import BrandCarousel from '@/components/shop/BrandCarousel'
 import MobileHeroCarousel from '@/components/shop/MobileHeroCarousel'
 import MobilePromoCarousel from '@/components/shop/MobilePromoCarousel'
+import MarketplacePriceRow from '@/components/shop/MarketplacePriceRow'
+import OccasionPacksSection, { type OccasionPack } from '@/components/shop/OccasionPacksSection'
 import { unstable_cache } from 'next/cache'
 import type { Gender } from '@prisma/client'
 
 import { prisma } from '@/lib/prisma'
 import { CONTACT } from '@/lib/contact'
 import ProductCard from '@/components/shop/ProductCard'
-import OffersProductCarousel from '@/components/shop/OffersProductCarousel'
 import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG } from '@/lib/home-sections'
 import { cn, formatPrice, getDiscountPercent, getPreferredProductImageUrl } from '@/lib/utils'
+import StorefrontPromoPoster, { type StorefrontPromoPosterConfig } from '@/components/shop/StorefrontPromoPoster'
 
 export const revalidate = 300
 
@@ -39,10 +41,6 @@ function categoryHref(slug: string) {
   params.set('categorie', slug)
   params.set('page', '1')
   return `/catalogue?${params.toString()}`
-}
-
-function searchHref(search: string) {
-  return `/catalogue?search=${encodeURIComponent(search)}`
 }
 
 function mapProductCard(product: ProductLite) {
@@ -83,9 +81,9 @@ function getProductTeaser(product: {
 }
 
 function SectionHeader({
-  eyebrow,
+  eyebrow: _eyebrow,
   title,
-  description,
+  description: _description,
   href,
   cta = 'Voir tout',
   badge,
@@ -99,49 +97,100 @@ function SectionHeader({
 }) {
   return (
     <div className="mb-2 flex flex-col gap-4">
-      <div className="hidden flex-col gap-4 lg:flex lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl">
-          <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-emerald">{eyebrow}</p>
-          <h2 className="mt-2 flex items-center gap-3 font-playfair text-2xl font-bold text-midnight sm:text-4xl">
-            {title}
+      <div className="hidden bg-[#0d1b3e] px-4 py-3 lg:flex lg:items-center lg:justify-between">
+        <div className="relative min-w-0">
+          <div className="flex items-center gap-3">
+            <h2 className="truncate font-playfair text-[1.75rem] font-bold text-white xl:text-[1.95rem]">
+              {title}
+            </h2>
             {badge}
-          </h2>
-          <p className="mt-3 hidden text-sm leading-6 text-[#546179] sm:block">{description}</p>
+          </div>
         </div>
 
         {href ? (
           <Link
             href={href}
-            className="hidden items-center gap-2 self-start border border-border-cadran bg-white px-4 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-charcoal transition-colors hover:border-emerald hover:text-emerald lg:inline-flex"
+            className="inline-flex shrink-0 items-center gap-1.5 bg-gray-50  px-3.5 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#0d1b3e]"
           >
             {cta}
+            <ChevronRight size={15} />
           </Link>
         ) : null}
       </div>
 
-      {/* Mobile-only compact header style (Iziway) */}
+      {/* Mobile-only compact header style */}
       {href ? (
-        <div className="flex items-center justify-between rounded-md bg-[#f0f2f5] px-4 py-3 lg:hidden">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold uppercase tracking-wider text-midnight">{title}</span>
-            {badge}
+        <div className="bg-[#0d1b3e] px-3.5 py-2.5 lg:hidden">
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="truncate text-[13px] font-black uppercase tracking-[0.08em] text-white">
+                  {title}
+                </span>
+                {badge}
+              </div>
+            </div>
+
+            <Link
+              href={href}
+              className="inline-flex shrink-0 items-center gap-1 bg-white px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.16em] text-[#0d1b3e]"
+            >
+              {cta}
+              <ChevronRight size={13} />
+            </Link>
           </div>
-          <Link href={href} className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-widest text-[#24bcb8]">
-            {cta}
-            <ChevronRight size={14} />
-          </Link>
         </div>
       ) : (
-        <div className="rounded-md bg-[#f0f2f5] px-4 py-3 lg:hidden">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold uppercase tracking-wider text-midnight">{title}</span>
-            {badge}
+        <div className="bg-[#0d1b3e] px-3.5 py-2.5 lg:hidden">
+          <div className="relative min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="truncate text-[13px] font-black uppercase tracking-[0.08em] text-white">
+                {title}
+              </span>
+              {badge}
+            </div>
           </div>
         </div>
       )}
     </div>
   )
 }
+
+const EDITORIAL_POSTERS: StorefrontPromoPosterConfig[] = [
+  {
+    image: '/images/portrait/le cadran (4).png',
+    alt: 'Affiche editoriale Le Cadran - Montres',
+    href: categoryHref('montres'),
+    eyebrow: 'Montres',
+    title: 'Style qui marque',
+    subtitle: 'Des pieces fortes, choisies pour faire ressortir la presence au poignet.',
+    footer: 'Explorer les montres',
+    theme: 'montres',
+  },
+  {
+    image: '/images/portrait/le cadran (5).png',
+    alt: 'Affiche editoriale Le Cadran - Bijoux',
+    href: categoryHref('bijoux'),
+    eyebrow: 'Bijoux',
+    title: "L'eclat juste",
+    subtitle: 'Des finitions qui relevent une allure avec plus de finesse que de bruit.',
+    footer: 'Voir les bijoux',
+    theme: 'bijoux',
+  },
+  {
+    image: '/images/portrait/le cadran (6).png',
+    alt: 'Affiche editoriale Le Cadran - Selection Le Cadran',
+    href: '/shop/products',
+    eyebrow: 'Selection',
+    title: 'Le choix du moment',
+    subtitle: 'Les coups de coeur de la boutique, reunis dans un meme elan de style.',
+    footer: 'Tous les produits',
+    theme: 'selection',
+  },
+]
+
+const STOREFRONT_BLOCK_CLASS =
+  'bg-white px-2.5 py-3 sm:px-3 sm:py-4 lg:px-4 lg:py-4 lg:shadow-[0_10px_24px_rgba(13,27,62,0.04)]'
 
 const getFeaturedProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   return prisma.product.findMany({
@@ -322,9 +371,12 @@ export default async function ShopHomePage() {
   const spotlightCards = spotlightProducts.map(mapProductCard)
   const topSellingCards = topSellingProducts.map(mapProductCard)
   const latestCards = latestProducts.map(mapProductCard)
-  const carouselProducts = Array.from(
-    new Map([...promoCards, ...latestCards, ...featuredCards].map((product) => [product.id, product])).values()
-  ).slice(0, 6)
+  const packPool = Array.from(
+    new Map([...featuredCards, ...promoCards, ...topSellingCards, ...latestCards].map((product) => [product.id, product])).values()
+  )
+  const marketplaceShowcaseCards = Array.from(
+    new Map([...promoCards, ...featuredCards, ...topSellingCards, ...latestCards].map((product) => [product.id, product])).values()
+  ).slice(0, 4)
   const sideProducts = [promoCards[0], promoCards[1] ?? latestCards[1]].filter(
     (product): product is ReturnType<typeof mapProductCard> => Boolean(product)
   )
@@ -357,6 +409,59 @@ export default async function ShopHomePage() {
       imageOverlay: 'from-[#0d1b3e]/15 via-[#0d1b3e]/20 to-[#0d1b3e]',
     },
   ] as const
+
+  const buildPackProducts = (startIndex: number) => {
+    if (packPool.length === 0) return []
+
+    return Array.from({ length: Math.min(3, packPool.length) }, (_, offset) => {
+      return packPool[(startIndex + offset) % packPool.length]
+    })
+  }
+
+  const occasionPacks: OccasionPack[] = packPool.length > 0
+    ? [
+        {
+          eyebrow: 'Anniversaire',
+          title: 'Pack Anniversaire',
+          subtitle: 'Des pieces qui marquent le jour et laissent un vrai souvenir a offrir.',
+          href: categoryHref('montres'),
+          cta: 'Voir le pack',
+          note: 'Idee cadeau',
+          theme: 'celebration',
+          products: buildPackProducts(0),
+        },
+        {
+          eyebrow: 'Mariage',
+          title: 'Pack Mariage',
+          subtitle: 'Une composition plus elegante pour accompagner unions, ceremonies et grandes promesses.',
+          href: categoryHref('bijoux'),
+          cta: 'Explorer',
+          note: 'Moment fort',
+          theme: 'union',
+          products: buildPackProducts(2),
+        },
+        {
+          eyebrow: 'Couple',
+          title: 'Pack Couple',
+          subtitle: 'Des attentions choisies pour celebrer deux styles qui se repondent bien.',
+          href: '/shop/products',
+          cta: 'Decouvrir',
+          note: 'A deux',
+          theme: 'romance',
+          products: buildPackProducts(4),
+        },
+        {
+          eyebrow: 'Prestige',
+          title: 'Pack Prestige',
+          subtitle: 'Une selection plus marquee pour les cadeaux qu on veut rendre memorables.',
+          href: '/shop/products',
+          cta: 'Voir plus',
+          note: 'Edition chic',
+          theme: 'prestige',
+          products: buildPackProducts(6),
+        },
+      ]
+    : []
 
   return (
     <div className="bg-white text-charcoal" style={{ fontFamily: 'var(--font-dm)' }}>
@@ -483,9 +588,9 @@ export default async function ShopHomePage() {
         </div>
       </section>
 
-      <section className="bg-white py-4 sm:py-6">
+      <section className="bg-white py-0">
         <div className="mx-auto max-w-[1320px] px-1.5 sm:px-6">
-          <OffersProductCarousel
+          {/* <OffersProductCarousel
             products={carouselProducts}
             quickLinks={[
               { label: 'Montres automatiques', href: searchHref('montre automatique') },
@@ -493,7 +598,7 @@ export default async function ShopHomePage() {
               { label: 'Accessoires de montre', href: categoryHref('accessoires') },
             ]}
             adviceHref={`https://wa.me/${CONTACT.whatsappDigits}`}
-          />
+          /> */}
         </div>
       </section>
 {/*
@@ -560,7 +665,7 @@ export default async function ShopHomePage() {
       <section className="bg-white py-4 sm:py-6">
         <div className="mx-auto max-w-[1320px] px-1.5 sm:px-6">
           {homeSelectionCards.length > 0 ? (
-            <>
+            <div className={STOREFRONT_BLOCK_CLASS}>
               <SectionHeader
                 eyebrow="Shopping"
                 title="Notre sélection maison"
@@ -568,11 +673,12 @@ export default async function ShopHomePage() {
                 href="/catalogue"
               />
               <HorizontalProductRow title="" products={homeSelectionCards} />
-            </>
+            </div>
           ) : null}
 
-          <section className="bg-white pt-0 pb-6 sm:pt-0 sm:pb-8">
+          <section className="bg-white py-0">
             <div className="mx-auto max-w-[1320px] px-0 sm:px-0">
+              <div className={STOREFRONT_BLOCK_CLASS}>
               <SectionHeader
                 eyebrow="Incontournables"
                 title="Les produits vedettes"
@@ -581,15 +687,50 @@ export default async function ShopHomePage() {
                 cta="Voir tout"
               />
 
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-5 xl:gap-3">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2.5 lg:hidden lg:grid-cols-5 xl:gap-3">
                 {featuredShowcaseCards.map((product) => (
                   <ProductCard key={product.id} {...product} flat />
                 ))}
               </div>
 
+              <div className="hidden lg:grid lg:grid-cols-[232px_repeat(5,minmax(0,1fr))] lg:items-stretch lg:gap-2 xl:grid-cols-[258px_repeat(5,minmax(0,1fr))]">
+                <StorefrontPromoPoster poster={EDITORIAL_POSTERS[0]} matchCardHeight className="h-full self-stretch" />
+
+                {featuredShowcaseCards.map((product) => (
+                  <ProductCard key={product.id} {...product} flat />
+                ))}
+              </div>
+
+              <div className="py-6 sm:hidden">
+                {/* <div className="mb-4 sm:mb-5">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#24bcb8]">Inspirations</p>
+                  <h2 className="mt-2 font-playfair text-2xl font-bold text-midnight sm:text-3xl">
+                    Les affiches du moment
+                  </h2>
+                </div> */}
+
+                <div className="overflow-hidden sm:hidden">
+                  <div
+                    className="promo-marquee-track gap-2"
+                    style={{ animationDuration: '18s', animationDelay: '1.4s' }}
+                  >
+                    {[...EDITORIAL_POSTERS, ...EDITORIAL_POSTERS].map((poster, index) => (
+                      <StorefrontPromoPoster
+                        key={`${poster.image}-${index}`}
+                        poster={poster}
+                        compact
+                        className="promo-marquee-item w-[calc(50vw-0.625rem)] min-w-[calc(50vw-0.625rem)]"
+                      />
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+              </div>
+
               {promoCards.length > 0 ? (
-                <>
-                  <div className="mt-6 sm:mt-8">
+                <div className={STOREFRONT_BLOCK_CLASS}>
+                  <div>
                     <SectionHeader
                       eyebrow="Tendance"
                       title="Nos offres du moment"
@@ -598,17 +739,30 @@ export default async function ShopHomePage() {
                       cta="Voir les promos"
                     />
                   </div>
-                  <HorizontalProductRow title="" products={promoCards} />
+                  <HorizontalProductRow title="" products={promoCards} desktopLead={EDITORIAL_POSTERS[1]} />
                   <div className="mt-4 md:hidden">
                     <MobilePromoCarousel />
                   </div>
-                </>
+                </div>
               ) : null}
             </div>
           </section>
 
+          {/* {occasionPacks.length > 0 ? (
+            <div className={STOREFRONT_BLOCK_CLASS}>
+              <SectionHeader
+                eyebrow="Packs"
+                title="Packs cadeaux"
+                description="Des compositions pensees par intention d achat, avec plus d emotion et un peu de mouvement."
+                href="/shop/products"
+                cta="Voir tout"
+              />
+              <OccasionPacksSection packs={occasionPacks} />
+            </div>
+          ) : null} */}
+
           {topSellingCards.length > 0 ? (
-            <>
+            <div className={STOREFRONT_BLOCK_CLASS}>
               <SectionHeader
                 eyebrow="Tendance"
                 title="Nos top ventes"
@@ -621,12 +775,14 @@ export default async function ShopHomePage() {
                 description="Classement automatique basé sur les commandes confirmées, en préparation, expédiées ou livrées."
                 href="/catalogue"
               />
-              <HorizontalProductRow title="" products={topSellingCards} />
-            </>
+              <HorizontalProductRow title="" products={topSellingCards} desktopLead={EDITORIAL_POSTERS[2]} />
+            </div>
           ) : null}
 
+          
+
           {spotlightCards.length > 0 ? (
-            <>
+            <div className={STOREFRONT_BLOCK_CLASS}>
               <SectionHeader
                 eyebrow="Exclusif"
                 title="À la une"
@@ -634,7 +790,7 @@ export default async function ShopHomePage() {
                 href="/catalogue"
               />
               <HorizontalProductRow title="" products={spotlightCards} />
-            </>
+            </div>
           ) : null}
 
           <div className="-mt-3 sm:-mt-4">
@@ -699,9 +855,6 @@ export default async function ShopHomePage() {
           </div>
         </div>
       </section> */}
-
-
-
       <section className="bg-midnight py-10 text-white sm:py-12">
         <div className="mx-auto grid max-w-[1320px] gap-6 px-1.5 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div>

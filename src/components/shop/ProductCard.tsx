@@ -485,11 +485,11 @@ export default function ProductCard({
                 MOQ: 1 piece <span className="ml-1 text-[#7e889d] font-normal">{Math.floor(Math.random() * 450) + 50} vendus</span>
               </p>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className="flex items-center gap-0.5 text-[#00a650] font-bold">
+                {/* <span className="flex items-center gap-0.5 text-[#00a650] font-bold">
                   <ShieldCheck size={12} fill="#00a650" className="text-white" />
                   Verified
                 </span>
-                <span className="text-[#7e889d]">. {Math.floor(Math.random() * 8) + 1} an . CN</span>
+                <span className="text-[#7e889d]">. {Math.floor(Math.random() * 8) + 1} an . CN</span> */}
               </div>
             </div>
           ) : (

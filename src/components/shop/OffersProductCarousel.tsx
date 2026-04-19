@@ -177,7 +177,7 @@ export default function OffersProductCarousel({
           </div>
         ) : null}
 
-        <div className="relative z-10 flex h-full min-h-[260px] flex-col p-4 text-white sm:min-h-[300px] sm:p-5 lg:min-h-[320px] xl:min-h-[360px] xl:p-6">
+        <div className="relative z-10 flex h-full min-h-[260px] flex-col p-4 pt-5 text-white sm:min-h-[300px] sm:p-5 sm:pt-6 lg:min-h-[320px] lg:pt-6 xl:min-h-[360px] xl:p-6 xl:pt-7">
           <span className="inline-flex w-fit rounded-full bg-[#d8ff2d] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#0d1b3e]">
             Offre de la semaine
           </span>

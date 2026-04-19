@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,900;1,400;1,700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Poppins:wght@400;500;600;700;800&display=swap');
 @import 'stream-chat-react/dist/css/v2/index.css';
 
 @tailwind base;
@@ -6,10 +5,10 @@
 @tailwind utilities;
 
 :root {
-  --font-playfair: 'Playfair Display', serif;
-  --font-cormorant: 'Cormorant Garamond', serif;
-  --font-inter: 'Poppins', sans-serif;
-  --font-dm: 'Poppins', sans-serif;
+  --font-playfair: var(--font-poppins), sans-serif;
+  --font-cormorant: var(--font-poppins), sans-serif;
+  --font-inter: var(--font-poppins), sans-serif;
+  --font-dm: var(--font-poppins), sans-serif;
   --gold: #C9A84C;
   --gold-light: #E8C97A;
   --gold-dark: #8a6228;
@@ -130,6 +129,36 @@ body.theme-light {
   white-space: nowrap;
 }
 
+@keyframes occasionPackFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes occasionPackFloatAlt {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.occasion-pack-float {
+  animation: occasionPackFloat 4.8s ease-in-out infinite;
+}
+
+.occasion-pack-float-alt {
+  animation: occasionPackFloatAlt 5.4s ease-in-out infinite;
+}
+
+.occasion-pack-float-delayed {
+  animation: occasionPackFloat 5.8s ease-in-out infinite 0.7s;
+}
+
 /* ── Scrollbar ── */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: #eef3f8; }
@@ -144,15 +173,15 @@ body.theme-light {
 
 /* ── Typography ── */
 h1, h2, h3, h4, h5 {
-  font-family: var(--font-playfair);
-  font-weight: 600;
+  font-family: var(--font-poppins), sans-serif;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
 
-.font-serif { font-family: var(--font-playfair); }
-.font-display { font-family: var(--font-cormorant); }
-.font-body { font-family: var(--font-inter); }
+.font-serif { font-family: var(--font-poppins), sans-serif; }
+.font-display { font-family: var(--font-poppins), sans-serif; }
+.font-body { font-family: var(--font-poppins), sans-serif; }
 
 /* ── Gold text gradient ── */
 .text-gold-gradient {
