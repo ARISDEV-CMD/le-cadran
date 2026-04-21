@@ -36,7 +36,7 @@ export default function RouteLoadingScreen({
       role="status"
       aria-live="polite"
     >
-      <div className="flex flex-col items-center gap-7">
+      {/* <div className="flex flex-col items-center gap-7">
         <div className="flex flex-col items-center gap-1">
           <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-gold-cadran">
             Boutique
@@ -47,7 +47,7 @@ export default function RouteLoadingScreen({
         </div>
 
         <div className="flex flex-col items-center gap-4">
-          <WatchLoader className="h-20 w-20" glow />
+          
 
           <div className="relative h-[1.5px] w-40 overflow-hidden bg-[#e2e8f0]">
             <div
@@ -65,8 +65,8 @@ export default function RouteLoadingScreen({
             </p>
           </div>
         </div>
-      </div>
-
+      </div> */}
+        <WatchLoader className="h-20 w-20" glow />
       <div
         className="pointer-events-none fixed left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 bg-[#d4af37] opacity-[0.05] blur-[100px]"
         aria-hidden="true"

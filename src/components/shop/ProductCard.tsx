@@ -448,7 +448,7 @@ export default function ProductCard({
               onFocus={() => setIsCartHovered(true)}
               onBlur={() => setIsCartHovered(false)}
               className={cn(
-                'relative z-30 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-[9px] font-black uppercase tracking-[0.12em] transition-all duration-200',
+                'relative z-30 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-[9px] font-black uppercase tracking-[0.12em] transition-all duration-200',
                 isOutOfStock
                   ? 'cursor-not-allowed border-[#d9e0ea] bg-[#f4f6fa] text-[#91a0b4]'
                   : 'border-[#d7e1ef] bg-[#f8fbff] text-[#10214a] hover:border-[#24bcb8]/45 hover:bg-[#eefcf9] hover:text-[#0d1b3e]'

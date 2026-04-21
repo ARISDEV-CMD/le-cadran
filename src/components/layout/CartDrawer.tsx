@@ -52,10 +52,10 @@ export default function CartDrawer() {
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-5 py-12 text-center">
               <EmptyCartLottie className="h-20 w-20" />
-              <div>
+              {/* <div>
                 <p className="text-base font-semibold text-[#0d1b3e]">Votre panier attend sa prochaine piece</p>
                 <p className="mt-1 text-sm text-[#637089]">Explorez nos montres et bijoux pour lancer la selection.</p>
-              </div>
+              </div> */}
               <Link href="/shop/products" onClick={closeCart} className="btn-gold mt-2">
                 Voir le catalogue
               </Link>
