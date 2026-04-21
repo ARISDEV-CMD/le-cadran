@@ -17,6 +17,7 @@ import {
   useMemo,
   useRef,
 } from 'react'
+import useParentHoverActivation from './useParentHoverActivation'
 
 export interface MailIconHandle {
   startAnimation: () => void
@@ -52,6 +53,7 @@ const MailMotionIcon = forwardRef<MailIconHandle, MailMotionIconProps>(
     const bodyControls = useAnimation()
     const containerControls = useAnimation()
     const reduced = useReducedMotion()
+    const containerRef = useRef<HTMLDivElement | null>(null)
     const isRefControlled = useRef(false)
     const isExternallyControlled = typeof active === 'boolean'
 
@@ -97,6 +99,14 @@ const MailMotionIcon = forwardRef<MailIconHandle, MailMotionIconProps>(
 
       startAnimation()
     }, [active, isExternallyControlled, playToken, startAnimation, stopAnimation])
+
+    useParentHoverActivation({
+      containerRef,
+      isExternallyControlled,
+      isRefControlled,
+      startAnimation,
+      stopAnimation,
+    })
 
     const handleEnter = useCallback(
       (event: MouseEvent<HTMLDivElement>) => {
@@ -165,6 +175,7 @@ const MailMotionIcon = forwardRef<MailIconHandle, MailMotionIconProps>(
 
     return (
       <motion.div
+        ref={containerRef}
         className={iconClassName}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}

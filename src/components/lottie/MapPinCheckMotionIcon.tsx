@@ -17,6 +17,7 @@ import {
   useMemo,
   useRef,
 } from 'react'
+import useParentHoverActivation from './useParentHoverActivation'
 
 export interface MapPinCheckIconHandle {
   startAnimation: () => void
@@ -52,6 +53,7 @@ const MapPinCheckMotionIcon = forwardRef<MapPinCheckIconHandle, MapPinCheckMotio
     const circleControls = useAnimation()
     const checkControls = useAnimation()
     const reduced = useReducedMotion()
+    const containerRef = useRef<HTMLDivElement | null>(null)
     const isRefControlled = useRef(false)
     const isExternallyControlled = typeof active === 'boolean'
 
@@ -97,6 +99,14 @@ const MapPinCheckMotionIcon = forwardRef<MapPinCheckIconHandle, MapPinCheckMotio
 
       startAnimation()
     }, [active, isExternallyControlled, playToken, startAnimation, stopAnimation])
+
+    useParentHoverActivation({
+      containerRef,
+      isExternallyControlled,
+      isRefControlled,
+      startAnimation,
+      stopAnimation,
+    })
 
     const handleEnter = useCallback(
       (event: MouseEvent<HTMLDivElement>) => {
@@ -161,6 +171,7 @@ const MapPinCheckMotionIcon = forwardRef<MapPinCheckIconHandle, MapPinCheckMotio
 
     return (
       <motion.div
+        ref={containerRef}
         className={iconClassName}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}

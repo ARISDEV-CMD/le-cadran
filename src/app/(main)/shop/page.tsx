@@ -98,7 +98,7 @@ function SectionHeader({
 }) {
   return (
     <div className="mb-2 flex flex-col gap-4">
-      <div className="hidden bg-[#0d1b3e] px-4 py-3 lg:flex lg:items-center lg:justify-between">
+      <div className="hidden rounded-[14px] bg-[#0d1b3e] px-4 py-3 lg:flex lg:items-center lg:justify-between">
         <div className="relative min-w-0">
           <div className="flex items-center gap-3">
             <h2 className="truncate font-playfair text-[1.75rem] font-bold text-white xl:text-[1.95rem]">
@@ -111,7 +111,7 @@ function SectionHeader({
         {href ? (
           <Link
             href={href}
-            className="inline-flex shrink-0 items-center gap-1.5 bg-gray-50  px-3.5 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#0d1b3e]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-[11px] bg-gray-50 px-3.5 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#0d1b3e]"
           >
             {cta}
             <PlusMotionIcon className="h-[15px] w-[15px]" size={15} />
@@ -121,7 +121,7 @@ function SectionHeader({
 
       {/* Mobile-only compact header style */}
       {href ? (
-        <div className="bg-[#0d1b3e] px-3.5 py-2.5 lg:hidden">
+        <div className="rounded-[12px] bg-[#0d1b3e] px-3.5 py-2.5 lg:hidden">
           <div className="relative flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -134,7 +134,7 @@ function SectionHeader({
 
             <Link
               href={href}
-              className="inline-flex shrink-0 items-center gap-1 bg-white px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.16em] text-[#0d1b3e]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-[10px] bg-white px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.16em] text-[#0d1b3e]"
             >
               {cta}
               <PlusMotionIcon className="h-[13px] w-[13px]" size={13} />
@@ -142,7 +142,7 @@ function SectionHeader({
           </div>
         </div>
       ) : (
-        <div className="bg-[#0d1b3e] px-3.5 py-2.5 lg:hidden">
+        <div className="rounded-[12px] bg-[#0d1b3e] px-3.5 py-2.5 lg:hidden">
           <div className="relative min-w-0">
             <div className="flex items-center gap-2">
               <span className="truncate text-[13px] font-black uppercase tracking-[0.08em] text-white">

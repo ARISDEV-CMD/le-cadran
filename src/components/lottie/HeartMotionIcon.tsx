@@ -17,6 +17,7 @@ import {
   useMemo,
   useRef,
 } from 'react'
+import useParentHoverActivation from './useParentHoverActivation'
 
 export interface HeartIconHandle {
   startAnimation: () => void
@@ -50,6 +51,7 @@ const HeartMotionIcon = forwardRef<HeartIconHandle, HeartMotionIconProps>(
   ) {
     const controls = useAnimation()
     const reduced = useReducedMotion()
+    const containerRef = useRef<HTMLDivElement | null>(null)
     const isRefControlled = useRef(false)
     const isExternallyControlled = typeof active === 'boolean'
 
@@ -89,6 +91,14 @@ const HeartMotionIcon = forwardRef<HeartIconHandle, HeartMotionIconProps>(
 
       startAnimation()
     }, [active, isExternallyControlled, playToken, startAnimation, stopAnimation])
+
+    useParentHoverActivation({
+      containerRef,
+      isExternallyControlled,
+      isRefControlled,
+      startAnimation,
+      stopAnimation,
+    })
 
     const handleEnter = useCallback(
       (event: MouseEvent<HTMLDivElement>) => {
@@ -158,6 +168,7 @@ const HeartMotionIcon = forwardRef<HeartIconHandle, HeartMotionIconProps>(
 
     return (
       <motion.div
+        ref={containerRef}
         className={iconClassName}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}

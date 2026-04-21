@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 import type { ReadonlyURLSearchParams } from 'next/navigation'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { SlidersHorizontal, Grid2X2, List, ChevronDown, X } from 'lucide-react'
+import { Grid2X2, List, ChevronDown, X } from 'lucide-react'
 
+import SlidersHorizontalMotionIcon from '@/components/lottie/SlidersHorizontalMotionIcon'
 import ProductCard from '@/components/shop/ProductCard'
 import { cn } from '@/lib/utils'
 
@@ -129,6 +130,7 @@ export default function CatalogueClient({ products, categories }: Props) {
 
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [isFilterHovered, setIsFilterHovered] = useState(false)
   const [mobileFilters, setMobileFilters] = useState<MobileFilters>(() => ({
     ...buildFiltersFromSearchParams(searchParams),
     categorie: getRootCategorySlug(categories, searchParams.get('categorie') || ''),
@@ -295,9 +297,17 @@ export default function CatalogueClient({ products, categories }: Props) {
       <button
         type="button"
         onClick={() => setFiltersOpen(true)}
+        onMouseEnter={() => setIsFilterHovered(true)}
+        onMouseLeave={() => setIsFilterHovered(false)}
+        onFocus={() => setIsFilterHovered(true)}
+        onBlur={() => setIsFilterHovered(false)}
         className="fixed bottom-5 left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#0d1b3e] px-5 py-3 text-sm font-bold text-white shadow-[0_18px_30px_rgba(13,27,62,0.28)] sm:hidden"
       >
-        <SlidersHorizontal size={16} />
+        <SlidersHorizontalMotionIcon
+          active={filtersOpen || isFilterHovered}
+          className="h-4 w-4"
+          size={16}
+        />
         Filtrer et trier{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
       </button>
 

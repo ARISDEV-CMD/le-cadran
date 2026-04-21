@@ -1,7 +1,8 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
+import SlidersHorizontalMotionIcon from '@/components/lottie/SlidersHorizontalMotionIcon'
 import { Category, Brand } from '@/types'
 import { PRODUCT_SORT_OPTIONS } from './ProductSort'
 
@@ -32,7 +33,7 @@ export default function ProductFilters({ categories, brands, currentFilters }: P
     <div className="max-h-[calc(100vh-8.5rem)] overflow-y-auto  border border-[#e2e8f0] bg-white p-5 rounded-lg [scrollbar-width:thin] [scrollbar-color:#b8c6dc_transparent]">      {/* Header */}
       <div className="space-y-5 pr-1">
       <div className="flex items-center gap-2 pb-4 border-b border-[#f1f5f9]">
-        <SlidersHorizontal size={15} className="text-[#24bcb8]" />
+        <SlidersHorizontalMotionIcon className="h-[15px] w-[15px]" size={15} tone="teal" />
         <span className="text-xs font-bold tracking-[0.2em] uppercase text-[#0d1b3e]">Filtres</span>
       </div>
 
