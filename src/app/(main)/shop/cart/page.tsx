@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation'
 import { ArrowRight, MapPin, Minus, PackageCheck, Plus, ShieldCheck } from 'lucide-react'
 import toast from 'react-hot-toast'
 
+import EmptyCartLottie from '@/components/lottie/EmptyCartLottie'
 import WatchLoader from '@/components/lottie/WatchLoader'
 import { useCart } from '@/hooks/useCart'
 import { formatPrice, getProductMainImage } from '@/lib/utils'
@@ -40,7 +41,7 @@ export default function CartPage() {
   if (!itemCount && !isLoading) {
     return (
       <div className="min-h-screen bg-[#f4f7fb] pt-32 flex flex-col items-center justify-center gap-6 px-4">
-        <WatchLoader className="h-20 w-20" glow />
+        <EmptyCartLottie className="h-24 w-24 sm:h-28 sm:w-28" />
         <div className="text-center">
           <h1 className="mb-2 text-2xl font-bold text-[#0d1b3e]">Votre panier est vide</h1>
           <p className="text-[#637089]">

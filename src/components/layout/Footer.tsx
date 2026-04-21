@@ -1,8 +1,11 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowUp, ChevronDown, Mail, MapPin, MessageCircleMore } from 'lucide-react'
+import { ArrowUp, ChevronDown } from 'lucide-react'
 
 import { CONTACT } from '@/lib/contact'
+import MapPinCheckMotionIcon from '@/components/lottie/MapPinCheckMotionIcon'
+import MessageCircleMotionIcon from '@/components/lottie/MessageCircleMotionIcon'
+import MailMotionIcon from '@/components/lottie/MailMotionIcon'
 
 const PRIMARY_LOGO_SRC = '/logo/default-monochrome.svg'
 
@@ -71,7 +74,7 @@ export default function Footer() {
           </div>
 
           <div className="px-5 py-2">
-            {footerColumns.map((column, index) => (
+            {footerColumns.map((column) => (
               <details
                 key={column.title}
                 className="group border-b border-[#edf2f7] last:border-b-0"
@@ -163,15 +166,15 @@ export default function Footer() {
                   rel="noreferrer"
                   className="flex items-center gap-2"
                 >
-                  <MessageCircleMore size={16} />
+                  <MessageCircleMotionIcon className="h-4 w-4 text-current" size={16} />
                   {CONTACT.whatsappDisplay}
                 </a>
                 <a href={`mailto:${CONTACT.email}`} className="flex items-center gap-2">
-                  <Mail size={16} />
+                  <MailMotionIcon className="h-4 w-4 text-current" size={16} />
                   {CONTACT.email}
                 </a>
                 <div className="flex items-center gap-2">
-                  <MapPin size={16} />
+                  <MapPinCheckMotionIcon className="h-4 w-4 text-current" size={16} />
                   Douala, Cameroun
                 </div>
               </div>
@@ -218,7 +221,7 @@ export default function Footer() {
               className="inline-flex items-center gap-3 transition-colors hover:text-[#0f8f85]"
             >
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#ecfffd] text-[#0f8f85]">
-                <MessageCircleMore size={16} />
+                <MessageCircleMotionIcon className="h-4 w-4 text-current" size={16} />
               </span>
               {CONTACT.whatsappDisplay}
             </a>
@@ -227,13 +230,13 @@ export default function Footer() {
               className="inline-flex items-center gap-3 transition-colors hover:text-[#0f8f85]"
             >
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#f4f7fb] text-[#0d1b3e]">
-                <Mail size={16} />
+                <MailMotionIcon className="h-4 w-4 text-current" size={16} />
               </span>
               {CONTACT.email}
             </a>
             <div className="inline-flex items-center gap-3">
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#f4f7fb] text-[#0d1b3e]">
-                <MapPin size={16} />
+                <MapPinCheckMotionIcon className="h-4 w-4 text-current" size={16} />
               </span>
               Douala, Cameroun
             </div>
@@ -281,7 +284,7 @@ export default function Footer() {
             className="group flex items-center gap-3 rounded-[14px] border border-[#dfe6f2] bg-[#f8fbff] px-4 py-4 transition-colors hover:border-[#c9d8ec] hover:bg-white"
           >
             <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#ecfffd] text-[#0f8f85]">
-              <MessageCircleMore size={18} />
+              <MessageCircleMotionIcon className="h-[18px] w-[18px] text-current" size={18} />
             </span>
             <div>
               <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#24bcb8]">Support rapide</p>
@@ -297,7 +300,7 @@ export default function Footer() {
             className="group flex items-center gap-3 rounded-[14px] border border-[#dfe6f2] bg-[#f8fbff] px-4 py-4 transition-colors hover:border-[#c9d8ec] hover:bg-white"
           >
             <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#f3f7fb] text-[#0d1b3e]">
-              <Mail size={18} />
+              <MailMotionIcon className="h-[18px] w-[18px] text-current" size={18} />
             </span>
             <div>
               <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#24bcb8]">Contact email</p>
@@ -312,7 +315,7 @@ export default function Footer() {
             <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#f5d000]">Le Cadran</p>
             <p className="mt-2 text-lg font-bold leading-tight">Douala, Cameroun</p>
             <div className="mt-3 inline-flex items-center gap-2 text-sm text-white/82">
-              <MapPin size={16} />
+              <MapPinCheckMotionIcon className="h-4 w-4 text-current" size={16} />
               Livraison et accompagnement premium
             </div>
           </div>

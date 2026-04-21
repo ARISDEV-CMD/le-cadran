@@ -11,6 +11,7 @@ import { CreditCard, Package, Check, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import HandCoinsMotionIcon from '@/components/lottie/HandCoinsMotionIcon'
 import WatchLoader from '@/components/lottie/WatchLoader'
+import WalletMotionIcon from '@/components/lottie/WalletMotionIcon'
 import PhoneInput from '@/components/ui/PhoneInput'
 import GoogleRedirectOverlay from '@/components/auth/GoogleRedirectOverlay'
 import OrderSuccessCelebration from '@/components/orders/OrderSuccessCelebration'
@@ -50,6 +51,7 @@ export default function CheckoutPage() {
   const [showOrderCelebration, setShowOrderCelebration] = useState(false)
   const [hoveredPaymentMethod, setHoveredPaymentMethod] = useState<string | null>(null)
   const [animatedPaymentMethod, setAnimatedPaymentMethod] = useState<string | null>(null)
+  const [confirmHovered, setConfirmHovered] = useState(false)
   const paymentAnimationResetRef = useRef<number | null>(null)
   const total = subtotal
 
@@ -504,8 +506,27 @@ export default function CheckoutPage() {
                  <span className="text-xl font-bold text-[#0d1b3e] sm:text-2xl">{formatPrice(total)}</span>
                </div>
 
-              <button onClick={handleSubmit} disabled={isLoading} className="btn-gold w-full justify-center py-3.5 text-[11px] uppercase tracking-widest sm:py-4 sm:text-xs">
-                {isLoading ? <WatchLoader className="h-5 w-5" /> : 'Confirmer la commande'}
+              <button
+                onClick={handleSubmit}
+                disabled={isLoading}
+                onMouseEnter={() => setConfirmHovered(true)}
+                onMouseLeave={() => setConfirmHovered(false)}
+                onFocus={() => setConfirmHovered(true)}
+                onBlur={() => setConfirmHovered(false)}
+                className="btn-gold w-full justify-center py-3.5 text-[11px] uppercase tracking-widest sm:py-4 sm:text-xs"
+              >
+                {isLoading ? (
+                  <WatchLoader className="h-5 w-5" />
+                ) : (
+                  <>
+                    <WalletMotionIcon
+                      active={confirmHovered}
+                      className="h-5 w-5"
+                      size={20}
+                    />
+                    Confirmer la commande
+                  </>
+                )}
               </button>
 
               <div className="mt-5 flex items-center justify-center gap-2 text-[#94a3b8] sm:mt-6">

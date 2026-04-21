@@ -1,7 +1,7 @@
 'use client'
 
 import Trash2MotionIcon from '@/components/lottie/Trash2MotionIcon'
-import WatchLoader from '@/components/lottie/WatchLoader'
+import EmptyCartLottie from '@/components/lottie/EmptyCartLottie'
 import { useCart } from '@/hooks/useCart'
 import { formatPrice, getProductMainImage } from '@/lib/utils'
 import { X, Minus, Plus, ShoppingCart, ArrowRight, ShieldCheck, PackageCheck } from 'lucide-react'
@@ -51,7 +51,7 @@ export default function CartDrawer() {
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:space-y-4 sm:px-6">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-5 py-12 text-center">
-              <WatchLoader className="h-16 w-16" glow />
+              <EmptyCartLottie className="h-20 w-20" />
               <div>
                 <p className="text-base font-semibold text-[#0d1b3e]">Votre panier attend sa prochaine piece</p>
                 <p className="mt-1 text-sm text-[#637089]">Explorez nos montres et bijoux pour lancer la selection.</p>

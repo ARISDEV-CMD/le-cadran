@@ -124,7 +124,7 @@ const EcommerceCartHoverLottieIcon = forwardRef<
     [className, tone]
   )
 
-  const cartVariants: Variants = {
+  const bagVariants: Variants = {
     normal: { y: 0, rotate: 0, scale: 1 },
     animate: {
       y: [0, -3, 0, -1, 0],
@@ -133,18 +133,6 @@ const EcommerceCartHoverLottieIcon = forwardRef<
         duration: 1.8 * duration,
         repeat: 0,
         ease: 'easeInOut',
-      },
-    },
-  }
-
-  const wheelVariants: Variants = {
-    normal: { rotate: 0 },
-    animate: {
-      rotate: [0, 360],
-      transition: {
-        duration: 1 * duration,
-        ease: 'linear',
-        repeat: 0,
       },
     },
   }
@@ -171,12 +159,11 @@ const EcommerceCartHoverLottieIcon = forwardRef<
         initial="normal"
         aria-hidden="true"
       >
-        <motion.circle cx="8" cy="21" r="1" variants={wheelVariants} />
-        <motion.circle cx="19" cy="21" r="1" variants={wheelVariants} />
-        <motion.path
-          d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"
-          variants={cartVariants}
-        />
+        <motion.g variants={bagVariants}>
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+          <path d="M3 6h18" />
+          <path d="M16 10a4 4 0 0 1-8 0" />
+        </motion.g>
       </motion.svg>
     </motion.div>
   )

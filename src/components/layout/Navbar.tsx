@@ -20,6 +20,7 @@ import EcommerceCartHoverLottieIcon from '@/components/lottie/EcommerceCartHover
 import HeartMotionIcon from '@/components/lottie/HeartMotionIcon'
 import MenuNavLottieIcon from '@/components/lottie/MenuNavLottieIcon'
 import PlusMotionIcon from '@/components/lottie/PlusMotionIcon'
+import UserRoundCogMotionIcon from '@/components/lottie/UserRoundCogMotionIcon'
 import UserRoundMotionIcon from '@/components/lottie/UserRoundMotionIcon'
 import NotificationBell from '@/components/notifications/NotificationBell'
 import SearchOverlay from '@/components/search/SearchOverlay'
@@ -117,9 +118,11 @@ function NavbarCartTrigger({
 function NavbarAccountTrigger({
   href,
   label,
+  authenticated,
 }: {
   href: string
   label: string
+  authenticated: boolean
 }) {
   const [isHovered, setIsHovered] = useState(false)
 
@@ -132,10 +135,17 @@ function NavbarAccountTrigger({
       onBlur={() => setIsHovered(false)}
       className="inline-flex h-11 w-11 items-center justify-center rounded-[12px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:h-9 sm:w-auto sm:gap-2 sm:rounded-[8px] sm:px-2.5"
     >
-      <UserRoundMotionIcon
-        active={isHovered}
-        className="h-5 w-5 sm:h-4 sm:w-4"
-      />
+      {authenticated ? (
+        <UserRoundCogMotionIcon
+          active={isHovered}
+          className="h-5 w-5 sm:h-4 sm:w-4"
+        />
+      ) : (
+        <UserRoundMotionIcon
+          active={isHovered}
+          className="h-5 w-5 sm:h-4 sm:w-4"
+        />
+      )}
       <span className="hidden text-xs font-bold sm:inline">{label}</span>
     </Link>
   )
@@ -465,6 +475,7 @@ export default function Navbar({
             <NavbarAccountTrigger
               href={accountHref}
               label={isAuthenticated ? 'Mon compte' : 'Connexion'}
+              authenticated={isAuthenticated}
             />
 
             <NavbarWishlistTrigger href={wishlistHref} />
