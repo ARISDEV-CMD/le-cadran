@@ -1,16 +1,14 @@
 'use client'
 
+import ChevronLeftMotionIcon from '@/components/lottie/ChevronLeftMotionIcon'
+import ChevronRightMotionIcon from '@/components/lottie/ChevronRightMotionIcon'
 import { useState } from 'react'
 import Image from 'next/image'
 import {
-  ChevronLeft,
-  ChevronRight,
-  ZoomIn,
   Play,
   Box,
   Camera,
   ImageOff,
-  X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Product3DViewer from './Product3DViewer'
@@ -138,7 +136,7 @@ export default function ProductGallery({
                   }}
                   className="absolute left-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-dark-700/60 opacity-100 transition-opacity sm:h-9 sm:w-9 sm:opacity-0 sm:group-hover:opacity-100"
                 >
-                  <ChevronLeft size={16} className="text-white" />
+                  <ChevronLeftMotionIcon className="h-4 w-4 text-white" size={16} />
                 </button>
                 <button
                   onClick={(e) => {
@@ -147,7 +145,7 @@ export default function ProductGallery({
                   }}
                   className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-dark-700/60 opacity-100 transition-opacity sm:h-9 sm:w-9 sm:opacity-0 sm:group-hover:opacity-100"
                 >
-                  <ChevronRight size={16} className="text-white" />
+                  <ChevronRightMotionIcon className="h-4 w-4 text-white" size={16} />
                 </button>
                 <div className="absolute bottom-3 right-3 rounded-full bg-dark-700/60 px-2 py-1 sm:bottom-4 sm:right-4">
                   <span className="font-mono text-[10px] text-silver-300">

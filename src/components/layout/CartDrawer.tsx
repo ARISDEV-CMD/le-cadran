@@ -1,8 +1,10 @@
 'use client'
 
+import Trash2MotionIcon from '@/components/lottie/Trash2MotionIcon'
+import WatchLoader from '@/components/lottie/WatchLoader'
 import { useCart } from '@/hooks/useCart'
 import { formatPrice, getProductMainImage } from '@/lib/utils'
-import { X, Minus, Plus, ShoppingCart, Trash2, ArrowRight, ShieldCheck, PackageCheck } from 'lucide-react'
+import { X, Minus, Plus, ShoppingCart, ArrowRight, ShieldCheck, PackageCheck } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import toast from 'react-hot-toast'
@@ -48,13 +50,11 @@ export default function CartDrawer() {
         {/* Items */}
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:space-y-4 sm:px-6">
           {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full gap-5 text-center py-12">
-              <div className="w-20 h-20 bg-[#f8fafc] rounded-lg flex items-center justify-center border border-[#e2e8f0]">
-                <ShoppingCart size={32} className="text-[#cbd5e1]" />
-              </div>
+            <div className="flex h-full flex-col items-center justify-center gap-5 py-12 text-center">
+              <WatchLoader className="h-16 w-16" glow />
               <div>
-                <p className="font-semibold text-[#0d1b3e] text-base">Votre panier est vide</p>
-                <p className="text-sm text-[#637089] mt-1">Découvrez notre collection de montres</p>
+                <p className="text-base font-semibold text-[#0d1b3e]">Votre panier attend sa prochaine piece</p>
+                <p className="mt-1 text-sm text-[#637089]">Explorez nos montres et bijoux pour lancer la selection.</p>
               </div>
               <Link href="/shop/products" onClick={closeCart} className="btn-gold mt-2">
                 Voir le catalogue
@@ -93,7 +93,7 @@ export default function CartDrawer() {
                         className="text-[#94a3b8] hover:text-red-400 transition-colors flex-shrink-0 mt-0.5"
                         disabled={isLoading}
                       >
-                        <Trash2 size={13} />
+                        <Trash2MotionIcon className="h-[13px] w-[13px]" size={13} />
                       </button>
                     </div>
 

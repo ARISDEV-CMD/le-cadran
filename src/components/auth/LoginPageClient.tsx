@@ -7,6 +7,9 @@ import { Eye, EyeOff, ArrowLeft } from 'lucide-react'
 import { signIn } from 'next-auth/react'
 import toast from 'react-hot-toast'
 import GoogleRedirectOverlay from '@/components/auth/GoogleRedirectOverlay'
+import LoginMotionIcon from '@/components/lottie/LoginMotionIcon'
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
+import GoogleSpinLoader from '@/components/lottie/GoogleSpinLoader'
 
 export default function LoginPageClient() {
   const router = useRouter()
@@ -19,6 +22,7 @@ export default function LoginPageClient() {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [googlePhase, setGooglePhase] = useState<'redirecting' | 'chooser' | 'finalizing'>('redirecting')
   const [showPassword, setShowPassword] = useState(false)
+  const [loginHovered, setLoginHovered] = useState(false)
 
   const reasonMessage =
     reason === 'cart'
@@ -132,7 +136,8 @@ export default function LoginPageClient() {
                 <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05" />
                 <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
               </svg>
-              <span className="text-sm font-bold text-[#0d1b3e]">
+              <span className="flex items-center gap-2 text-sm font-bold text-[#0d1b3e]">
+                {googleLoading ? <GoogleSpinLoader className="h-4 w-4" size={16} /> : null}
                 {googleLoading ? 'Redirection vers Google...' : 'Continuer avec Google'}
               </span>
             </button>
@@ -186,12 +191,23 @@ export default function LoginPageClient() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-4 bg-[#0d1b3e] text-white font-bold rounded-md hover:bg-[#1a2d5e] transition-all flex items-center justify-center"
+              onMouseEnter={() => setLoginHovered(true)}
+              onMouseLeave={() => setLoginHovered(false)}
+              onFocus={() => setLoginHovered(true)}
+              onBlur={() => setLoginHovered(false)}
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-[#0d1b3e] py-4 font-bold text-white transition-all hover:bg-[#1a2d5e]"
             >
               {loading ? (
-                <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+                <Loading01MotionIcon active className="h-5 w-5 text-white" size={20} />
               ) : (
-                'Se connecter'
+                <>
+                  <LoginMotionIcon
+                    active={loginHovered}
+                    className="h-5 w-5"
+                    size={20}
+                  />
+                  Se connecter
+                </>
               )}
             </button>
           </form>

@@ -2,10 +2,13 @@ import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import HeartMotionIcon from '@/components/lottie/HeartMotionIcon'
 import ProfileForm from '@/components/shop/ProfileForm'
 import ProductCard from '@/components/shop/ProductCard'
+import Dashboard02MotionIcon from '@/components/lottie/Dashboard02MotionIcon'
+import PlusMotionIcon from '@/components/lottie/PlusMotionIcon'
 import { formatPrice, getPreferredProductImageUrl } from '@/lib/utils'
-import { ShoppingBag, Heart, LayoutDashboard, ChevronRight } from 'lucide-react'
+import { ShoppingBag, ChevronRight } from 'lucide-react'
 
 export const metadata = { title: 'Mon profil — Le Cadran' }
 export const dynamic = 'force-dynamic'
@@ -134,7 +137,7 @@ export default async function ProfilePage() {
               <div className="flex items-center justify-between gap-4 mb-5">
                 <h2 className="text-base font-bold text-[#0d1b3e]">Mes commandes</h2>
                 <Link href="/shop/orders" className="text-xs font-bold tracking-widest uppercase text-[#24bcb8] hover:text-[#0d1b3e] transition-colors flex items-center gap-1">
-                  Voir tout <ChevronRight size={12} />
+                  Voir tout <PlusMotionIcon className="h-3 w-3" size={12} />
                 </Link>
               </div>
 
@@ -179,13 +182,13 @@ export default async function ProfilePage() {
                   Historique des commandes
                 </Link>
                 <Link href="/shop/wishlist" className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#f8fafc] text-sm text-[#374151] transition-colors">
-                  <Heart size={15} className="text-[#24bcb8]" />
+                  <HeartMotionIcon className="h-[15px] w-[15px] text-[#24bcb8]" size={15} />
                   Favoris <span className="ml-auto text-xs text-[#94a3b8] font-medium">({wishlistCount})</span>
                 </Link>
                 {['ADMIN', 'SUPER_ADMIN'].includes(user.role) && (
                   <div className="pt-3 mt-2 border-t border-[#f1f5f9]">
                     <Link href="/admin/dashboard" className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-[#0d1b3e] text-white text-sm font-semibold hover:bg-[#162654] transition-colors">
-                      <LayoutDashboard size={15} />
+                      <Dashboard02MotionIcon className="h-[15px] w-[15px]" size={15} />
                       Dashboard de gestion
                     </Link>
                   </div>

@@ -1,10 +1,11 @@
 'use client'
 
+import ChevronLeftMotionIcon from '@/components/lottie/ChevronLeftMotionIcon'
+import ChevronRightMotionIcon from '@/components/lottie/ChevronRightMotionIcon'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import useEmblaCarousel from 'embla-carousel-react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils'
 import StarRating, { getMockRating } from './StarRating'
@@ -252,7 +253,7 @@ export default function OffersProductCarousel({
             )}
             aria-label="Précédent"
           >
-            <ChevronLeft size={18} />
+            <ChevronLeftMotionIcon className="h-[18px] w-[18px]" size={18} />
           </button>
           <button
             type="button"
@@ -266,7 +267,7 @@ export default function OffersProductCarousel({
             )}
             aria-label="Suivant"
           >
-            <ChevronRight size={18} />
+            <ChevronRightMotionIcon className="h-[18px] w-[18px]" size={18} />
           </button>
         </div>
       </div>

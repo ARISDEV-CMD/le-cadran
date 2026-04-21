@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import ChevronLeftMotionIcon from '@/components/lottie/ChevronLeftMotionIcon'
+import ChevronRightMotionIcon from '@/components/lottie/ChevronRightMotionIcon'
+import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface ImageLightboxProps {
@@ -56,6 +58,16 @@ export default function ImageLightbox({
     }
   }, [isOpen, initialIndex])
 
+  const nextImage = useCallback(() => {
+    if (images.length <= 1) return
+    setCurrentIndex((prev) => (prev + 1) % images.length)
+  }, [images.length])
+
+  const prevImage = useCallback(() => {
+    if (images.length <= 1) return
+    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length)
+  }, [images.length])
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return
@@ -65,17 +77,7 @@ export default function ImageLightbox({
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, currentIndex])
-
-  const nextImage = () => {
-    if (images.length <= 1) return
-    setCurrentIndex((prev) => (prev + 1) % images.length)
-  }
-
-  const prevImage = () => {
-    if (images.length <= 1) return
-    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length)
-  }
+  }, [isOpen, nextImage, onClose, prevImage])
 
   return (
     <AnimatePresence>
@@ -105,7 +107,7 @@ export default function ImageLightbox({
                 className="absolute left-4 z-[110] flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 sm:left-8"
                 aria-label="Image précédente"
               >
-                <ChevronLeft size={32} />
+                <ChevronLeftMotionIcon className="h-8 w-8" size={32} />
               </button>
               <button
                 onClick={(e) => {
@@ -115,7 +117,7 @@ export default function ImageLightbox({
                 className="absolute right-4 z-[110] flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 sm:right-8"
                 aria-label="Image suivante"
               >
-                <ChevronRight size={32} />
+                <ChevronRightMotionIcon className="h-8 w-8" size={32} />
               </button>
 
               <div className="absolute bottom-8 left-1/2 z-[110] flex -translate-x-1/2 items-center gap-2">

@@ -1,5 +1,6 @@
 'use client'
 
+import LoginMotionIcon from '@/components/lottie/LoginMotionIcon'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -16,6 +17,7 @@ export default function GuestSignupPrompt() {
   const [mounted, setMounted] = useState(false)
   const [open, setOpen] = useState(false)
   const [callbackUrl, setCallbackUrl] = useState('/')
+  const [loginHovered, setLoginHovered] = useState(false)
 
   const isAuthPage =
     pathname.startsWith('/auth/') ||
@@ -111,8 +113,13 @@ export default function GuestSignupPrompt() {
           <Link
             href={`/auth/connexion?callbackUrl=${encodeURIComponent(callbackUrl)}`}
             onClick={handleDismiss}
-            className="inline-flex min-h-[46px] items-center justify-center rounded-[12px] bg-[#10214a] px-5 text-sm font-bold text-white transition-colors hover:bg-[#163162]"
+            onMouseEnter={() => setLoginHovered(true)}
+            onMouseLeave={() => setLoginHovered(false)}
+            onFocus={() => setLoginHovered(true)}
+            onBlur={() => setLoginHovered(false)}
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-[#10214a] px-5 text-sm font-bold text-white transition-colors hover:bg-[#163162]"
           >
+            <LoginMotionIcon active={loginHovered} className="h-[18px] w-[18px]" size={18} />
             Se connecter
           </Link>
 

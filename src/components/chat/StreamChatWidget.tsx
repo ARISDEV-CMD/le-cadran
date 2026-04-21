@@ -7,9 +7,8 @@ import { StreamChat, Channel as StreamChannel } from 'stream-chat'
 import { Chat, Channel, Window, MessageList, MessageInput } from 'stream-chat-react'
 import { Bot, Headset, MessageCircle, X, Lightbulb, MessageSquare } from 'lucide-react'
 import { toast } from 'react-hot-toast'
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import { cn } from '@/lib/utils'
-import AssistantConversationPanel from '@/components/assistant/AssistantConversationPanel'
-import { useStoreAssistantConversation } from '@/hooks/useStoreAssistantConversation'
 
 const apiKey = process.env.NEXT_PUBLIC_STREAM_API_KEY || ''
 
@@ -27,7 +26,6 @@ export default function StreamChatWidget() {
   const [showTooltip, setShowTooltip] = useState(true)
 
   const { data: session } = useSession()
-  const assistantConversation = useStoreAssistantConversation()
 
   const isOpenRef = useRef(isOpen)
   const activeViewRef = useRef<ActiveView>(activeView)
@@ -306,7 +304,7 @@ export default function StreamChatWidget() {
 
             {activeView === 'support' && !client && !supportError ? (
               <div className="flex h-full flex-col items-center justify-center space-y-4 p-6">
-                <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#0f8f85]/30 border-t-[#0f8f85]" />
+                <Loading01MotionIcon active className="h-10 w-10 text-[#0f8f85]" size={40} />
                 <p className="text-xs font-bold uppercase tracking-widest text-[#0d1b3e]">
                   Connexion au conseiller...
                 </p>

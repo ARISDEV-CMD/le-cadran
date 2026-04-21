@@ -3,8 +3,11 @@
 import { useEffect, useMemo, useState, useRef } from 'react'
 import toast from 'react-hot-toast'
 import Link from 'next/link'
-import { ShoppingCart, Heart, Shield, Truck, RefreshCw, PlusCircle } from 'lucide-react'
+import HeartMotionIcon from '@/components/lottie/HeartMotionIcon'
+import { Shield, Truck, RefreshCw, PlusCircle } from 'lucide-react'
 
+import EcommerceCartHoverLottieIcon from '@/components/lottie/EcommerceCartHoverLottieIcon'
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import { Product } from '@/types'
 import { formatPrice, discountPercent, cn } from '@/lib/utils'
 import { useCart } from '@/hooks/useCart'
@@ -44,19 +47,15 @@ export default function ProductInfo({
   const [isExpanded, setIsExpanded] = useState(false)
   const [shouldShowButton, setShouldShowButton] = useState(false)
   const descriptionRef = useRef<HTMLDivElement>(null)
+  const cartFeedbackResetRef = useRef<number | null>(null)
+  const wishlistFeedbackResetRef = useRef<number | null>(null)
   const { itemIds, toggleProduct } = useWishlist()
-
-  const variantNames = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          product.variants
-            .map((variant) => variant.name.trim())
-            .filter(Boolean)
-        )
-      ),
-    [product.variants]
-  )
+  const [showCartFeedback, setShowCartFeedback] = useState(false)
+  const [cartFeedbackKey, setCartFeedbackKey] = useState(0)
+  const [isCartHovered, setIsCartHovered] = useState(false)
+  const [showWishlistFeedback, setShowWishlistFeedback] = useState(false)
+  const [wishlistFeedbackKey, setWishlistFeedbackKey] = useState(0)
+  const [isWishlistHovered, setIsWishlistHovered] = useState(false)
   
   const hasAnyVariantInStock = product.variants.some((variant) => variant.stock > 0)
 
@@ -70,7 +69,6 @@ export default function ProductInfo({
   const wishlist = itemIds.has(product.id)
   
   const totalVariantsSelected = Object.values(variantQuantities).reduce((acc, qty) => acc + qty, 0)
-  const totalVariantsPrice = product.variants.reduce((acc, v) => acc + ((variantQuantities[v.id] || 0) * (v.price ?? product.price)), 0)
 
   const wishlistProduct = useMemo(() => ({
     id: product.id,
@@ -95,6 +93,44 @@ export default function ProductInfo({
       setShouldShowButton(hasOverflow)
     }
   }, [product.description])
+
+  useEffect(() => {
+    return () => {
+      if (cartFeedbackResetRef.current) {
+        window.clearTimeout(cartFeedbackResetRef.current)
+      }
+
+      if (wishlistFeedbackResetRef.current) {
+        window.clearTimeout(wishlistFeedbackResetRef.current)
+      }
+    }
+  }, [])
+
+  const triggerCartFeedback = () => {
+    setShowCartFeedback(true)
+    setCartFeedbackKey((current) => current + 1)
+
+    if (cartFeedbackResetRef.current) {
+      window.clearTimeout(cartFeedbackResetRef.current)
+    }
+
+    cartFeedbackResetRef.current = window.setTimeout(() => {
+      setShowCartFeedback(false)
+    }, 1150)
+  }
+
+  const triggerWishlistFeedback = () => {
+    setShowWishlistFeedback(true)
+    setWishlistFeedbackKey((current) => current + 1)
+
+    if (wishlistFeedbackResetRef.current) {
+      window.clearTimeout(wishlistFeedbackResetRef.current)
+    }
+
+    wishlistFeedbackResetRef.current = window.setTimeout(() => {
+      setShowWishlistFeedback(false)
+    }, 1150)
+  }
 
   // Logique métier : empêcher de descendre à 0 le total, et gérer dynamiquement les boutons + / -
   const decrementVariant = (variantId: string) => {
@@ -173,6 +209,7 @@ export default function ProductInfo({
         } else {
            toast.success(`${totalVariantsSelected} article(s) ajouté(s) au panier`)
         }
+        triggerCartFeedback()
         
         // Reset quantities to default state
         if (defaultVariant) {
@@ -200,6 +237,7 @@ export default function ProductInfo({
           variant: null,
         })
         toast.success(`${product.name} ajouté au panier`)
+        triggerCartFeedback()
         setBaseQuantity(1)
       }
     } catch (err: any) {
@@ -212,6 +250,7 @@ export default function ProductInfo({
   const toggleWishlist = async () => {
     try {
       const added = await toggleProduct(wishlistProduct)
+      triggerWishlistFeedback()
       toast.success(added ? 'Ajouté aux favoris' : 'Retiré des favoris')
     } catch (err: any) {
       toast.error(err?.message ?? 'Erreur favoris')
@@ -453,33 +492,52 @@ export default function ProductInfo({
             ) : (
               <button
                 onClick={handleAddToCart}
+                onMouseEnter={() => setIsCartHovered(true)}
+                onMouseLeave={() => setIsCartHovered(false)}
+                onFocus={() => setIsCartHovered(true)}
+                onBlur={() => setIsCartHovered(false)}
                 disabled={isOutOfStock || isLoading || isAddingInBulk || (hasVariants && totalVariantsSelected === 0)}
                 className={cn(
-                  'flex h-11 flex-1 items-center justify-center gap-2 overflow-hidden whitespace-nowrap px-4 text-[10px] font-medium uppercase tracking-wider transition-all sm:h-12 sm:px-6 sm:text-xs sm:tracking-[0.2em]',
+                  'relative flex h-11 flex-1 items-center justify-center gap-2 overflow-hidden whitespace-nowrap border-[1.5px] px-4 text-[10px] font-medium uppercase tracking-wider transition-all sm:h-12 sm:px-6 sm:text-xs sm:tracking-[0.2em]',
                   isOutOfStock || (hasVariants && totalVariantsSelected === 0)
-                    ? 'cursor-not-allowed rounded-md bg-[#f8fafc] text-[#94a3b8]' 
-                    : 'btn-gold rounded-md'
+                    ? 'cursor-not-allowed rounded-md border-[#e2e8f0] bg-[#f8fafc] text-[#94a3b8]' 
+                    : 'btn-gold rounded-md border-[#314675] hover:border-[#496286]'
                 )}
               >
                 {isLoading || isAddingInBulk ? (
-                  <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                  <Loading01MotionIcon active className="relative z-10 h-4 w-4 text-white" size={16} />
                 ) : (
-                  <ShoppingCart size={14} className="flex-shrink-0" />
+                  <EcommerceCartHoverLottieIcon
+                    className="relative z-10 h-4 w-4 flex-shrink-0"
+                    active={showCartFeedback || isCartHovered}
+                    playToken={cartFeedbackKey}
+                    tone="light"
+                  />
                 )}
-                <span className="truncate">
-                  {isOutOfStock ? 'Épuisé' : hasVariants && totalVariantsSelected === 0 ? 'Sélectionner des options' : 'Ajouter au panier'}
+                <span className="relative z-10 truncate">
+                  {isOutOfStock ? 'Épuisé' : hasVariants && totalVariantsSelected === 0 ? 'Sélectionner des options' : showCartFeedback ? 'Ajoute au panier' : 'Ajouter au panier'}
                 </span>
               </button>
             )}
 
             <button
               onClick={toggleWishlist}
+              onMouseEnter={() => setIsWishlistHovered(true)}
+              onMouseLeave={() => setIsWishlistHovered(false)}
+              onFocus={() => setIsWishlistHovered(true)}
+              onBlur={() => setIsWishlistHovered(false)}
               className={cn(
-                'flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-md transition-all sm:h-12 sm:w-12',
+                'relative flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-md transition-all sm:h-12 sm:w-12',
                 wishlist ? 'bg-[#effdfc] text-[#0f8f85]' : 'bg-[#fcfdff] text-[#7582a5] hover:bg-[#f5f7fb] border border-[#e2e8f0]'
               )}
             >
-              <Heart size={16} className={wishlist ? 'fill-[#0f8f85]' : ''} />
+              <HeartMotionIcon
+                className="relative z-10 h-4 w-4"
+                size={16}
+                filled={wishlist}
+                active={showWishlistFeedback || isWishlistHovered}
+                playToken={wishlistFeedbackKey}
+              />
             </button>
           </div>
         </div>

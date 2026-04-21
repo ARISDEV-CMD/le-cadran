@@ -1,8 +1,8 @@
 'use client'
 
+import Trash2MotionIcon from '@/components/lottie/Trash2MotionIcon'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export default function DeleteCategoryButton({
@@ -55,7 +55,7 @@ export default function DeleteCategoryButton({
       title={title}
       aria-label={title}
     >
-      <Trash2 size={14} />
+      <Trash2MotionIcon className="h-[14px] w-[14px]" size={14} />
     </button>
   )
 }

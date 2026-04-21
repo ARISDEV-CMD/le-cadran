@@ -1,10 +1,11 @@
 'use client'
 
+import Trash2MotionIcon from '@/components/lottie/Trash2MotionIcon'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { Edit, Trash2, Eye, TrendingDown } from 'lucide-react'
+import { Edit, Eye, TrendingDown } from 'lucide-react'
 import { formatPrice, cn } from '@/lib/utils'
 import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG, hasHomeSectionTag } from '@/lib/home-sections'
 import { Product } from '@/types'
@@ -173,7 +174,7 @@ export default function ProductAdminTable({ products, total, page, pageSize }: P
                         className="p-1.5 text-silver-500 hover:text-red-400 transition-colors disabled:opacity-50"
                         title="Archiver"
                       >
-                        <Trash2 size={14} />
+                        <Trash2MotionIcon className="h-[14px] w-[14px]" size={14} />
                       </button>
                     </div>
                   </td>

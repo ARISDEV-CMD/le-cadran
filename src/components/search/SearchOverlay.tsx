@@ -4,9 +4,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Search, Sparkles, X } from 'lucide-react'
+import PlusMotionIcon from '@/components/lottie/PlusMotionIcon'
+import { ArrowLeft, Search, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
+import WatchLoader from '@/components/lottie/WatchLoader'
 import { formatPrice } from '@/lib/utils'
 
 type SearchCategoryNode = {
@@ -496,21 +498,31 @@ export default function SearchOverlay({
                           className="hidden items-center gap-2 rounded-full bg-[#1d2850] px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#162040] sm:inline-flex"
                         >
                           Voir tout
-                          <ArrowRight size={14} />
+                          <PlusMotionIcon className="h-[14px] w-[14px]" size={14} />
                         </button>
                       ) : null}
                     </div>
 
                     {loading ? (
-                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        {Array.from({ length: 8 }).map((_, index) => (
-                          <div key={index} className="overflow-hidden rounded-[12px] border border-[#dfe6f2] bg-white p-2.5 animate-pulse">
-                            <div className="aspect-[1.02/1] rounded-[10px] bg-slate-100" />
-                            <div className="mt-2.5 h-3 w-16 rounded-full bg-slate-100" />
-                            <div className="mt-2.5 h-3 w-5/6 rounded-full bg-slate-100" />
-                            <div className="mt-2 h-3 w-3/5 rounded-full bg-slate-100" />
-                          </div>
-                        ))}
+                      <div className="space-y-4">
+                        <div className="flex flex-col items-center justify-center px-5 py-2 text-center">
+                          <WatchLoader className="h-16 w-16" glow />
+                          <p className="mt-2 text-base font-semibold text-[#1d2850]">Recherche en cours</p>
+                          <p className="mt-1 max-w-sm text-sm text-[#7582a5]">
+                            Nous parcourons la selection Le Cadran pour faire remonter les pieces les plus pertinentes.
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                          {Array.from({ length: 8 }).map((_, index) => (
+                            <div key={index} className="overflow-hidden rounded-[12px] border border-[#dfe6f2] bg-white p-2.5 animate-pulse">
+                              <div className="aspect-[1.02/1] rounded-[10px] bg-slate-100" />
+                              <div className="mt-2.5 h-3 w-16 rounded-full bg-slate-100" />
+                              <div className="mt-2.5 h-3 w-5/6 rounded-full bg-slate-100" />
+                              <div className="mt-2 h-3 w-3/5 rounded-full bg-slate-100" />
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     ) : displayItems.length > 0 ? (
                       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -569,9 +581,14 @@ export default function SearchOverlay({
                         ))}
                       </div>
                     ) : (
-                      <div className="rounded-[14px] border border-[#dfe6f2] bg-[#f8fafc] px-5 py-10 text-center">
-                        <p className="text-xl font-playfair text-[#1d2850]">Aucun résultat trouvé</p>
-                        <p className="mt-2 text-sm text-[#7582a5]">Essayez une autre marque, une catégorie ou un terme plus large.</p>
+                      <div className="px-5 py-10 text-center">
+                        <div className="mx-auto flex max-w-md flex-col items-center">
+                          <WatchLoader className="h-20 w-20" loop={false} speed={1.05} glow />
+                          <p className="mt-3 text-xl font-playfair text-[#1d2850]">Aucun resultat trouve</p>
+                          <p className="mt-2 text-sm text-[#7582a5]">
+                            Essayez une autre marque, une categorie ou un terme plus large.
+                          </p>
+                        </div>
                       </div>
                     )}
                     </div>

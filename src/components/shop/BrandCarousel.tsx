@@ -1,7 +1,8 @@
 'use client'
 
+import ChevronLeftMotionIcon from '@/components/lottie/ChevronLeftMotionIcon'
+import ChevronRightMotionIcon from '@/components/lottie/ChevronRightMotionIcon'
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import useEmblaCarousel from 'embla-carousel-react'
 import { cn } from '@/lib/utils'
@@ -167,7 +168,7 @@ export default function BrandCarousel() {
           )}
           aria-label="Précédent"
         >
-          <ChevronLeft size={16} strokeWidth={2.5} />
+          <ChevronLeftMotionIcon className="h-4 w-4" size={16} />
         </button>
         <button
           type="button"
@@ -179,7 +180,7 @@ export default function BrandCarousel() {
           )}
           aria-label="Suivant"
         >
-          <ChevronRight size={16} strokeWidth={2.5} />
+          <ChevronRightMotionIcon className="h-4 w-4" size={16} />
         </button>
       </div>
     </div>

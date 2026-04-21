@@ -1,5 +1,6 @@
 'use client'
 
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import { useEffect, useState } from 'react'
 import { StreamChat } from 'stream-chat'
 import { 
@@ -68,7 +69,7 @@ export default function AdminStreamChat() {
   if (!client) {
     return (
       <div className="flex h-[calc(100vh-6rem)] items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-[#e2e8f0]">
-        <div className="w-8 h-8 border-4 border-[#0d1b3e]/30 border-t-[#0d1b3e] rounded-full animate-spin" />
+        <Loading01MotionIcon active className="h-8 w-8 text-[#0d1b3e]" size={32} />
       </div>
     )
   }

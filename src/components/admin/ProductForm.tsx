@@ -4,9 +4,12 @@ import Image from 'next/image'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { Plus, Trash2, ArrowLeft, Film, Box, Loader2, Upload, Link2, Sparkles } from 'lucide-react'
+import { Plus, ArrowLeft, Film, Box, Upload, Link2, Sparkles } from 'lucide-react'
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
+import Trash2MotionIcon from '@/components/lottie/Trash2MotionIcon'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
 import { normalizeProductDescription, normalizeProductVariants, parseProductDescriptionBlocks } from '@/lib/product-format'
 import {
   filterOutHomeSectionTags,
@@ -586,7 +589,8 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
             {isEdit ? 'Modifier le produit' : 'Nouveau produit'}
           </h1>
         </div>
-        <button type="submit" disabled={isLoading} className="btn-gold">
+        <button type="submit" disabled={isLoading} className={cn('btn-gold', isLoading && 'inline-flex items-center gap-2')}>
+          {isLoading ? <Loading01MotionIcon active className="h-[14px] w-[14px] text-dark-700" size={14} /> : null}
           {isLoading ? 'Enregistrement...' : isEdit ? 'Mettre à jour' : 'Créer le produit'}
         </button>
       </div>
@@ -622,7 +626,7 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
                     className="btn-outline-gold !px-4 !py-2 text-[10px] uppercase tracking-[0.18em] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <span className="inline-flex items-center gap-2">
-                      {isGeneratingDescription ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                      {isGeneratingDescription ? <Loading01MotionIcon active className="h-[14px] w-[14px]" size={14} /> : <Sparkles size={14} />}
                       {form.description.trim() ? 'Améliorer avec IA' : 'Générer avec IA'}
                     </span>
                   </button>
@@ -741,7 +745,7 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
                     onChange={uploadImagesToSupabase}
                     disabled={uploadingMedia !== null}
                   />
-                  {uploadingMedia === 'image' ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                  {uploadingMedia === 'image' ? <Loading01MotionIcon active className="h-[14px] w-[14px]" size={14} /> : <Upload size={14} />}
                   Importer depuis l’appareil
                 </label>
 
@@ -791,8 +795,9 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
                       <button
                         type="button"
                         onClick={() => removeImage(i)}
-                        className="rounded-full border border-red-500/40 px-3 py-1.5 text-[10px] uppercase tracking-[0.16em] text-red-300 hover:border-red-400 hover:text-red-200"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-red-500/40 px-3 py-1.5 text-[10px] uppercase tracking-[0.16em] text-red-300 hover:border-red-400 hover:text-red-200"
                       >
+                        <Trash2MotionIcon className="h-[12px] w-[12px]" size={12} />
                         Supprimer
                       </button>
                     </div>
@@ -836,7 +841,7 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
                   onClick={() => setSpecs(s => s.filter((_, j) => j !== i))}
                   className="text-silver-600 hover:text-red-400 transition-colors"
                 >
-                  <Trash2 size={14} />
+                  <Trash2MotionIcon className="h-[14px] w-[14px]" size={14} />
                 </button>
               </div>
             ))}
@@ -897,7 +902,7 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
                       min="0"
                     />
                     <button type="button" onClick={() => setVariants(arr => arr.filter((_, j) => j !== i))} className="text-silver-600 hover:text-red-400 transition-colors justify-self-end">
-                      <Trash2 size={14} />
+                      <Trash2MotionIcon className="h-[14px] w-[14px]" size={14} />
                     </button>
                   </div>
                 ))}
@@ -1088,7 +1093,7 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
                     <input className="input-luxury flex-1 text-xs" value={form.videoUrl} onChange={e => setForm(f => ({...f, videoUrl: e.target.value}))} placeholder="URL ou Upload..." />
                     <label className="btn-outline-gold px-3 cursor-pointer flex items-center justify-center">
                       <input type="file" className="hidden" accept="video/mp4,video/webm" onChange={e => uploadMediaToSupabase(e, 'video')} disabled={!!uploadingMedia} />
-                      {uploadingMedia === 'video' ? <Loader2 size={14} className="animate-spin" /> : <Film size={14} />}
+                      {uploadingMedia === 'video' ? <Loading01MotionIcon active className="h-[14px] w-[14px]" size={14} /> : <Film size={14} />}
                     </label>
                   </div>
                   {form.videoUrl && <p className="text-[10px] text-silver-400 break-all">{form.videoUrl}</p>}
@@ -1101,7 +1106,7 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
                     <input className="input-luxury flex-1 text-xs" value={form.model3dUrl} onChange={e => setForm(f => ({...f, model3dUrl: e.target.value}))} placeholder="URL ou Upload..." />
                     <label className="btn-outline-gold px-3 cursor-pointer flex items-center justify-center">
                       <input type="file" className="hidden" accept=".glb,.gltf" onChange={e => uploadMediaToSupabase(e, '3d')} disabled={!!uploadingMedia} />
-                      {uploadingMedia === '3d' ? <Loader2 size={14} className="animate-spin" /> : <Box size={14} />}
+                      {uploadingMedia === '3d' ? <Loading01MotionIcon active className="h-[14px] w-[14px]" size={14} /> : <Box size={14} />}
                     </label>
                   </div>
                   {form.model3dUrl && <p className="text-[10px] text-silver-400 break-all">{form.model3dUrl}</p>}

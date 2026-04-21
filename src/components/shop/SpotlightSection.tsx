@@ -1,7 +1,11 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { useState } from 'react';
+import HeartMotionIcon from '@/components/lottie/HeartMotionIcon';
 
 export default function SpotlightSection() {
+  const [isWishlistHovered, setIsWishlistHovered] = useState(false);
+
   return (
     <motion.section initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-20px' }} transition={{ duration: 0.5, ease: 'easeOut' }} className="py-[52px] bg-midnight" style={{ fontFamily: 'var(--font-dm)' }}>
       <div className="max-w-[1280px] mx-auto px-6">
@@ -48,8 +52,19 @@ export default function SpotlightSection() {
               <Link href="/catalogue?search=seiko+presage" className="btn-gold-cadran">
                 Voir la fiche produit
               </Link>
-              <button className="btn-outline-white-cadran">
-                ♡ Ajouter aux favoris
+              <button
+                className="btn-outline-white-cadran inline-flex items-center gap-2"
+                onMouseEnter={() => setIsWishlistHovered(true)}
+                onMouseLeave={() => setIsWishlistHovered(false)}
+                onFocus={() => setIsWishlistHovered(true)}
+                onBlur={() => setIsWishlistHovered(false)}
+              >
+                <HeartMotionIcon
+                  active={isWishlistHovered}
+                  className="h-4 w-4 text-white"
+                  size={16}
+                />
+                Ajouter aux favoris
               </button>
             </div>
           </div>

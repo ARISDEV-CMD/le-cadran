@@ -1,7 +1,8 @@
 'use client'
 
+import ChevronLeftMotionIcon from '@/components/lottie/ChevronLeftMotionIcon'
+import ChevronRightMotionIcon from '@/components/lottie/ChevronRightMotionIcon'
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import useEmblaCarousel from 'embla-carousel-react'
 import { cn } from '@/lib/utils'
 import ProductCard from './ProductCard'
@@ -98,7 +99,7 @@ export default function HorizontalProductRow({
           )}
           aria-label="Precedent"
         >
-          <ChevronLeft size={20} />
+          <ChevronLeftMotionIcon className="h-5 w-5" size={20} />
         </button>
         <button
           type="button"
@@ -112,7 +113,7 @@ export default function HorizontalProductRow({
           )}
           aria-label="Suivant"
         >
-          <ChevronRight size={20} />
+          <ChevronRightMotionIcon className="h-5 w-5" size={20} />
         </button>
       </div>
     </div>

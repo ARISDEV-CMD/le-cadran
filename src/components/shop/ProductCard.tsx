@@ -1,18 +1,18 @@
 'use client'
 
+import ChevronLeftMotionIcon from '@/components/lottie/ChevronLeftMotionIcon'
+import ChevronRightMotionIcon from '@/components/lottie/ChevronRightMotionIcon'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  ChevronLeft,
-  ChevronRight,
-  ShoppingCart,
   ImageOff,
-  ShieldCheck,
-  LoaderCircle,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
+
+import EcommerceCartHoverLottieIcon from '@/components/lottie/EcommerceCartHoverLottieIcon'
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import { useCart } from '@/hooks/useCart'
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils'
 import { motion } from 'framer-motion'
@@ -66,6 +66,7 @@ export default function ProductCard({
 
   const hasPrefetchedRef = useRef(false)
   const navigationResetRef = useRef<number | null>(null)
+  const cartFeedbackResetRef = useRef<number | null>(null)
 
   const discount = getDiscountPercent(price, comparePrice ?? 0)
   const isOutOfStock = stock === 0
@@ -138,6 +139,10 @@ export default function ProductCard({
       if (navigationResetRef.current) {
         window.clearTimeout(navigationResetRef.current)
       }
+
+      if (cartFeedbackResetRef.current) {
+        window.clearTimeout(cartFeedbackResetRef.current)
+      }
     }
   }, [])
 
@@ -172,6 +177,23 @@ export default function ProductCard({
     }, 5000)
   }, [handlePrefetch])
 
+  const [showCartFeedback, setShowCartFeedback] = useState(false)
+  const [cartFeedbackKey, setCartFeedbackKey] = useState(0)
+  const [isCartHovered, setIsCartHovered] = useState(false)
+
+  const triggerCartFeedback = useCallback(() => {
+    setShowCartFeedback(true)
+    setCartFeedbackKey((current) => current + 1)
+
+    if (cartFeedbackResetRef.current) {
+      window.clearTimeout(cartFeedbackResetRef.current)
+    }
+
+    cartFeedbackResetRef.current = window.setTimeout(() => {
+      setShowCartFeedback(false)
+    }, 1150)
+  }, [])
+
   const handleAddToCart = async (event: React.MouseEvent) => {
     event.preventDefault()
     event.stopPropagation()
@@ -192,6 +214,7 @@ export default function ProductCard({
           })),
         },
       })
+      triggerCartFeedback()
       toast.success('Ajoute au panier')
     } catch (error: any) {
       toast.error(error?.message ?? "Impossible d'ajouter au panier")
@@ -340,7 +363,7 @@ export default function ProductCard({
               )}
             >
               <span className="inline-flex items-center gap-2 rounded-full bg-[#0d1b3e] px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm">
-                <LoaderCircle size={14} className="animate-spin" />
+                <Loading01MotionIcon active className="h-[14px] w-[14px] text-white" size={14} />
               </span>
             </div>
           </>
@@ -359,7 +382,7 @@ export default function ProductCard({
               aria-label={`Voir l'image precedente de ${name}`}
               className="absolute left-2 top-1/2 z-40 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/92 text-[#0d1b3e] shadow-[0_8px_18px_rgba(15,23,42,0.16)] transition-all hover:scale-[1.03] hover:bg-white sm:left-3 sm:h-10 sm:w-10"
             >
-              <ChevronLeft size={18} />
+              <ChevronLeftMotionIcon className="h-[18px] w-[18px]" size={18} />
             </button>
             <button
               type="button"
@@ -367,7 +390,7 @@ export default function ProductCard({
               aria-label={`Voir l'image suivante de ${name}`}
               className="absolute right-2 top-1/2 z-40 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/92 text-[#0d1b3e] shadow-[0_8px_18px_rgba(15,23,42,0.16)] transition-all hover:scale-[1.03] hover:bg-white sm:right-3 sm:h-10 sm:w-10"
             >
-              <ChevronRight size={18} />
+              <ChevronRightMotionIcon className="h-[18px] w-[18px]" size={18} />
             </button>
             <div className="pointer-events-none absolute bottom-2 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#0d1b3e]/34 px-2 py-1 backdrop-blur-sm">
               {availableImageUrls.map((_, index) => (
@@ -498,17 +521,28 @@ export default function ProductCard({
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
                 title={isOutOfStock ? 'Epuise' : 'Ajouter au panier'}
+                onMouseEnter={() => setIsCartHovered(true)}
+                onMouseLeave={() => setIsCartHovered(false)}
+                onFocus={() => setIsCartHovered(true)}
+                onBlur={() => setIsCartHovered(false)}
                 className={cn(
-                  'w-full flex shrink-0 items-center justify-center gap-1.5 text-[11px] font-bold px-2.5 py-2 rounded-cadran-sm transition-all duration-200',
+                  'relative w-full flex shrink-0 items-center justify-center gap-1.5 overflow-hidden border px-2.5 py-2 text-[11px] font-bold rounded-cadran-sm transition-all duration-200',
                   isOutOfStock
-                    ? 'bg-grey-light text-grey cursor-not-allowed'
+                    ? 'border-[#d9e0ea] bg-grey-light text-grey cursor-not-allowed'
                     : isNeutral
-                      ? 'bg-[#0d1b3e] text-white hover:bg-[#162654] hover:scale-[1.02]'
-                      : 'bg-midnight text-gold-cadran hover:bg-midnight-light hover:scale-[1.04]'
+                      ? 'border-[#314675] bg-[#0d1b3e] text-white hover:border-[#466092] hover:bg-[#162654] hover:scale-[1.02]'
+                      : 'border-[#314675] bg-midnight text-gold-cadran hover:border-[#4c6da5] hover:bg-midnight-light hover:scale-[1.04]'
                 )}
               >
-                <ShoppingCart size={13} className="shrink-0" />
-                <span className="hidden sm:inline lg:hidden xl:inline">{isOutOfStock ? 'Epuise' : '+ Panier'}</span>
+                <EcommerceCartHoverLottieIcon
+                  className="relative z-10 h-4 w-4 shrink-0"
+                  active={showCartFeedback || isCartHovered}
+                  playToken={cartFeedbackKey}
+                  tone={isNeutral ? 'light' : 'gold'}
+                />
+                <span className="relative z-10 hidden sm:inline lg:hidden xl:inline">
+                  {isOutOfStock ? 'Epuise' : showCartFeedback ? 'Ajoute' : '+ Panier'}
+                </span>
               </button>
             </div>
           )}

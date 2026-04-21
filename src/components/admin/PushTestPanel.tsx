@@ -1,8 +1,9 @@
 'use client'
 
+import BellRingMotionIcon from '@/components/lottie/BellRingMotionIcon'
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { BellRing } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { syncPushDeviceWithReason } from '@/lib/push-client'
 
@@ -70,7 +71,7 @@ export default function PushTestPanel() {
     <div className="bg-dark-500 border border-dark-200 p-6">
       <div className="flex items-start gap-3 mb-5">
         <div className="w-10 h-10 border border-gold-500/25 bg-dark-400 flex items-center justify-center text-gold-500 shrink-0">
-          <BellRing size={18} />
+          <BellRingMotionIcon active className="h-[18px] w-[18px]" size={18} tone="gold" />
         </div>
         <div>
           <p className="text-xs tracking-[0.25em] uppercase text-gold-500 font-sans">Notifications push</p>
@@ -135,7 +136,8 @@ export default function PushTestPanel() {
         )}
 
         <div className="flex items-center justify-end">
-          <button type="submit" className={cn('btn-gold px-6', loading && 'opacity-80')} disabled={loading}>
+          <button type="submit" className={cn('btn-gold px-6', loading && 'opacity-80', loading && 'inline-flex items-center gap-2')} disabled={loading}>
+            {loading ? <Loading01MotionIcon active className="h-4 w-4 text-dark-700" size={16} /> : null}
             {loading ? 'Envoi…' : 'Envoyer une notification test'}
           </button>
         </div>

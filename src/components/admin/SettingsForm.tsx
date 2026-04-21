@@ -1,5 +1,6 @@
 'use client'
 
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { cn } from '@/lib/utils'
@@ -168,7 +169,8 @@ export default function SettingsForm({
       </div>
 
       <div className="flex items-center justify-end">
-        <button type="submit" className={cn('btn-gold px-6', loading && 'opacity-80')} disabled={loading}>
+        <button type="submit" className={cn('btn-gold px-6', loading && 'opacity-80', loading && 'inline-flex items-center gap-2')} disabled={loading}>
+          {loading ? <Loading01MotionIcon active className="h-4 w-4 text-dark-700" size={16} /> : null}
           {loading ? 'Enregistrement…' : 'Enregistrer'}
         </button>
       </div>

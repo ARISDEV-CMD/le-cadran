@@ -1,5 +1,6 @@
 'use client'
 
+import HeartMotionIcon from '@/components/lottie/HeartMotionIcon'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
@@ -86,6 +87,9 @@ export default function HeroSection() {
             <div className="hero-card-img-redesign">
               ⌚
               <div className="hero-card-badge-redesign">-16%</div>
+              <div className="hero-card-fav-motion-redesign">
+                <HeartMotionIcon className="h-5 w-5 text-white" size={20} />
+              </div>
               <div className="hero-card-fav-redesign">♡</div>
             </div>
             <div className="hero-card-body-redesign">
@@ -278,7 +282,8 @@ export default function HeroSection() {
           padding: 4px 10px;
           border-radius: 4px;
         }
-        .hero-card-fav-redesign {
+        .hero-card-fav-redesign,
+        .hero-card-fav-motion-redesign {
           position: absolute;
           top: 12px;
           right: 14px;
@@ -295,7 +300,10 @@ export default function HeroSection() {
           border: 1px solid rgba(255,255,255,.15);
           transition: all var(--transition);
         }
-        .hero-card-fav-redesign:hover {
+        .hero-card-fav-redesign {
+          display: none;
+        }
+        .hero-card-fav-motion-redesign:hover {
           background: rgba(239,68,68,.2);
           border-color: var(--ruby);
         }

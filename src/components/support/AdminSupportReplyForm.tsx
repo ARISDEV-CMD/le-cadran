@@ -1,5 +1,6 @@
 'use client'
 
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { Send } from 'lucide-react'
@@ -103,7 +104,7 @@ export default function AdminSupportReplyForm({
           )}
         >
           {loading ? (
-            <span className="w-4 h-4 border-2 border-gold-500/80 border-t-transparent rounded-full animate-spin" />
+            <Loading01MotionIcon active className="h-4 w-4 text-gold-400" size={16} />
           ) : (
             <Send size={14} />
           )}

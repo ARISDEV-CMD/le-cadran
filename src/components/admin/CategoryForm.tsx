@@ -1,5 +1,6 @@
 'use client'
 
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -183,9 +184,10 @@ export default function CategoryForm({
         </button>
         <button
           type="submit"
-          className={cn('btn-gold px-6', loading && 'opacity-80')}
+          className={cn('btn-gold px-6', loading && 'opacity-80', loading && 'inline-flex items-center gap-2')}
           disabled={loading}
         >
+          {loading ? <Loading01MotionIcon active className="h-4 w-4 text-dark-700" size={16} /> : null}
           {loading ? 'Enregistrement…' : mode === 'create' ? 'Créer' : 'Enregistrer'}
         </button>
       </div>

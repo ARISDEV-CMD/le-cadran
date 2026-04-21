@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { useCart } from '@/hooks/useCart'
@@ -9,6 +9,8 @@ import { formatPrice, getProductMainImage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import { CreditCard, Package, Check, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import HandCoinsMotionIcon from '@/components/lottie/HandCoinsMotionIcon'
+import WatchLoader from '@/components/lottie/WatchLoader'
 import PhoneInput from '@/components/ui/PhoneInput'
 import GoogleRedirectOverlay from '@/components/auth/GoogleRedirectOverlay'
 import OrderSuccessCelebration from '@/components/orders/OrderSuccessCelebration'
@@ -46,6 +48,9 @@ export default function CheckoutPage() {
   const [isPaymentRedirecting, setIsPaymentRedirecting] = useState(false)
   const [orderRedirectUrl, setOrderRedirectUrl] = useState<string | null>(null)
   const [showOrderCelebration, setShowOrderCelebration] = useState(false)
+  const [hoveredPaymentMethod, setHoveredPaymentMethod] = useState<string | null>(null)
+  const [animatedPaymentMethod, setAnimatedPaymentMethod] = useState<string | null>(null)
+  const paymentAnimationResetRef = useRef<number | null>(null)
   const total = subtotal
 
   useEffect(() => {
@@ -72,10 +77,23 @@ export default function CheckoutPage() {
     }
   }, [orderRedirectUrl, router, showOrderCelebration])
 
+  useEffect(() => {
+    return () => {
+      if (paymentAnimationResetRef.current !== null) {
+        window.clearTimeout(paymentAnimationResetRef.current)
+      }
+    }
+  }, [])
+
   if (status === 'loading' || status === 'unauthenticated' || cartLoading || !hasLoaded) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb]">
-        <div className="w-8 h-8 border-4 border-[#24bcb8]/30 border-t-[#24bcb8] rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb] px-4">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <div className="flex h-24 w-24 items-center justify-center rounded-full border border-[#d7deec] bg-white shadow-[0_18px_45px_rgba(13,27,62,0.08)]">
+            <WatchLoader className="h-16 w-16" />
+          </div>
+          <p className="text-sm text-[#637089]">Preparation de votre commande...</p>
+        </div>
       </div>
     )
   }
@@ -334,48 +352,83 @@ export default function CheckoutPage() {
               </h2>
               <div className="grid grid-cols-1 gap-3">
                 {PAYMENT_OPTIONS.map((method) => (
-                  <label
-                    key={method.id}
-                    className={cn(
-                      'group relative flex items-start gap-3 rounded-lg border p-3.5 transition-all sm:items-center sm:gap-4 sm:p-4',
-                      method.available
-                        ? paymentMethod === method.id
-                          ? 'cursor-pointer border-[#24bcb8] bg-[#effdfc]'
-                          : 'cursor-pointer border-[#e2e8f0] hover:border-[#c3d0e4]'
-                        : 'cursor-not-allowed border-[#e2e8f0] bg-[#f8fafc] opacity-55'
-                    )}
-                    title={method.available ? undefined : 'Pas encore disponible'}
-                  >
-                    {!method.available ? (
-                      <span className="pointer-events-none absolute right-3 top-3 hidden rounded-full bg-[#0d1b3e] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white shadow-sm group-hover:inline-flex">
-                        Pas encore disponible
-                      </span>
-                    ) : null}
-                    <input
-                      type="radio"
-                      name="payment"
-                      value={method.id}
-                      checked={paymentMethod === method.id}
-                      onChange={() => {
-                        if (!method.available) return
-                        setPaymentMethod(method.id)
-                      }}
-                      disabled={!method.available}
-                      className="sr-only"
-                    />
-                    <div className={cn(
-                      'w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-colors',
-                      paymentMethod === method.id && method.available ? 'border-[#24bcb8]' : 'border-[#cbd5e1]'
-                    )}>
-                      {paymentMethod === method.id && method.available ? <div className="w-2.5 h-2.5 rounded-full bg-[#24bcb8]" /> : null}
-                    </div>
-                    <div className="flex-1">
-                      <div className="mb-1 flex items-center justify-between gap-3">
-                        <p className="text-[13px] font-bold text-[#0d1b3e] sm:text-sm">{method.label}</p>
-                        {method.icon}
-                      </div>
-                    </div>
-                  </label>
+                  (() => {
+                    const isCashMethod = method.id === 'CASH_ON_DELIVERY'
+                    const isSelected = paymentMethod === method.id && method.available
+                    const isHighlighted = hoveredPaymentMethod === method.id || isSelected
+
+                    return (
+                      <label
+                        key={method.id}
+                        className={cn(
+                          'group relative flex items-start gap-3 rounded-lg border p-3.5 transition-all sm:items-center sm:gap-4 sm:p-4',
+                          method.available
+                            ? isSelected
+                              ? 'cursor-pointer border-[#24bcb8] bg-[#effdfc]'
+                              : 'cursor-pointer border-[#e2e8f0] hover:border-[#c3d0e4]'
+                            : 'cursor-not-allowed border-[#e2e8f0] bg-[#f8fafc] opacity-55'
+                        )}
+                        title={method.available ? undefined : 'Pas encore disponible'}
+                        onMouseEnter={() => setHoveredPaymentMethod(method.id)}
+                        onMouseLeave={() => setHoveredPaymentMethod((current) => (current === method.id ? null : current))}
+                      >
+                        {!method.available ? (
+                          <span className="pointer-events-none absolute right-3 top-3 hidden rounded-full bg-[#0d1b3e] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white shadow-sm group-hover:inline-flex">
+                            Pas encore disponible
+                          </span>
+                        ) : null}
+                        <input
+                          type="radio"
+                          name="payment"
+                          value={method.id}
+                          checked={paymentMethod === method.id}
+                          onChange={() => {
+                            if (!method.available) return
+                            setPaymentMethod(method.id)
+                            setAnimatedPaymentMethod(method.id)
+                            if (paymentAnimationResetRef.current !== null) {
+                              window.clearTimeout(paymentAnimationResetRef.current)
+                            }
+                            paymentAnimationResetRef.current = window.setTimeout(() => {
+                              setAnimatedPaymentMethod((current) => (current === method.id ? null : current))
+                            }, 900)
+                          }}
+                          disabled={!method.available}
+                          className="sr-only"
+                        />
+                        <div className={cn(
+                          'w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-colors',
+                          isSelected ? 'border-[#24bcb8]' : 'border-[#cbd5e1]'
+                        )}>
+                          {isSelected ? <div className="w-2.5 h-2.5 rounded-full bg-[#24bcb8]" /> : null}
+                        </div>
+                        <div className="flex-1">
+                          <div className="mb-1 flex items-center justify-between gap-3">
+                            <p className="text-[13px] font-bold text-[#0d1b3e] sm:text-sm">{method.label}</p>
+                            {isCashMethod ? (
+                              <div
+                                className={cn(
+                                  'flex h-12 w-12 items-center justify-center rounded-[14px] border transition-colors',
+                                  isHighlighted
+                                    ? 'border-[#24bcb8]/25 bg-[#effdfc] text-[#24bcb8]'
+                                    : 'border-[#e2e8f0] bg-[#f8fafc] text-[#637089]'
+                                )}
+                              >
+                                <HandCoinsMotionIcon
+                                  className="h-5 w-5"
+                                  size={20}
+                                  active={
+                                    hoveredPaymentMethod === method.id ||
+                                    animatedPaymentMethod === method.id
+                                  }
+                                />
+                              </div>
+                            ) : method.icon}
+                          </div>
+                        </div>
+                      </label>
+                    )
+                  })()
                 ))}
               </div>
 
@@ -452,7 +505,7 @@ export default function CheckoutPage() {
                </div>
 
               <button onClick={handleSubmit} disabled={isLoading} className="btn-gold w-full justify-center py-3.5 text-[11px] uppercase tracking-widest sm:py-4 sm:text-xs">
-                {isLoading ? <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" /> : 'Confirmer la commande'}
+                {isLoading ? <WatchLoader className="h-5 w-5" /> : 'Confirmer la commande'}
               </button>
 
               <div className="mt-5 flex items-center justify-center gap-2 text-[#94a3b8] sm:mt-6">

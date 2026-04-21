@@ -1,19 +1,21 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  LayoutDashboard, Package, ShoppingBag, Users,
-  Tag, BarChart2, Settings, LogOut, ExternalLink, MessageSquare, MessageCircle
+  Package, ShoppingBag, Users,
+  Tag, BarChart2, Settings, ExternalLink, MessageSquare, MessageCircle
 } from 'lucide-react'
+import Dashboard02MotionIcon from '@/components/lottie/Dashboard02MotionIcon'
+import LogoutMotionIcon from '@/components/lottie/LogoutMotionIcon'
 import { cn } from '@/lib/utils'
 import NotificationBell from '@/components/notifications/NotificationBell'
 import { useNotifications } from '@/hooks/useNotifications'
 import { logoutAndRedirect } from '@/lib/auth-client'
 
 const navItems = [
-  { href: '/admin/dashboard', label: 'Dashboard',  icon: LayoutDashboard },
+  { href: '/admin/dashboard', label: 'Dashboard',  icon: Dashboard02MotionIcon },
   { href: '/admin/products',  label: 'Produits',   icon: Package },
   { href: '/admin/orders',    label: 'Commandes',  icon: ShoppingBag },
   { href: '/admin/support',   label: 'Support',    icon: MessageSquare },
@@ -27,6 +29,7 @@ const navItems = [
 export default function AdminSidebar() {
   const pathname = usePathname()
   const { unreadByType, markAllAsRead } = useNotifications({ limit: 8, refreshMs: 15000 })
+  const [isLogoutHovered, setIsLogoutHovered] = useState(false)
 
   useEffect(() => {
     if (pathname.startsWith('/admin/orders') && unreadByType.ORDER > 0) {
@@ -109,10 +112,14 @@ export default function AdminSidebar() {
           <span className="text-xs uppercase tracking-[0.1em]">Voir la boutique</span>
         </Link>
         <button
+          onMouseEnter={() => setIsLogoutHovered(true)}
+          onMouseLeave={() => setIsLogoutHovered(false)}
+          onFocus={() => setIsLogoutHovered(true)}
+          onBlur={() => setIsLogoutHovered(false)}
           onClick={() => void logoutAndRedirect('/')}
           className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-red-400 hover:text-red-300 transition-colors"
         >
-          <LogOut size={15} />
+          <LogoutMotionIcon active={isLogoutHovered} className="h-[15px] w-[15px]" />
           <span className="text-xs uppercase tracking-[0.1em]">Déconnexion</span>
         </button>
       </div>

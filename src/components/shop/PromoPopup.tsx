@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Send, CheckCircle2 } from 'lucide-react'
 import Image from 'next/image'
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 
 export default function PromoPopup() {
   const [isOpen, setIsOpen] = useState(false)
@@ -159,7 +160,7 @@ export default function PromoPopup() {
                       className="w-full flex items-center justify-center gap-2 bg-[#0d1b3e] hover:bg-[#1a2b5e] disabled:opacity-70 text-white py-3 px-6 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-[#0d1b3e]/20"
                     >
                       {status === 'loading' ? (
-                        <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        <Loading01MotionIcon active className="h-5 w-5 text-white" size={20} />
                       ) : (
                         <>
                           <Send size={16} />

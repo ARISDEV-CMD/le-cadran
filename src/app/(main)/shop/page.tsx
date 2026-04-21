@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import PlusMotionIcon from '@/components/lottie/PlusMotionIcon'
 import {
   ChevronRight,
 } from 'lucide-react'
@@ -113,7 +114,7 @@ function SectionHeader({
             className="inline-flex shrink-0 items-center gap-1.5 bg-gray-50  px-3.5 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#0d1b3e]"
           >
             {cta}
-            <ChevronRight size={15} />
+            <PlusMotionIcon className="h-[15px] w-[15px]" size={15} />
           </Link>
         ) : null}
       </div>
@@ -136,7 +137,7 @@ function SectionHeader({
               className="inline-flex shrink-0 items-center gap-1 bg-white px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.16em] text-[#0d1b3e]"
             >
               {cta}
-              <ChevronRight size={13} />
+              <PlusMotionIcon className="h-[13px] w-[13px]" size={13} />
             </Link>
           </div>
         </div>

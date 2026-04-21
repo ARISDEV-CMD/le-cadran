@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import { cn } from '@/lib/utils'
 import AdminSupportReplyForm from '@/components/support/AdminSupportReplyForm'
 import { subscribeToSupportUpdates } from '@/lib/live-updates'
@@ -140,7 +141,10 @@ export default function AdminSupportConversationClient({ initialConversation }: 
 
         <div className="flex items-center gap-2">
           {loading ? (
+            <>
+              <Loading01MotionIcon active className="h-3.5 w-3.5 text-gold-400" size={14} />
             <span className="text-[10px] tracking-widest uppercase text-gold-400 font-sans">Synchro…</span>
+            </>
           ) : null}
           <span className={cn('badge', conversation.status === 'OPEN' ? 'badge-green' : 'badge-silver')}>
             {conversation.status === 'OPEN' ? 'Ouverte' : 'Fermée'}

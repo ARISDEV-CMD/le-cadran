@@ -2,8 +2,7 @@
 
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { XCircle, Trash2, AlertTriangle } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { XCircle, AlertTriangle } from 'lucide-react'
 import { emitOrderUpdated } from '@/lib/live-updates'
 
 interface OrderActionsProps {
@@ -45,7 +44,7 @@ export default function OrderActions({ orderId, status, paymentStatus, paymentMe
         const err = await res.json()
         toast.error(err.error || "Erreur lors de l'annulation")
       }
-    } catch (error) {
+    } catch {
       toast.error("Une erreur est survenue")
     } finally {
       setIsLoading(false)

@@ -1,5 +1,6 @@
 'use client'
 
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
@@ -236,7 +237,8 @@ export default function AssistantConversationPanel({
 
         {isLoading ? (
           <div className="flex justify-start">
-            <div className="rounded-[18px] rounded-bl-[10px] bg-[#f1f4f9] px-4 py-3 text-sm text-[#637089]">
+            <div className="inline-flex items-center gap-2 rounded-[18px] rounded-bl-[10px] bg-[#f1f4f9] px-4 py-3 text-sm text-[#637089]">
+              <Loading01MotionIcon active className="h-4 w-4 text-[#24bcb8]" size={16} />
               L assistant prepare sa reponse...
             </div>
           </div>

@@ -7,20 +7,20 @@ import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Bell,
   ChevronDown,
   ChevronRight,
   Headphones,
-  Heart,
-  Menu,
   Minus,
   Plus,
   Search,
-  ShoppingCart,
-  User,
-  X,
 } from 'lucide-react'
 
+import BellRingMotionIcon from '@/components/lottie/BellRingMotionIcon'
+import EcommerceCartHoverLottieIcon from '@/components/lottie/EcommerceCartHoverLottieIcon'
+import HeartMotionIcon from '@/components/lottie/HeartMotionIcon'
+import MenuNavLottieIcon from '@/components/lottie/MenuNavLottieIcon'
+import PlusMotionIcon from '@/components/lottie/PlusMotionIcon'
+import UserRoundMotionIcon from '@/components/lottie/UserRoundMotionIcon'
 import NotificationBell from '@/components/notifications/NotificationBell'
 import SearchOverlay from '@/components/search/SearchOverlay'
 import { CONTACT } from '@/lib/contact'
@@ -78,6 +78,117 @@ function getCategoryCardTeaser(node: NavCategoryNode) {
   return `Découvrez les références de ${node.name.toLowerCase()} et ouvrez la catégorie pour voir la suite.`
 }
 
+function NavbarCartTrigger({
+  cartBadgeCount,
+  onClick,
+}: {
+  cartBadgeCount: number
+  onClick: () => void
+}) {
+  const [isHovered, setIsHovered] = useState(false)
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsHovered(true)}
+      onBlur={() => setIsHovered(false)}
+      className="inline-flex h-12 min-w-[50px] items-center justify-center gap-2 rounded-[12px] px-3 text-sm font-bold text-white transition-colors hover:bg-white/6 sm:h-9 sm:rounded-[8px] sm:px-2.5 sm:text-xs"
+      aria-label="Panier"
+    >
+      <div className="relative inline-flex items-center justify-center">
+        <EcommerceCartHoverLottieIcon
+          active={isHovered}
+          className="h-5 w-5 sm:h-4 sm:w-4"
+        />
+        {cartBadgeCount > 0 ? (
+          <span className="absolute -right-2 -top-2 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#1ecfc4] px-1 text-[10px] font-black text-[#0d1b3e]">
+            {cartBadgeCount > 9 ? '9+' : cartBadgeCount}
+          </span>
+        ) : null}
+      </div>
+      <span className="hidden text-xs font-bold sm:inline">Panier</span>
+    </button>
+  )
+}
+
+function NavbarAccountTrigger({
+  href,
+  label,
+}: {
+  href: string
+  label: string
+}) {
+  const [isHovered, setIsHovered] = useState(false)
+
+  return (
+    <Link
+      href={href}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsHovered(true)}
+      onBlur={() => setIsHovered(false)}
+      className="inline-flex h-11 w-11 items-center justify-center rounded-[12px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:h-9 sm:w-auto sm:gap-2 sm:rounded-[8px] sm:px-2.5"
+    >
+      <UserRoundMotionIcon
+        active={isHovered}
+        className="h-5 w-5 sm:h-4 sm:w-4"
+      />
+      <span className="hidden text-xs font-bold sm:inline">{label}</span>
+    </Link>
+  )
+}
+
+function NavbarNotificationSigninTrigger() {
+  const [isHovered, setIsHovered] = useState(false)
+
+  return (
+    <Link
+      href="/auth/connexion"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsHovered(true)}
+      onBlur={() => setIsHovered(false)}
+      className="hidden h-9 w-9 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:inline-flex"
+      aria-label="Se connecter pour voir les notifications"
+    >
+      <BellRingMotionIcon
+        active={isHovered}
+        className="h-[18px] w-[18px]"
+        size={18}
+      />
+    </Link>
+  )
+}
+
+function NavbarWishlistTrigger({
+  href,
+}: {
+  href: string
+}) {
+  const [isHovered, setIsHovered] = useState(false)
+
+  return (
+    <Link
+      href={href}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsHovered(true)}
+      onBlur={() => setIsHovered(false)}
+      className="hidden h-9 w-9 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:inline-flex"
+      aria-label="Favoris"
+    >
+      <HeartMotionIcon
+        active={isHovered}
+        className="h-4 w-4"
+        size={16}
+      />
+    </Link>
+  )
+}
+
 export default function Navbar({
   initialCategoryRoots = [],
 }: {
@@ -97,6 +208,7 @@ export default function Navbar({
   const [mobileExpandedBranch, setMobileExpandedBranch] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [activeRootSlug, setActiveRootSlug] = useState<string | null>(null)
+  const [desktopMenuOpenByClick, setDesktopMenuOpenByClick] = useState(false)
   const megaCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const headerRef = useRef<HTMLDivElement | null>(null)
   const lastScrollY = useRef(0)
@@ -113,6 +225,7 @@ export default function Navbar({
 
   const closeMega = useCallback(() => {
     clearMegaCloseTimer()
+    setDesktopMenuOpenByClick(false)
     setActiveRootSlug(null)
   }, [clearMegaCloseTimer])
 
@@ -227,6 +340,7 @@ export default function Navbar({
   }, [activeRootSlug, closeMega])
 
   const roots = initialCategoryRoots.length > 0 ? initialCategoryRoots : FALLBACK_CATEGORY_ROOTS
+  const desktopMenuRootSlug = roots[0]?.slug ?? null
   const activeRoot = roots.find((root) => root.slug === activeRootSlug) ?? null
   const accountHref = isAuthenticated ? '/shop/profile' : '/auth/connexion'
   const wishlistHref = '/shop/wishlist'
@@ -257,6 +371,9 @@ export default function Navbar({
 
   const openMega = (slug: string) => {
     clearMegaCloseTimer()
+    if (slug !== desktopMenuRootSlug) {
+      setDesktopMenuOpenByClick(false)
+    }
     setActiveRootSlug(slug)
   }
 
@@ -289,7 +406,10 @@ export default function Navbar({
               className="inline-flex h-12 w-12 items-center justify-center rounded-[12px] bg-white/6 text-white transition-colors hover:bg-white/10 sm:h-11 sm:w-11 sm:rounded-[10px] lg:hidden"
               aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
             >
-              {mobileOpen ? <X className="h-[22px] w-[22px] sm:h-5 sm:w-5" /> : <Menu className="h-[22px] w-[22px] sm:h-5 sm:w-5" />}
+              <MenuNavLottieIcon
+                open={mobileOpen}
+                className="h-[22px] w-[22px] sm:h-5 sm:w-5"
+              />
             </button>
           
             <Link
@@ -339,46 +459,17 @@ export default function Navbar({
                 <NotificationBell />
               </div>
             ) : (
-              <Link
-                href="/auth/connexion"
-                className="hidden h-9 w-9 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:inline-flex"
-                aria-label="Se connecter pour voir les notifications"
-              >
-                <Bell size={18} />
-              </Link>
+              <NavbarNotificationSigninTrigger />
             )}
 
-            <Link
+            <NavbarAccountTrigger
               href={accountHref}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-[12px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:h-9 sm:w-auto sm:gap-2 sm:rounded-[8px] sm:px-2.5"
-            >
-              <User className="h-5 w-5 sm:h-4 sm:w-4" />
-              <span className="hidden text-xs font-bold sm:inline">{isAuthenticated ? 'Mon compte' : 'Connexion'}</span>
-            </Link>
+              label={isAuthenticated ? 'Mon compte' : 'Connexion'}
+            />
 
-            <Link
-              href={wishlistHref}
-              className="hidden h-9 w-9 items-center justify-center rounded-[8px] text-white transition-colors hover:bg-white/6 hover:text-[#7de8dc] sm:inline-flex"
-              aria-label="Favoris"
-            >
-              <Heart size={16} />
-            </Link>
+            <NavbarWishlistTrigger href={wishlistHref} />
 
-            <button
-              type="button"
-              onClick={toggleCart}
-              className="inline-flex h-12 min-w-[50px] items-center justify-center gap-2 rounded-[12px] px-3 text-sm font-bold text-white transition-colors hover:bg-white/6 sm:h-9 sm:rounded-[8px] sm:px-2.5 sm:text-xs"
-            >
-              <div className="relative inline-flex items-center justify-center">
-                <ShoppingCart className="h-5 w-5 sm:h-4 sm:w-4" />
-                {cartBadgeCount > 0 ? (
-                  <span className="absolute -right-2 -top-2 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#1ecfc4] px-1 text-[10px] font-black text-[#0d1b3e]">
-                    {cartBadgeCount > 9 ? '9+' : cartBadgeCount}
-                  </span>
-                ) : null}
-              </div>
-              <span className="hidden text-xs font-bold sm:inline">Panier</span>
-            </button>
+            <NavbarCartTrigger cartBadgeCount={cartBadgeCount} onClick={toggleCart} />
           </div>
         </div>
 
@@ -472,10 +563,27 @@ export default function Navbar({
             <button
               type="button"
               onMouseEnter={closeMega}
-              onClick={() => setActiveRootSlug((current) => (current ? null : roots[0]?.slug ?? null))}
+              onClick={() => {
+                if (!desktopMenuRootSlug) return
+
+                const isAlreadyOpen =
+                  desktopMenuOpenByClick && activeRootSlug === desktopMenuRootSlug
+
+                if (isAlreadyOpen) {
+                  closeMega()
+                  return
+                }
+
+                clearMegaCloseTimer()
+                setDesktopMenuOpenByClick(true)
+                setActiveRootSlug(desktopMenuRootSlug)
+              }}
               className="inline-flex h-8 items-center gap-2 rounded-[6px] pr-2  text-[13px] font-bold text-white transition-colors hover:bg-white/6"
             >
-              <Menu size={20} />
+              <MenuNavLottieIcon
+                open={desktopMenuOpenByClick && activeRootSlug === desktopMenuRootSlug}
+                className="h-5 w-5"
+              />
               Menu
             </button>
 
@@ -588,7 +696,7 @@ export default function Navbar({
                             className="inline-flex items-center justify-between rounded-md bg-[#0d1b3e] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1a2d5e]"
                           >
                             Voir tout {activeRoot.name}
-                            <ChevronRight size={16} />
+                            <PlusMotionIcon className="h-4 w-4" size={16} />
                           </Link>
                         </div>
                       </>
@@ -610,7 +718,7 @@ export default function Navbar({
                           className="mt-4 inline-flex items-center justify-between rounded-md bg-[#0d1b3e] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1a2d5e]"
                         >
                           Voir tout {activeRoot.name}
-                          <ChevronRight size={16} />
+                          <PlusMotionIcon className="h-4 w-4" size={16} />
                         </Link>
                       </>
                     )}

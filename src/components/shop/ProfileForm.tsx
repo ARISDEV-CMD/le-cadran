@@ -1,7 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
+import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
+import LogoutMotionIcon from '@/components/lottie/LogoutMotionIcon'
+import UserCheckMotionIcon from '@/components/lottie/UserCheckMotionIcon'
+import UserRoundPenMotionIcon from '@/components/lottie/UserRoundPenMotionIcon'
 import { cn } from '@/lib/utils'
 import { logoutAndRedirect } from '@/lib/auth-client'
 import PhoneInput from '@/components/ui/PhoneInput'
@@ -16,20 +20,55 @@ export default function ProfileForm({
   initialPhone: string
   email: string
 }) {
+  const initialInternationalPhone = useMemo(
+    () => parseStoredPhone(initialPhone).international,
+    [initialPhone]
+  )
   const [name, setName] = useState(initialName)
-  const [phone, setPhone] = useState(initialPhone)
+  const [savedName, setSavedName] = useState(initialName)
+  const [phone, setPhone] = useState(initialInternationalPhone)
+  const [savedPhone, setSavedPhone] = useState(initialInternationalPhone)
   const [loading, setLoading] = useState(false)
   const [phoneError, setPhoneError] = useState('')
+  const [isSaveHovered, setIsSaveHovered] = useState(false)
+  const [isLogoutHovered, setIsLogoutHovered] = useState(false)
+  const [showSaveSuccess, setShowSaveSuccess] = useState(false)
+  const [saveSuccessToken, setSaveSuccessToken] = useState(0)
+  const saveSuccessResetRef = useRef<number | null>(null)
 
   useEffect(() => {
-    const parsed = parseStoredPhone(initialPhone)
-    setPhone(parsed.international)
-  }, [initialPhone])
+    setName(initialName)
+    setSavedName(initialName)
+  }, [initialName])
+
+  useEffect(() => {
+    setPhone(initialInternationalPhone)
+    setSavedPhone(initialInternationalPhone)
+  }, [initialInternationalPhone])
+
+  const hasProfileChanges =
+    name.trim() !== savedName.trim() || phone !== savedPhone
+
+  useEffect(() => {
+    if (!hasProfileChanges || !showSaveSuccess) return
+    setShowSaveSuccess(false)
+  }, [hasProfileChanges, showSaveSuccess])
+
+  useEffect(() => {
+    return () => {
+      if (saveSuccessResetRef.current) {
+        window.clearTimeout(saveSuccessResetRef.current)
+      }
+    }
+  }, [])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (phone && phoneError) {
       toast.error(phoneError)
+      return
+    }
+    if (!hasProfileChanges) {
       return
     }
     setLoading(true)
@@ -42,6 +81,18 @@ export default function ProfileForm({
       const data = await res.json().catch(() => null)
       if (!res.ok) throw new Error(data?.error || 'Impossible de mettre à jour le profil')
       toast.success('Profil mis à jour')
+      setSavedName(name)
+      setSavedPhone(phone)
+      setShowSaveSuccess(true)
+      setSaveSuccessToken((current) => current + 1)
+
+      if (saveSuccessResetRef.current) {
+        window.clearTimeout(saveSuccessResetRef.current)
+      }
+
+      saveSuccessResetRef.current = window.setTimeout(() => {
+        setShowSaveSuccess(false)
+      }, 1800)
     } catch (err: any) {
       toast.error(err?.message ?? 'Erreur mise à jour du profil')
     } finally {
@@ -80,21 +131,49 @@ export default function ProfileForm({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-        <button type="submit" disabled={loading} className={cn('btn-gold w-full justify-center', loading && 'opacity-80')}>
+        <button
+          type="submit"
+          disabled={loading}
+          onMouseEnter={() => setIsSaveHovered(true)}
+          onMouseLeave={() => setIsSaveHovered(false)}
+          onFocus={() => setIsSaveHovered(true)}
+          onBlur={() => setIsSaveHovered(false)}
+          className={cn(
+            'btn-gold w-full justify-center',
+            (hasProfileChanges || showSaveSuccess) && 'gap-2',
+            loading && 'opacity-80'
+          )}
+        >
           {loading ? (
             <span className="flex items-center gap-2">
-              <span className="w-4 h-4 border-2 border-dark-700 border-t-transparent rounded-full animate-spin" />
+              <Loading01MotionIcon active className="h-4 w-4 text-dark-700" size={16} />
               Enregistrement…
             </span>
           ) : (
-            'Enregistrer'
+            <>
+              {showSaveSuccess ? (
+                <UserCheckMotionIcon
+                  active
+                  playToken={saveSuccessToken}
+                  className="h-4 w-4"
+                />
+              ) : hasProfileChanges ? (
+                <UserRoundPenMotionIcon active={isSaveHovered} className="h-4 w-4" />
+              ) : null}
+              {showSaveSuccess ? 'Enregistre' : 'Enregistrer'}
+            </>
           )}
         </button>
         <button
           type="button"
+          onMouseEnter={() => setIsLogoutHovered(true)}
+          onMouseLeave={() => setIsLogoutHovered(false)}
+          onFocus={() => setIsLogoutHovered(true)}
+          onBlur={() => setIsLogoutHovered(false)}
           onClick={() => void logoutAndRedirect('/')}
-          className="btn-outline w-full justify-center"
+          className="btn-outline w-full justify-center gap-2"
         >
+          <LogoutMotionIcon active={isLogoutHovered} className="h-4 w-4" />
           Se déconnecter
         </button>
       </div>
