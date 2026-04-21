@@ -1,6 +1,6 @@
 import ShopHomePage from './shop/page'
 
-export const revalidate = 300
+export const dynamic = 'force-dynamic'
 
 export default async function RootPage() {
   return <ShopHomePage />

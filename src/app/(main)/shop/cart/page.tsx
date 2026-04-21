@@ -1,5 +1,7 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import Trash2MotionIcon from '@/components/lottie/Trash2MotionIcon'
 import Image from 'next/image'
 import Link from 'next/link'

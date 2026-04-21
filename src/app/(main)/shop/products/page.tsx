@@ -30,7 +30,7 @@ const getBrands = unstable_cache(async () => {
 }, ['shop-products-brands'], { revalidate: 3600, tags: ['brands'] })
 
 export const metadata = { title: 'Catalogue - Le Cadran' }
-export const revalidate = 60
+export const dynamic = 'force-dynamic'
 
 const SHOP_PRODUCTS_HERO_IMAGE = '/images/banair/all_product.png'
 

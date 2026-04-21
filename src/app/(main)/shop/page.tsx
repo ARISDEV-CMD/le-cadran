@@ -20,7 +20,7 @@ import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG } from '@/lib/home-sections'
 import { cn, formatPrice, getDiscountPercent, getPreferredProductImageUrl } from '@/lib/utils'
 import StorefrontPromoPoster, { type StorefrontPromoPosterConfig } from '@/components/shop/StorefrontPromoPoster'
 
-export const revalidate = 300
+export const dynamic = 'force-dynamic'
 
 type ProductLite = {
   id: string

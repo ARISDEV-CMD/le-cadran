@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   description: 'Decouvrez toute notre collection de montres et bijoux de luxe.',
 }
 
-export const revalidate = 60
+export const dynamic = 'force-dynamic'
 
 async function getProducts(searchParams: Record<string, string | undefined>) {
   try {

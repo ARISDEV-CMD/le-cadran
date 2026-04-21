@@ -180,6 +180,7 @@ export default function ProductCard({
   const [showCartFeedback, setShowCartFeedback] = useState(false)
   const [cartFeedbackKey, setCartFeedbackKey] = useState(0)
   const [isCartHovered, setIsCartHovered] = useState(false)
+  const flatCartLabel = isOutOfStock ? 'Epuise' : showCartFeedback ? 'Ajoute' : 'Ajouter'
 
   const triggerCartFeedback = useCallback(() => {
     setShowCartFeedback(true)
@@ -437,11 +438,31 @@ export default function ProductCard({
               {flatBadgeLabel}
             </span>
 
-            {featured && (
-              <span className="shrink-0 whitespace-nowrap rounded bg-emerald px-1.5 py-[3px] text-[10px] font-extrabold text-white">
-                Nouveau
-              </span>
-            )}
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={isOutOfStock}
+              title={isOutOfStock ? 'Epuise' : 'Ajouter au panier'}
+              onMouseEnter={() => setIsCartHovered(true)}
+              onMouseLeave={() => setIsCartHovered(false)}
+              onFocus={() => setIsCartHovered(true)}
+              onBlur={() => setIsCartHovered(false)}
+              className={cn(
+                'relative z-30 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-[9px] font-black uppercase tracking-[0.12em] transition-all duration-200',
+                isOutOfStock
+                  ? 'cursor-not-allowed border-[#d9e0ea] bg-[#f4f6fa] text-[#91a0b4]'
+                  : 'border-[#d7e1ef] bg-[#f8fbff] text-[#10214a] hover:border-[#24bcb8]/45 hover:bg-[#eefcf9] hover:text-[#0d1b3e]'
+              )}
+            >
+              <EcommerceCartHoverLottieIcon
+                className="h-[13px] w-[13px] shrink-0 text-[#10214a]"
+                active={showCartFeedback || isCartHovered}
+                playToken={cartFeedbackKey}
+                tone="light"
+                size={13}
+              />
+              <span>{flatCartLabel}</span>
+            </button>
           </div>
         )}
 
@@ -526,7 +547,7 @@ export default function ProductCard({
                 onFocus={() => setIsCartHovered(true)}
                 onBlur={() => setIsCartHovered(false)}
                 className={cn(
-                  'relative w-full flex shrink-0 items-center justify-center gap-1.5 overflow-hidden border px-2.5 py-2 text-[11px] font-bold rounded-cadran-sm transition-all duration-200',
+                  'relative z-30 w-full flex shrink-0 items-center justify-center gap-1.5 overflow-hidden border px-2.5 py-2 text-[11px] font-bold rounded-cadran-sm transition-all duration-200',
                   isOutOfStock
                     ? 'border-[#d9e0ea] bg-grey-light text-grey cursor-not-allowed'
                     : isNeutral
