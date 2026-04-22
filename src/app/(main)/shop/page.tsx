@@ -134,7 +134,7 @@ function SectionHeader({
 
             <Link
               href={href}
-              className="inline-flex shrink-0 items-center gap-1 rounded-[10px] bg-white px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.16em] text-[#0d1b3e]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-[6px] bg-white px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.16em] text-[#0d1b3e]"
             >
               {cta}
               <PlusMotionIcon className="h-[13px] w-[13px]" size={13} />

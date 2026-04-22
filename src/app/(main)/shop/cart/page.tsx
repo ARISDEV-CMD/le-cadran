@@ -58,7 +58,7 @@ export default function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] pb-16 pt-18 sm:pb-20 sm:pt-24">
+    <div className="min-h-screen bg-[#f4f7fb] pb-16 pt-7 sm:pb-20 sm:pt-24">
       <div className="mx-auto max-w-6xl px-3 sm:px-4 md:px-8">
         <div className="py-5 sm:py-8">
           <p className="page-kicker mb-2">Mon panier</p>
