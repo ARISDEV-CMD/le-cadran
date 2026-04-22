@@ -6,6 +6,7 @@ import { useCart } from '@/hooks/useCart'
 import { formatPrice, getProductMainImage } from '@/lib/utils'
 import { X, Minus, Plus, ShoppingCart, ArrowRight, ShieldCheck, PackageCheck } from 'lucide-react'
 import Link from 'next/link'
+import ChevronRightIcon from '@/components/lottie/ChevronRightMotionIcon'
 import Image from 'next/image'
 import toast from 'react-hot-toast'
 
@@ -147,7 +148,19 @@ export default function CartDrawer() {
                 className="btn-gold flex w-full items-center justify-center gap-2 py-3.5 text-center text-[11px] uppercase tracking-widest group/btn sm:py-4"
               >
                 <span>Passer la commande</span>
-                <ArrowRight size={14} className="group-hover/btn:translate-x-1 transition-transform" />
+                <ChevronRightIcon
+                  size={14}
+                  isAnimated={false}
+                  animate={{
+                    x: [0, 4, 0],
+                    opacity: [1, 0.6, 1],
+                    transition: {
+                      duration: 0.8,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    },
+                  }}
+                />
               </Link>
               <button
                 onClick={closeCart}

@@ -78,29 +78,29 @@ export default function ProductCard({
   const metaLabel = (brand?.trim() || category || '').trim()
 
   // État pour le hint
-const [showHint, setShowHint] = useState(false);
-const cardRef = useRef<HTMLDivElement>(null);
+  const [showHint, setShowHint] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
-// Intersection Observer — joue une seule fois à l'entrée dans le viewport
-useEffect(() => {
-  const node = cardRef.current;
-  if (!node) return;
+  // Intersection Observer — joue une seule fois à l'entrée dans le viewport
+  useEffect(() => {
+    const node = cardRef.current;
+    if (!node) return;
 
-  const observer = new IntersectionObserver(
-    ([entry]) => {
-      if (entry.isIntersecting) {
-        setShowHint(true);
-        // Cache après 1.8s (durée de l'animation)
-        setTimeout(() => setShowHint(false), 1800);
-        observer.disconnect(); // une seule fois
-      }
-    },
-    { threshold: 0.5 } // 50% de la carte visible
-  );
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShowHint(true);
+          // Cache après 1.8s (durée de l'animation)
+          setTimeout(() => setShowHint(false), 1800);
+          observer.disconnect(); // une seule fois
+        }
+      },
+      { threshold: 0.5 } // 50% de la carte visible
+    );
 
-  observer.observe(node);
-  return () => observer.disconnect();
-}, []);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const teaser =
     description?.replace(/\s+/g, ' ').trim() ||
@@ -278,21 +278,21 @@ useEffect(() => {
 
   return (
     <motion.div
-    ref={cardRef}
+      ref={cardRef}
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-10px' }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
-     className={cn(
-  'bg-white relative flex flex-col overflow-hidden cursor-pointer group transform-gpu transition-all duration-300 ease-out',
-  isNavigating && 'scale-[0.99] opacity-90',
-  flat
-    ? 'border-0 shadow-none'
-    : isNeutral
-      ? 'rounded-lg border border-[#e2e8f0] shadow-none hover:-translate-y-0.5 hover:border-[#cbd6e2]'
-      : 'ring-1 ring-black/[0.06] shadow-[0_4px_20px_rgba(0,0,0,0.09)] hover:-translate-y-1 hover:ring-black/[0.08] hover:shadow-[0_8px_28px_rgba(0,0,0,0.13)]',
-  featured && !flat && (isNeutral ? 'ring-1 ring-[#24bcb8]/15' : 'ring-1 ring-gold-cadran/20')
-)}
+      className={cn(
+        'bg-white relative flex flex-col overflow-hidden cursor-pointer group transform-gpu transition-all duration-300 ease-out',
+        isNavigating && 'scale-[0.99] opacity-90',
+        flat
+          ? 'border-0 shadow-none'
+          : isNeutral
+            ? 'rounded-lg border border-[#e2e8f0] shadow-none hover:-translate-y-0.5 hover:border-[#cbd6e2]'
+            : 'ring-1 ring-black/[0.06] shadow-[0_4px_20px_rgba(0,0,0,0.09)] hover:-translate-y-1 hover:ring-black/[0.08] hover:shadow-[0_8px_28px_rgba(0,0,0,0.13)]',
+        featured && !flat && (isNeutral ? 'ring-1 ring-[#24bcb8]/15' : 'ring-1 ring-gold-cadran/20')
+      )}
       style={{ fontFamily: 'var(--font-dm)' }}
       onMouseEnter={handlePrefetch}
       onFocusCapture={handlePrefetch}
@@ -323,7 +323,7 @@ useEffect(() => {
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-border-cadran/20 to-transparent bg-[length:200%_100%] animate-shimmer" />
               <div className="relative h-[40%] w-[40%] max-h-24 max-w-24">
                 <div className="absolute inset-0 rounded-full bg-[#24bcb8]/8 blur-2xl" />
-                
+
                 <Image
                   src="/logo/default-monochrome.svg"
                   alt=""
@@ -437,6 +437,7 @@ useEffect(() => {
           </>
         )}
         <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsLightboxOpen(true); }} className="absolute right-2 top-2 z-40 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#0d1b3e] shadow-[0_4px_12px_rgba(15,23,42,0.12)] transition-all hover:scale-[1.1] hover:bg-white active:scale-95 sm:h-10 sm:w-10" aria-label="Agrandir l`'image"><ZoomIcon className="h-4 w-4" /></button>
+        <TapHintOverlay visible={showHint} />
       </div>
 
       {/* Removed absolute badges from image top-left */}
@@ -445,28 +446,31 @@ useEffect(() => {
         <h3 className="text-sm font-semibold text-gray-900 mt-2 leading-snug line-clamp-2">
           {name}
         </h3>
-        
-        <div className="flex items-center gap-1 mt-1">
-          <StarRating 
-            rating={mockRating.rating} 
-            reviewCount={mockRating.count} 
-            size={12} 
-            className=""
+
+        {/* Stars + badge % sur la même ligne */}
+        <div className="flex items-center gap-2 mt-1 justify-between">
+          <StarRating
+            rating={mockRating.rating}
+            reviewCount={mockRating.count}
+            size={12}
           />
+          {discount > 0 && (
+            <span className="text-[10px] font-semibold text-red-500 bg-red-50 px-1.5 py-0.5">
+              -{discount}%
+            </span>
+          )}
         </div>
 
-        <div className="mt-auto pt-1 flex flex-col pb-2 sm:pb-3">
-          <div className="flex items-baseline gap-2 mt-3">
-            <span className="text-lg font-bold text-gray-900">{formatPrice(price)}</span>
-            {comparePrice && comparePrice > price && (
-              <span className="text-sm text-gray-400 line-through">{formatPrice(comparePrice)}</span>
-            )}
-            {discount > 0 && (
-              <span className="text-xs font-semibold text-red-500 bg-red-50 px-1.5 py-0.5 rounded">
-                -{discount}%
-              </span>
-            )}
-          </div>
+        {/* Prix + prix barré uniquement */}
+        <div className="flex items-baseline gap-2 mt-3 justify-between">
+          <span className="text-base sm:text-lg font-bold text-gray-900 whitespace-nowrap">
+            {formatPrice(price)}
+          </span>
+          {comparePrice && comparePrice > price && (
+            <span className="text-base sm:text-lg text-gray-500 line-through whitespace-nowrap">
+              {formatPrice(comparePrice)}
+            </span>
+          )}
         </div>
       </div>
 

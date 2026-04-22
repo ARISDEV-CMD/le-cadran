@@ -275,7 +275,7 @@ export default function Footer() {
         ))}
       </div>
 
-      <div className="hidden border-t border-[#e7edf5] lg:block">
+      {/* <div className="hidden border-t border-[#e7edf5] lg:block">
         <div className="mx-auto grid max-w-[1320px] gap-4 px-4 py-6 sm:px-6 xl:grid-cols-[1.15fr_1.15fr_1fr_auto]">
           <a
             href={`https://wa.me/${CONTACT.whatsappDigits}`}
@@ -332,7 +332,7 @@ export default function Footer() {
         <div className="mx-auto flex max-w-[1320px] flex-col gap-3 px-1.5 py-5 text-xs text-[#65718a] sm:px-6 md:flex-row md:items-center md:justify-between">
           <p>Copyright {new Date().getFullYear()} Le Cadran. Tous droits reserves.</p>
         </div>
-      </div>
+      </div> */}
     </footer>
   )
 }
