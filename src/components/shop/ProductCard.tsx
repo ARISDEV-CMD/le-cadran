@@ -455,7 +455,7 @@ export default function ProductCard({
             size={12}
           />
           {discount > 0 && (
-            <span className="text-[10px] font-semibold text-red-500 bg-red-50 px-1.5 py-0.5">
+            <span className="text-[10px] font-semibold rounded-[5px] text-white bg-red-500 px-1.5 py-0.5">
               -{discount}%
             </span>
           )}
