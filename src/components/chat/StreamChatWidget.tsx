@@ -175,7 +175,7 @@ export default function StreamChatWidget() {
       {!isOpen && (
         <div className="fixed bottom-20 right-4 z-[60] flex items-center gap-3 sm:bottom-6 sm:right-6">
           {/* Bulle d'attention */}
-          {showTooltip && (
+          {/* {showTooltip && (
             <div className="relative animate-bounce">
               <div className="relative rounded-2xl bg-white px-4 py-3 text-xs font-bold text-[#0d1b3e] shadow-[0_8px_30px_rgb(0,0,0,0.16)] border border-[#0f8f85]/20 flex items-center gap-2">
                 <MessageSquare size={14} className="shrink-0 text-[#0f8f85]" />
@@ -190,7 +190,7 @@ export default function StreamChatWidget() {
                 <X size={10} />
               </button>
             </div>
-          )}
+          )} */}
 
           <button
             onClick={() => setIsOpen(true)}
