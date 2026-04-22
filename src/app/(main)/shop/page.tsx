@@ -98,7 +98,7 @@ function SectionHeader({
 }) {
   return (
     <div className="mb-2 flex flex-col gap-4">
-      <div className="hidden rounded-[14px] bg-[#0d1b3e] px-4 py-3 lg:flex lg:items-center lg:justify-between">
+      <div className="hidden rounded-[7px] bg-[#0d1b3e] px-4 py-3 lg:flex lg:items-center lg:justify-between">
         <div className="relative min-w-0">
           <div className="flex items-center gap-3">
             <h2 className="truncate font-playfair text-[1.75rem] font-bold text-white xl:text-[1.95rem]">
@@ -366,7 +366,7 @@ export default async function ShopHomePage() {
   const latestProducts = await getLatestProducts()
 
   const featuredCards = featuredProducts.map(mapProductCard)
-  const featuredShowcaseCards = featuredCards.slice(0, 5)
+  const featuredShowcaseCards = featuredCards.slice(0, 4)
   const homeSelectionCards = homeSelectionProducts.map(mapProductCard)
   const promoCards = promoProducts.map(mapProductCard)
   const spotlightCards = spotlightProducts.map(mapProductCard)
@@ -688,13 +688,13 @@ export default async function ShopHomePage() {
                 cta="Voir tout"
               />
 
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2.5 lg:hidden lg:grid-cols-5 xl:gap-3">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2.5 lg:hidden lg:grid-cols-4 xl:gap-3">
                 {featuredShowcaseCards.map((product) => (
                   <ProductCard key={product.id} {...product} flat />
                 ))}
               </div>
 
-              <div className="hidden lg:grid lg:grid-cols-[232px_repeat(5,minmax(0,1fr))] lg:items-stretch lg:gap-2 xl:grid-cols-[258px_repeat(5,minmax(0,1fr))]">
+              <div className="hidden lg:grid lg:grid-cols-[232px_repeat(4,minmax(0,1fr))] lg:items-stretch lg:gap-2 xl:grid-cols-[258px_repeat(4,minmax(0,1fr))]">
                 <StorefrontPromoPoster poster={EDITORIAL_POSTERS[0]} matchCardHeight className="h-full self-stretch" />
 
                 {featuredShowcaseCards.map((product) => (

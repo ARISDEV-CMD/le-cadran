@@ -18,6 +18,8 @@ import { cn, formatPrice, getDiscountPercent } from '@/lib/utils'
 import { motion } from 'framer-motion'
 import ImageLightbox, { ZoomIcon } from './ImageLightbox'
 import StarRating, { getMockRating } from './StarRating'
+import { ShoppingCartIcon } from '../lottie/EcommerceBuyHoverLottieIcon'
+import TapHintOverlay from '../ui/TapHintOverlay'
 
 interface ProductCardProps {
   id: string
@@ -74,6 +76,31 @@ export default function ProductCard({
   const isNeutral = tone === 'neutral'
   const flatBadgeLabel = (brand?.trim() || category || 'Le Cadran').trim()
   const metaLabel = (brand?.trim() || category || '').trim()
+
+  // État pour le hint
+const [showHint, setShowHint] = useState(false);
+const cardRef = useRef<HTMLDivElement>(null);
+
+// Intersection Observer — joue une seule fois à l'entrée dans le viewport
+useEffect(() => {
+  const node = cardRef.current;
+  if (!node) return;
+
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (entry.isIntersecting) {
+        setShowHint(true);
+        // Cache après 1.8s (durée de l'animation)
+        setTimeout(() => setShowHint(false), 1800);
+        observer.disconnect(); // une seule fois
+      }
+    },
+    { threshold: 0.5 } // 50% de la carte visible
+  );
+
+  observer.observe(node);
+  return () => observer.disconnect();
+}, []);
 
   const teaser =
     description?.replace(/\s+/g, ' ').trim() ||
@@ -251,20 +278,21 @@ export default function ProductCard({
 
   return (
     <motion.div
+    ref={cardRef}
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-10px' }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
-      className={cn(
-        'bg-white relative flex flex-col overflow-hidden cursor-pointer group transform-gpu transition-all duration-300 ease-out',
-        isNavigating && 'scale-[0.99] opacity-90',
-        flat
-          ? 'bg-white border-0 shadow-none'
-          : isNeutral
-            ? 'rounded-lg border border-[#e2e8f0] shadow-none hover:-translate-y-0.5 hover:border-[#cbd6e2]'
-            : 'rounded-lg bg-white border border-border-cadran shadow-sm hover:shadow-md hover:-translate-y-1',
-        featured && !flat && (isNeutral ? 'ring-1 ring-[#24bcb8]/15' : 'ring-1 ring-gold-cadran/20')
-      )}
+     className={cn(
+  'bg-white relative flex flex-col overflow-hidden cursor-pointer group transform-gpu transition-all duration-300 ease-out',
+  isNavigating && 'scale-[0.99] opacity-90',
+  flat
+    ? 'border-0 shadow-none'
+    : isNeutral
+      ? 'rounded-lg border border-[#e2e8f0] shadow-none hover:-translate-y-0.5 hover:border-[#cbd6e2]'
+      : 'ring-1 ring-black/[0.06] shadow-[0_4px_20px_rgba(0,0,0,0.09)] hover:-translate-y-1 hover:ring-black/[0.08] hover:shadow-[0_8px_28px_rgba(0,0,0,0.13)]',
+  featured && !flat && (isNeutral ? 'ring-1 ring-[#24bcb8]/15' : 'ring-1 ring-gold-cadran/20')
+)}
       style={{ fontFamily: 'var(--font-dm)' }}
       onMouseEnter={handlePrefetch}
       onFocusCapture={handlePrefetch}
@@ -295,6 +323,7 @@ export default function ProductCard({
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-border-cadran/20 to-transparent bg-[length:200%_100%] animate-shimmer" />
               <div className="relative h-[40%] w-[40%] max-h-24 max-w-24">
                 <div className="absolute inset-0 rounded-full bg-[#24bcb8]/8 blur-2xl" />
+                
                 <Image
                   src="/logo/default-monochrome.svg"
                   alt=""
@@ -336,6 +365,7 @@ export default function ProductCard({
                 </div>
               </div>
             </div>
+            <TapHintOverlay visible={showHint} />
             {availableImageUrls.map((url, index) => (
               <Image
                 key={url}
@@ -409,164 +439,34 @@ export default function ProductCard({
         <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsLightboxOpen(true); }} className="absolute right-2 top-2 z-40 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#0d1b3e] shadow-[0_4px_12px_rgba(15,23,42,0.12)] transition-all hover:scale-[1.1] hover:bg-white active:scale-95 sm:h-10 sm:w-10" aria-label="Agrandir l`'image"><ZoomIcon className="h-4 w-4" /></button>
       </div>
 
-      <div className="absolute left-2 top-2 z-40 flex max-w-[42%] flex-col gap-1 sm:left-2.5 sm:top-2.5 sm:max-w-none">
-        {discount > 0 && (
-          <span className="w-fit rounded bg-ruby px-1 py-[2px] text-[8px] font-extrabold text-white sm:px-1.5 sm:py-[3px] sm:text-[10px]">
-            -{discount}%
-          </span>
-        )}
-        {isOutOfStock && (
-          <span className="w-fit rounded bg-grey px-1 py-[2px] text-[8px] font-extrabold text-white sm:px-1.5 sm:py-[3px] sm:text-[10px]">
-            Epuise
-          </span>
-        )}
-        {isLowStock && !isOutOfStock && (
-          <span className="w-fit rounded bg-amber px-1 py-[2px] text-[8px] font-extrabold text-midnight sm:px-1.5 sm:py-[3px] sm:text-[10px]">
-            <span className="sm:hidden">Stock bas</span>
-            <span className="hidden sm:inline">Dernieres pieces</span>
-          </span>
-        )}
-      </div>
+      {/* Removed absolute badges from image top-left */}
 
       <div className={cn('flex flex-1 flex-col p-2 sm:p-2.5', flat ? 'pt-1' : '')}>
-        {flat && (
-          <div className="mb-1 flex flex-nowrap items-center justify-between gap-2">
-            <span
-              className="max-w-[118px] flex-1 truncate whitespace-nowrap rounded bg-[#10214a] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white"
-              title={flatBadgeLabel}
-            >
-              {flatBadgeLabel}
-            </span>
+        <h3 className="text-sm font-semibold text-gray-900 mt-2 leading-snug line-clamp-2">
+          {name}
+        </h3>
+        
+        <div className="flex items-center gap-1 mt-1">
+          <StarRating 
+            rating={mockRating.rating} 
+            reviewCount={mockRating.count} 
+            size={12} 
+            className=""
+          />
+        </div>
 
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              disabled={isOutOfStock}
-              title={isOutOfStock ? 'Epuise' : 'Ajouter au panier'}
-              onMouseEnter={() => setIsCartHovered(true)}
-              onMouseLeave={() => setIsCartHovered(false)}
-              onFocus={() => setIsCartHovered(true)}
-              onBlur={() => setIsCartHovered(false)}
-              className={cn(
-                'relative z-30 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-[9px] font-black uppercase tracking-[0.12em] transition-all duration-200',
-                isOutOfStock
-                  ? 'cursor-not-allowed border-[#d9e0ea] bg-[#f4f6fa] text-[#91a0b4]'
-                  : 'border-[#d7e1ef] bg-[#f8fbff] text-[#10214a] hover:border-[#24bcb8]/45 hover:bg-[#eefcf9] hover:text-[#0d1b3e]'
-              )}
-            >
-              <EcommerceCartHoverLottieIcon
-                className="h-[13px] w-[13px] shrink-0 text-[#10214a]"
-                active={showCartFeedback || isCartHovered}
-                playToken={cartFeedbackKey}
-                tone="light"
-                size={13}
-              />
-              <span>{flatCartLabel}</span>
-            </button>
-          </div>
-        )}
-
-        {(metaLabel || featured) && !flat && (
-          <div className="mb-1 flex flex-nowrap items-center justify-between gap-2">
-            <p
-              className={cn(
-                'min-w-0 flex-1 truncate whitespace-nowrap text-[10px] font-bold tracking-[1.5px] uppercase',
-                isNeutral ? 'text-[#0f8f85]' : 'text-gold-cadran'
-              )}
-              title={metaLabel || undefined}
-            >
-              {metaLabel}
-            </p>
-
-            {featured && (
-              <span className="shrink-0 whitespace-nowrap rounded bg-emerald px-1.5 py-[3px] text-[10px] font-extrabold text-white">
-                Nouveau
+        <div className="mt-auto pt-1 flex flex-col pb-2 sm:pb-3">
+          <div className="flex items-baseline gap-2 mt-3">
+            <span className="text-lg font-bold text-gray-900">{formatPrice(price)}</span>
+            {comparePrice && comparePrice > price && (
+              <span className="text-sm text-gray-400 line-through">{formatPrice(comparePrice)}</span>
+            )}
+            {discount > 0 && (
+              <span className="text-xs font-semibold text-red-500 bg-red-50 px-1.5 py-0.5 rounded">
+                -{discount}%
               </span>
             )}
           </div>
-        )}
-
-        <h3
-          className={cn(
-            'mb-1.5 line-clamp-2 leading-snug transition-colors',
-            isNeutral ? 'hover:text-[#0f8f85]' : 'hover:text-gold-cadran',
-            flat ? 'text-[13px] font-medium text-[#333] sm:text-sm' : 'text-sm font-bold text-midnight'
-          )}
-        >
-          {name}
-        </h3>
-
-        <StarRating 
-          rating={mockRating.rating} 
-          reviewCount={mockRating.count} 
-          size={12} 
-          className="mb-2"
-        />
-
-        {flat ? (
-          <p className="mb-1 min-h-[1rem] overflow-hidden break-words text-[10px] leading-[1.3] text-[#55627a] line-clamp-1 sm:mb-1.5 sm:min-h-[2.6rem] sm:text-[10.5px] sm:line-clamp-2">
-            {teaser}
-          </p>
-        ) : (
-          <p className="line-clamp-2 break-words text-[11.5px] leading-[1.35rem] text-[#55627a]">
-            {teaser}
-          </p>
-        )}
-
-        <div className="mt-auto pt-1 flex flex-col">
-          <div className="flex items-baseline gap-2">
-            <p className={cn('text-midnight', flat ? 'text-[1rem] font-black sm:text-xl' : 'font-playfair text-lg font-extrabold')}>
-              {formatPrice(price)}
-            </p>
-            {comparePrice && comparePrice > price && (
-              <p className="text-[10px] text-[#74819a] line-through sm:text-xs">{formatPrice(comparePrice)}</p>
-            )}
-          </div>
-
-          {flat ? (
-            <div className="mt-1.5 hidden flex-col gap-1 text-[11px] text-[#55627a] sm:flex">
-              <p className="font-medium text-[12px]">
-                MOQ: 1 piece <span className="ml-1 text-[#7e889d] font-normal">{Math.floor(Math.random() * 450) + 50} vendus</span>
-              </p>
-              <div className="flex items-center gap-2 mt-0.5">
-                {/* <span className="flex items-center gap-0.5 text-[#00a650] font-bold">
-                  <ShieldCheck size={12} fill="#00a650" className="text-white" />
-                  Verified
-                </span>
-                <span className="text-[#7e889d]">. {Math.floor(Math.random() * 8) + 1} an . CN</span> */}
-              </div>
-            </div>
-          ) : (
-            <div className="mt-2.5">
-              <button
-                onClick={handleAddToCart}
-                disabled={isOutOfStock}
-                title={isOutOfStock ? 'Epuise' : 'Ajouter au panier'}
-                onMouseEnter={() => setIsCartHovered(true)}
-                onMouseLeave={() => setIsCartHovered(false)}
-                onFocus={() => setIsCartHovered(true)}
-                onBlur={() => setIsCartHovered(false)}
-                className={cn(
-                  'relative z-30 w-full flex shrink-0 items-center justify-center gap-1.5 overflow-hidden border px-2.5 py-2 text-[11px] font-bold rounded-cadran-sm transition-all duration-200',
-                  isOutOfStock
-                    ? 'border-[#d9e0ea] bg-grey-light text-grey cursor-not-allowed'
-                    : isNeutral
-                      ? 'border-[#314675] bg-[#0d1b3e] text-white hover:border-[#466092] hover:bg-[#162654] hover:scale-[1.02]'
-                      : 'border-[#314675] bg-midnight text-gold-cadran hover:border-[#4c6da5] hover:bg-midnight-light hover:scale-[1.04]'
-                )}
-              >
-                <EcommerceCartHoverLottieIcon
-                  className="relative z-10 h-4 w-4 shrink-0"
-                  active={showCartFeedback || isCartHovered}
-                  playToken={cartFeedbackKey}
-                  tone={isNeutral ? 'light' : 'gold'}
-                />
-                <span className="relative z-10 hidden sm:inline lg:hidden xl:inline">
-                  {isOutOfStock ? 'Epuise' : showCartFeedback ? 'Ajoute' : '+ Panier'}
-                </span>
-              </button>
-            </div>
-          )}
         </div>
       </div>
 
@@ -577,6 +477,26 @@ export default function ProductCard({
         initialIndex={currentImageIndex}
         productName={name}
       />
+
+      {/* Hover Overlay Button */}
+      <button
+        type="button"
+        onClick={handleAddToCart}
+        disabled={isOutOfStock}
+        title={isOutOfStock ? 'Epuisé' : 'Ajouter au panier'}
+        onMouseEnter={() => setIsCartHovered(true)}
+        onMouseLeave={() => setIsCartHovered(false)}
+        className="absolute inset-x-0 bottom-0 z-50 translate-y-[101%] group-hover:translate-y-0 transition-transform duration-300 bg-[#0d1b3e] hover:bg-[#24bcb8] text-white text-[11px] sm:text-xs font-bold tracking-[0.15em] uppercase text-center py-3 sm:py-3.5 flex items-center justify-center gap-2"
+      >
+        <ShoppingCartIcon
+          className={cn('shrink-0 transition-colors', isOutOfStock ? 'text-white/60' : 'text-white')}
+          active={showCartFeedback || isCartHovered}
+          playToken={cartFeedbackKey}
+          tone="light"
+          size={16}
+        />
+        {isOutOfStock ? 'Epuisé' : showCartFeedback ? 'Ajouté' : 'Ajouter au panier'}
+      </button>
     </motion.div>
   )
 }

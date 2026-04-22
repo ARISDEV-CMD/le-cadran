@@ -46,7 +46,7 @@ export default function HorizontalProductRow({
 
   return (
     <div className="min-w-0">
-      {title ? <h2 className="mb-3 hidden font-playfair text-xl font-bold text-midnight lg:block sm:text-2xl">{title}</h2> : null}
+      {/* {title ? <h2 className="mb-3 hidden font-playfair text-xl font-bold text-midnight lg:block sm:text-2xl">{title}</h2> : null} */}
 
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-3 lg:hidden">
         {products.map((product) => (
@@ -63,7 +63,7 @@ export default function HorizontalProductRow({
               {products.map((product) => (
                 <div
                   key={product.id}
-                  className="min-w-[188px] flex-[0_0_188px] xl:min-w-[calc(20%-10px)] xl:flex-[0_0_calc(20%-10px)]"
+                  className="min-w-[220px] flex-[0_0_220px] xl:min-w-[calc(25%-6px)] xl:flex-[0_0_calc(25%-6px)]"
                 >
                   <ProductCard {...product} flat />
                 </div>
@@ -77,7 +77,7 @@ export default function HorizontalProductRow({
             {products.map((product) => (
               <div
                 key={product.id}
-                className="min-w-[188px] flex-[0_0_188px] xl:min-w-[calc(20%-10px)] xl:flex-[0_0_calc(20%-10px)]"
+                className="min-w-[220px] flex-[0_0_220px] xl:min-w-[calc(25%-6px)] xl:flex-[0_0_calc(25%-6px)]"
               >
                 <ProductCard {...product} flat />
               </div>

@@ -29,7 +29,7 @@ export default function ScrollToTopButton() {
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       aria-label="Retour en haut"
       className={cn(
-        'fixed bottom-36 right-20 z-[85] inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#dfe6f2] bg-white text-[#0d1b3e] shadow-[0_10px_24px_rgba(13,27,62,0.14)] transition-all duration-300 hover:border-[#24bcb8] hover:text-[#0f8f85] sm:bottom-24 sm:right-24',
+        'fixed bottom-36 left-5 z-[85] inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#dfe6f2] bg-white text-[#0d1b3e] shadow-[0_10px_24px_rgba(13,27,62,0.14)] transition-all duration-300 hover:border-[#24bcb8] hover:text-[#0f8f85] sm:bottom-24 sm:left-6',
         visible
           ? 'translate-y-0 opacity-100'
           : 'pointer-events-none translate-y-3 opacity-0'
