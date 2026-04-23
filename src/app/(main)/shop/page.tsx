@@ -15,12 +15,11 @@ import type { Gender } from '@prisma/client'
 
 import { prisma } from '@/lib/prisma'
 import { CONTACT } from '@/lib/contact'
-import ProductCard from '@/components/shop/ProductCard'
 import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG } from '@/lib/home-sections'
 import { cn, formatPrice, getDiscountPercent, getPreferredProductImageUrl } from '@/lib/utils'
 import StorefrontPromoPoster, { type StorefrontPromoPosterConfig } from '@/components/shop/StorefrontPromoPoster'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 300
 
 type ProductLite = {
   id: string
@@ -366,7 +365,6 @@ export default async function ShopHomePage() {
   const latestProducts = await getLatestProducts()
 
   const featuredCards = featuredProducts.map(mapProductCard)
-  const featuredShowcaseCards = featuredCards.slice(0, 4)
   const homeSelectionCards = homeSelectionProducts.map(mapProductCard)
   const promoCards = promoProducts.map(mapProductCard)
   const spotlightCards = spotlightProducts.map(mapProductCard)
@@ -688,19 +686,13 @@ export default async function ShopHomePage() {
                 cta="Voir tout"
               />
 
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2.5 lg:hidden lg:grid-cols-4 xl:gap-3">
-                {featuredShowcaseCards.map((product) => (
-                  <ProductCard key={product.id} {...product} flat />
-                ))}
-              </div>
-
-              <div className="hidden lg:grid lg:grid-cols-[232px_repeat(4,minmax(0,1fr))] lg:items-stretch lg:gap-2 xl:grid-cols-[258px_repeat(4,minmax(0,1fr))]">
-                <StorefrontPromoPoster poster={EDITORIAL_POSTERS[0]} matchCardHeight className="h-full self-stretch" />
-
-                {featuredShowcaseCards.map((product) => (
-                  <ProductCard key={product.id} {...product} flat />
-                ))}
-              </div>
+              <HorizontalProductRow
+                title=""
+                products={featuredCards}
+                desktopLead={EDITORIAL_POSTERS[0]}
+                autoScrollOnView
+                mobileLimit={4}
+              />
 
               <div className="py-6 sm:hidden">
                 {/* <div className="mb-4 sm:mb-5">
@@ -740,7 +732,7 @@ export default async function ShopHomePage() {
                       cta="Voir les promos"
                     />
                   </div>
-                  <HorizontalProductRow title="" products={promoCards} desktopLead={EDITORIAL_POSTERS[1]} />
+                  <HorizontalProductRow title="" products={promoCards} desktopLead={EDITORIAL_POSTERS[1]} autoScrollOnView />
                   <div className="mt-4 md:hidden">
                     <MobilePromoCarousel />
                   </div>
@@ -776,7 +768,7 @@ export default async function ShopHomePage() {
                 description="Classement automatique basé sur les commandes confirmées, en préparation, expédiées ou livrées."
                 href="/catalogue"
               />
-              <HorizontalProductRow title="" products={topSellingCards} desktopLead={EDITORIAL_POSTERS[2]} />
+              <HorizontalProductRow title="" products={topSellingCards} desktopLead={EDITORIAL_POSTERS[2]} autoScrollOnView />
             </div>
           ) : null}
 

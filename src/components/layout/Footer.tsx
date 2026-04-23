@@ -6,6 +6,7 @@ import { CONTACT } from '@/lib/contact'
 import MapPinCheckMotionIcon from '@/components/lottie/MapPinCheckMotionIcon'
 import MessageCircleMotionIcon from '@/components/lottie/MessageCircleMotionIcon'
 import MailMotionIcon from '@/components/lottie/MailMotionIcon'
+import FooterLeadForm from '@/components/layout/FooterLeadForm'
 
 const PRIMARY_LOGO_SRC = '/logo/default-monochrome.svg'
 
@@ -273,6 +274,10 @@ export default function Footer() {
             </div>
           </div>
         ))}
+
+        <div className="lg:col-start-3 lg:col-span-2 lg:-mt-16">
+          <FooterLeadForm />
+        </div>
       </div>
 
       {/* <div className="hidden border-t border-[#e7edf5] lg:block">

@@ -2,7 +2,7 @@
 
 import ChevronLeftMotionIcon from '@/components/lottie/ChevronLeftMotionIcon'
 import ChevronRightMotionIcon from '@/components/lottie/ChevronRightMotionIcon'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import useEmblaCarousel from 'embla-carousel-react'
 import { cn } from '@/lib/utils'
 import ProductCard from './ProductCard'
@@ -12,12 +12,18 @@ interface HorizontalProductRowProps {
   title?: string
   products: any[]
   desktopLead?: StorefrontPromoPosterConfig
+  autoScrollOnView?: boolean
+  autoScrollIntervalMs?: number
+  mobileLimit?: number
 }
 
 export default function HorizontalProductRow({
-  title = '',
+  title: _title = '',
   products,
   desktopLead,
+  autoScrollOnView = false,
+  autoScrollIntervalMs = 3200,
+  mobileLimit,
 }: HorizontalProductRowProps) {
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: 'start',
@@ -26,6 +32,11 @@ export default function HorizontalProductRow({
   })
   const [canPrev, setCanPrev] = useState(false)
   const [canNext, setCanNext] = useState(false)
+  const [isDesktopViewport, setIsDesktopViewport] = useState(false)
+  const [isInView, setIsInView] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const autoScrollDirectionRef = useRef<1 | -1>(1)
+  const mobileProducts = mobileLimit ? products.slice(0, mobileLimit) : products
 
   const onSelect = useCallback(() => {
     if (!emblaApi) return
@@ -44,12 +55,78 @@ export default function HorizontalProductRow({
     }
   }, [emblaApi, onSelect])
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const mediaQuery = window.matchMedia('(min-width: 1024px)')
+    const handleChange = () => setIsDesktopViewport(mediaQuery.matches)
+
+    handleChange()
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handleChange)
+      return () => mediaQuery.removeEventListener('change', handleChange)
+    }
+
+    mediaQuery.addListener(handleChange)
+    return () => mediaQuery.removeListener(handleChange)
+  }, [])
+
+  useEffect(() => {
+    if (!autoScrollOnView || !isDesktopViewport) {
+      setIsInView(false)
+      return
+    }
+
+    const node = rootRef.current
+    if (!node) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.35)
+      },
+      { threshold: [0.2, 0.35, 0.6] }
+    )
+
+    observer.observe(node)
+
+    return () => observer.disconnect()
+  }, [autoScrollOnView, isDesktopViewport])
+
+  useEffect(() => {
+    if (!emblaApi || !autoScrollOnView || !isDesktopViewport || !isInView) return
+
+    const autoplay = window.setInterval(() => {
+      if (!emblaApi.canScrollNext() && !emblaApi.canScrollPrev()) return
+
+      if (autoScrollDirectionRef.current === 1) {
+        if (emblaApi.canScrollNext()) {
+          emblaApi.scrollNext()
+          return
+        }
+
+        autoScrollDirectionRef.current = -1
+        emblaApi.scrollPrev()
+        return
+      }
+
+      if (emblaApi.canScrollPrev()) {
+        emblaApi.scrollPrev()
+        return
+      }
+
+      autoScrollDirectionRef.current = 1
+      emblaApi.scrollNext()
+    }, autoScrollIntervalMs)
+
+    return () => window.clearInterval(autoplay)
+  }, [autoScrollIntervalMs, autoScrollOnView, emblaApi, isDesktopViewport, isInView])
+
   return (
-    <div className="min-w-0">
+    <div ref={rootRef} className="min-w-0">
       {/* {title ? <h2 className="mb-3 hidden font-playfair text-xl font-bold text-midnight lg:block sm:text-2xl">{title}</h2> : null} */}
 
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-3 lg:hidden">
-        {products.map((product) => (
+        {mobileProducts.map((product) => (
           <ProductCard key={product.id} {...product} flat />
         ))}
       </div>

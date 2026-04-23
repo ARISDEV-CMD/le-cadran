@@ -1,21 +1,21 @@
 // src/components/ui/TapHintOverlay.tsx
-"use client";
-import Lottie from "lottie-react";
-import tapHint from "@/animations/lottieflow-attention-03-000000-easey.json";
-import { cn } from "@/lib/utils";
+'use client'
+
+import Lottie from 'lottie-react'
+
+import tapHint from '@/animations/lottieflow-attention-03-000000-easey.json'
 
 export default function TapHintOverlay({ visible }: { visible: boolean }) {
+  if (!visible) return null
+
   return (
-    <div className={cn(
-      "absolute inset-0 z-30 flex items-center justify-center pointer-events-none transition-opacity duration-700",
-      visible ? "opacity-100" : "opacity-0"
-    )}>
+    <div className="absolute inset-0 z-30 pointer-events-none flex items-center justify-center">
       <Lottie
         animationData={tapHint}
         loop={false}
-        autoplay={visible}
+        autoplay
         style={{ width: 72, height: 72 }}
       />
     </div>
-  );
+  )
 }

@@ -70,7 +70,7 @@ export function emitNotificationsChanged() {
 
 export function useNotifications({
   limit = 10,
-  refreshMs = 20000,
+  refreshMs = 60000,
   enabled = true,
 }: {
   limit?: number
@@ -142,6 +142,7 @@ export function useNotifications({
     }
 
     const interval = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
       void refresh()
     }, refreshMs)
 

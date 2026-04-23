@@ -39,6 +39,9 @@ type SearchResponse = {
   source: 'postgres' | 'prisma' | 'typesense'
 }
 
+const SEARCH_RESULTS_CACHE_TTL_MS = 2 * 60_000
+const searchResponseCache = new Map<string, { expiresAt: number; data: SearchResponse }>()
+
 const POPULAR_SEARCHES = ['Montre automatique', 'Montre femme', 'Chaîne', 'Bracelet cuir', 'Montre connectée', 'Coffret cadeau']
 
 function categoryHref(slug: string) {
@@ -185,6 +188,25 @@ function renderHighlightedText(text: string, query: string) {
   return nodes
 }
 
+function readCachedSearchResponse(query: string) {
+  const cacheKey = query.toLowerCase()
+  const entry = searchResponseCache.get(cacheKey)
+  if (!entry) return null
+  if (Date.now() > entry.expiresAt) {
+    searchResponseCache.delete(cacheKey)
+    return null
+  }
+  return entry.data
+}
+
+function writeCachedSearchResponse(query: string, data: SearchResponse) {
+  const cacheKey = query.toLowerCase()
+  searchResponseCache.set(cacheKey, {
+    data,
+    expiresAt: Date.now() + SEARCH_RESULTS_CACHE_TTL_MS,
+  })
+}
+
 export default function SearchOverlay({
   open,
   onClose,
@@ -224,28 +246,44 @@ export default function SearchOverlay({
 
   useEffect(() => {
     if (!open) return
-    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), query.trim() ? 180 : 0)
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), query.trim() ? 260 : 0)
     return () => window.clearTimeout(timer)
   }, [open, query])
 
   useEffect(() => {
     if (!open) return
 
+    const trimmedQuery = debouncedQuery.trim()
+    if (trimmedQuery.length > 0 && trimmedQuery.length < 2) {
+      setLoading(false)
+      setResults({ query: trimmedQuery, total: 0, items: [], source: 'postgres' })
+      return
+    }
+
+    const cached = readCachedSearchResponse(trimmedQuery)
+    if (cached) {
+      setLoading(false)
+      setResults(cached)
+      return
+    }
+
     const controller = new AbortController()
     setLoading(true)
 
-    fetch(`/api/search/products?q=${encodeURIComponent(debouncedQuery)}&limit=8`, {
+    fetch(`/api/search/products?q=${encodeURIComponent(trimmedQuery)}&limit=8`, {
       signal: controller.signal,
-      cache: 'no-store',
     })
       .then(async (res) => {
         if (!res.ok) throw new Error('search_failed')
         return res.json() as Promise<SearchResponse>
       })
-      .then((data) => setResults(data))
+      .then((data) => {
+        setResults(data)
+        writeCachedSearchResponse(trimmedQuery, data)
+      })
       .catch((error) => {
         if (error?.name === 'AbortError') return
-        setResults({ query: debouncedQuery, total: 0, items: [], source: 'postgres' })
+        setResults({ query: trimmedQuery, total: 0, items: [], source: 'postgres' })
       })
       .finally(() => setLoading(false))
 
@@ -253,6 +291,7 @@ export default function SearchOverlay({
   }, [debouncedQuery, open])
 
   useEffect(() => {
+    if (process.env.NODE_ENV === 'production') return
     if (!open || loading) return
 
     console.info('[search-overlay] Search engine:', results.source, {

@@ -69,6 +69,9 @@ export default function ProductCard({
   const hasPrefetchedRef = useRef(false)
   const navigationResetRef = useRef<number | null>(null)
   const cartFeedbackResetRef = useRef<number | null>(null)
+  const hintTimeoutRef = useRef<number | null>(null)
+  const autoKickoffTimeoutRef = useRef<number | null>(null)
+  const autoPreviewPlayedRef = useRef(false)
 
   const discount = getDiscountPercent(price, comparePrice ?? 0)
   const isOutOfStock = stock === 0
@@ -78,29 +81,55 @@ export default function ProductCard({
   const metaLabel = (brand?.trim() || category || '').trim()
 
   // État pour le hint
-  const [showHint, setShowHint] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const [showHint, setShowHint] = useState(false)
+  const [isCardInView, setIsCardInView] = useState(false)
+  const cardRef = useRef<HTMLDivElement>(null)
 
-  // Intersection Observer — joue une seule fois à l'entrée dans le viewport
+  // Intersection Observer - joue une seule fois a l entree dans le viewport
   useEffect(() => {
-    const node = cardRef.current;
-    if (!node) return;
+    const node = cardRef.current
+    if (!node) return
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setShowHint(true);
-          // Cache après 1.8s (durée de l'animation)
-          setTimeout(() => setShowHint(false), 1800);
-          observer.disconnect(); // une seule fois
+          setShowHint(true)
+          if (hintTimeoutRef.current) {
+            window.clearTimeout(hintTimeoutRef.current)
+          }
+          hintTimeoutRef.current = window.setTimeout(() => setShowHint(false), 1800)
+          observer.disconnect()
         }
       },
-      { threshold: 0.5 } // 50% de la carte visible
-    );
+      { threshold: 0.25 }
+    )
 
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+      if (hintTimeoutRef.current) {
+        window.clearTimeout(hintTimeoutRef.current)
+      }
+      if (autoKickoffTimeoutRef.current) {
+        window.clearTimeout(autoKickoffTimeoutRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const node = cardRef.current
+    if (!node) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsCardInView(entry.isIntersecting)
+      },
+      { threshold: 0.3 }
+    )
+
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
 
   const teaser =
     description?.replace(/\s+/g, ' ').trim() ||
@@ -148,7 +177,16 @@ export default function ProductCard({
   }, [availableImageUrls.length, currentImageIndex])
 
   useEffect(() => {
-    if (!hasMultipleImages || isNavigating) return
+    if (!hasMultipleImages || isNavigating || !isCardInView) return
+
+    if (!autoPreviewPlayedRef.current) {
+      autoPreviewPlayedRef.current = true
+      autoKickoffTimeoutRef.current = window.setTimeout(() => {
+        setCurrentImageIndex((current) =>
+          current === availableImageUrls.length - 1 ? 0 : current + 1
+        )
+      }, 450)
+    }
 
     const intervalId = window.setInterval(() => {
       setCurrentImageIndex((current) =>
@@ -158,8 +196,12 @@ export default function ProductCard({
 
     return () => {
       window.clearInterval(intervalId)
+      if (autoKickoffTimeoutRef.current) {
+        window.clearTimeout(autoKickoffTimeoutRef.current)
+        autoKickoffTimeoutRef.current = null
+      }
     }
-  }, [availableImageUrls.length, hasMultipleImages, isNavigating])
+  }, [availableImageUrls.length, hasMultipleImages, isNavigating, isCardInView])
 
   useEffect(() => {
     return () => {
@@ -169,6 +211,10 @@ export default function ProductCard({
 
       if (cartFeedbackResetRef.current) {
         window.clearTimeout(cartFeedbackResetRef.current)
+      }
+
+      if (autoKickoffTimeoutRef.current) {
+        window.clearTimeout(autoKickoffTimeoutRef.current)
       }
     }
   }, [])
@@ -365,7 +411,6 @@ export default function ProductCard({
                 </div>
               </div>
             </div>
-            <TapHintOverlay visible={showHint} />
             {availableImageUrls.map((url, index) => (
               <Image
                 key={url}
@@ -504,3 +549,4 @@ export default function ProductCard({
     </motion.div>
   )
 }
+

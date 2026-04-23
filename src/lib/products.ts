@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client'
+import { unstable_cache } from 'next/cache'
 import { buildProductSearchOr } from '@/lib/product-search'
 import { prisma } from '@/lib/prisma'
 import { getDescendantCategoryIds } from '@/lib/category-tree'
@@ -19,11 +20,29 @@ export type ProductListFilters = {
   gender?: string | null
 }
 
+type NormalizedProductListFilters = {
+  page: number
+  pageSize: number
+  category: string | null
+  brand: string | null
+  search: string | null
+  minPrice: number | undefined
+  maxPrice: number | undefined
+  inStock: boolean
+  featured: boolean
+  tag: string | null
+  sale: boolean
+  sortBy: 'price_asc' | 'price_desc' | 'featured' | 'newest'
+  gender: string | null
+}
+
 function logProductListingSource(
   source: 'typesense' | 'postgres',
   filters: ProductListFilters,
   details: { total: number; page: number; pageSize: number; reason?: string }
 ) {
+  if (process.env.NODE_ENV === 'production') return
+
   console.info('[product-listing]', {
     source,
     query: filters.search?.trim() || '',
@@ -53,20 +72,58 @@ function toBoolean(value: string | boolean | null | undefined) {
   return value === 'true'
 }
 
-export async function getProductListing(filters: ProductListFilters) {
+function normalizeProductFilters(filters: ProductListFilters): NormalizedProductListFilters {
   const page = toPositiveInt(filters.page, 1)
   const pageSize = toPositiveInt(filters.pageSize, 12)
-  const category = filters.category?.trim()
-  const brand = filters.brand?.trim()
-  const search = filters.search?.trim()
+  const category = filters.category?.trim() || null
+  const brand = filters.brand?.trim() || null
+  const search = filters.search?.trim() || null
   const minPrice = toNumberOrUndefined(filters.minPrice)
   const maxPrice = toNumberOrUndefined(filters.maxPrice)
   const inStock = toBoolean(filters.inStock)
   const featured = toBoolean(filters.featured)
-  const tag = filters.tag?.trim()
+  const tag = filters.tag?.trim() || null
   const sale = toBoolean(filters.sale)
-  const sortBy = filters.sortBy ?? 'newest'
-  const gender = filters.gender?.trim()
+  const sortByRaw = filters.sortBy ?? 'newest'
+  const sortBy: NormalizedProductListFilters['sortBy'] =
+    sortByRaw === 'price_asc' || sortByRaw === 'price_desc' || sortByRaw === 'featured'
+      ? sortByRaw
+      : 'newest'
+  const gender = filters.gender?.trim() || null
+
+  return {
+    page,
+    pageSize,
+    category,
+    brand,
+    search,
+    minPrice,
+    maxPrice,
+    inStock,
+    featured,
+    tag,
+    sale,
+    sortBy,
+    gender,
+  }
+}
+
+async function runProductListingQuery(filters: NormalizedProductListFilters) {
+  const {
+    page,
+    pageSize,
+    category,
+    brand,
+    search,
+    minPrice,
+    maxPrice,
+    inStock,
+    featured,
+    tag,
+    sale,
+    sortBy,
+    gender,
+  } = filters
 
   const where: Prisma.ProductWhereInput = { isActive: true }
 
@@ -140,4 +197,23 @@ export async function getProductListing(filters: ProductListFilters) {
     totalPages: Math.ceil(total / pageSize),
     source: 'postgres' as const,
   }
+}
+
+const getProductListingCached = unstable_cache(
+  async (filters: NormalizedProductListFilters) => {
+    return runProductListingQuery(filters)
+  },
+  ['product-listing-v1'],
+  { revalidate: 120, tags: ['products', 'categories', 'brands'] }
+)
+
+export async function getProductListing(filters: ProductListFilters) {
+  const normalizedFilters = normalizeProductFilters(filters)
+
+  // Free-text searches can create too many cache keys.
+  if (normalizedFilters.search) {
+    return runProductListingQuery(normalizedFilters)
+  }
+
+  return getProductListingCached(normalizedFilters)
 }

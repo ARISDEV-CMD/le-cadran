@@ -26,7 +26,6 @@ import NotificationBell from '@/components/notifications/NotificationBell'
 import SearchOverlay from '@/components/search/SearchOverlay'
 import { CONTACT } from '@/lib/contact'
 import { useCart } from '@/hooks/useCart'
-import { useNotifications } from '@/hooks/useNotifications'
 import { cn } from '@/lib/utils'
 
 
@@ -207,11 +206,6 @@ export default function Navbar({
   const pathname = usePathname()
   const { data: session, status } = useSession()
   const { items, isOpen: isCartOpen, toggleCart, load } = useCart()
-  const { unreadByType, markAllAsRead } = useNotifications({
-    limit: 6,
-    refreshMs: 15000,
-    enabled: status === 'authenticated',
-  })
 
   const [mobileOpen, setMobileOpen] = useState(false)
   const [mobileExpandedRoot, setMobileExpandedRoot] = useState<string | null>(null)
@@ -251,19 +245,6 @@ export default function Navbar({
     setMobileExpandedRoot(null)
     setMobileExpandedBranch(null)
   }, [closeMega, pathname])
-
-  useEffect(() => {
-    if (status !== 'authenticated') return
-
-    if (pathname.startsWith('/shop/orders') && unreadByType.ORDER > 0) {
-      void markAllAsRead(['ORDER'])
-      return
-    }
-
-    if (pathname.startsWith('/shop/profile') && unreadByType.ACCOUNT > 0) {
-      void markAllAsRead(['ACCOUNT'])
-    }
-  }, [markAllAsRead, pathname, status, unreadByType.ACCOUNT, unreadByType.ORDER])
 
   useEffect(() => {
     if (!searchOpen && !activeRootSlug) return

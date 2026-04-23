@@ -28,7 +28,7 @@ const navItems = [
 
 export default function AdminSidebar() {
   const pathname = usePathname()
-  const { unreadByType, markAllAsRead } = useNotifications({ limit: 8, refreshMs: 15000 })
+  const { unreadByType, markAllAsRead } = useNotifications({ limit: 8, refreshMs: 30000 })
   const [isLogoutHovered, setIsLogoutHovered] = useState(false)
 
   useEffect(() => {

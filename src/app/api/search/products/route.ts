@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { unstable_cache } from 'next/cache'
 import { buildProductSearchOr, searchProductsByPostgres } from '@/lib/product-search'
 import { prisma } from '@/lib/prisma'
 import { searchProductsByTypesense } from '@/lib/typesense/products'
@@ -23,6 +24,8 @@ function logSearchEngine(
   query: string,
   details: { total: number; limit: number; reason?: string }
 ) {
+  if (process.env.NODE_ENV === 'production') return
+
   console.info('[search-api]', {
     source,
     query,
@@ -58,6 +61,14 @@ function mapProductToSearchItem(product: {
     inStock: product.stock > 0,
     featured: product.isFeatured,
   }
+}
+
+function jsonWithCache(body: Record<string, unknown>, cacheSeconds: number) {
+  return NextResponse.json(body, {
+    headers: {
+      'Cache-Control': `public, max-age=${cacheSeconds}, s-maxage=${cacheSeconds}, stale-while-revalidate=${cacheSeconds * 4}`,
+    },
+  })
 }
 
 async function searchProductsFallback(query: string, limit: number) {
@@ -106,25 +117,46 @@ async function searchProductsFallback(query: string, limit: number) {
   }
 }
 
+const getFeaturedFallback = unstable_cache(
+  async (limit: number) => searchProductsFallback('', limit),
+  ['search-products-featured-fallback'],
+  { revalidate: 300, tags: ['products'] }
+)
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const query = (searchParams.get('q') || '').trim()
   const limit = Math.min(Number(searchParams.get('limit') || '8') || 8, 12)
 
   try {
+    if (query.length > 0 && query.length < 2) {
+      return jsonWithCache(
+        {
+          query,
+          total: 0,
+          items: [],
+          source: 'postgres',
+        },
+        30
+      )
+    }
+
     if (!query) {
-      const fallback = await searchProductsFallback(query, limit)
+      const fallback = await getFeaturedFallback(limit)
       logSearchEngine('postgres', query, {
         total: fallback.total,
         limit,
         reason: 'empty_query_featured_fallback',
       })
-      return NextResponse.json({
-        query,
-        total: fallback.total,
-        items: fallback.items,
-        source: 'postgres',
-      })
+      return jsonWithCache(
+        {
+          query,
+          total: fallback.total,
+          items: fallback.items,
+          source: 'postgres',
+        },
+        120
+      )
     }
 
     const typesenseResult = await searchProductsByTypesense(query, limit)
@@ -133,12 +165,15 @@ export async function GET(req: NextRequest) {
         total: typesenseResult.total,
         limit,
       })
-      return NextResponse.json({
-        query,
-        total: typesenseResult.total,
-        items: typesenseResult.items,
-        source: typesenseResult.source,
-      })
+      return jsonWithCache(
+        {
+          query,
+          total: typesenseResult.total,
+          items: typesenseResult.items,
+          source: typesenseResult.source,
+        },
+        45
+      )
     }
 
     const result = await searchProductsByPostgres(query, limit)
@@ -167,12 +202,15 @@ export async function GET(req: NextRequest) {
         reason: typesenseResult ? 'typesense_empty_then_postgres' : 'typesense_unavailable_then_postgres',
       })
 
-      return NextResponse.json({
-        query,
-        total: result.total,
-        items,
-        source: 'postgres',
-      })
+      return jsonWithCache(
+        {
+          query,
+          total: result.total,
+          items,
+          source: 'postgres',
+        },
+        45
+      )
     }
 
     const fallback = await searchProductsFallback(query, limit)
@@ -181,12 +219,15 @@ export async function GET(req: NextRequest) {
       limit,
       reason: 'postgres_fallback_after_no_match',
     })
-    return NextResponse.json({
-      query,
-      total: fallback.total,
-      items: fallback.items,
-      source: fallback.source,
-    })
+    return jsonWithCache(
+      {
+        query,
+        total: fallback.total,
+        items: fallback.items,
+        source: fallback.source,
+      },
+      30
+    )
   } catch {
     const fallback = await searchProductsFallback(query, limit)
     logSearchEngine(fallback.source, query, {
@@ -194,11 +235,14 @@ export async function GET(req: NextRequest) {
       limit,
       reason: 'exception_fallback',
     })
-    return NextResponse.json({
-      query,
-      total: fallback.total,
-      items: fallback.items,
-      source: fallback.source,
-    })
+    return jsonWithCache(
+      {
+        query,
+        total: fallback.total,
+        items: fallback.items,
+        source: fallback.source,
+      },
+      30
+    )
   }
 }
