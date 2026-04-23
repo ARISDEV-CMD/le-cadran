@@ -2,13 +2,25 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import Script from 'next/script'
 import { Poppins } from 'next/font/google'
+
 import './globals.css'
-import { Toaster } from 'react-hot-toast'
-import AuthProvider from '@/components/providers/AuthProvider'
+
 import GuestSignupPrompt from '@/components/auth/GuestSignupPrompt'
-import CookieConsent from '@/components/privacy/CookieConsent'
 import StreamChatWidget from '@/components/chat/StreamChatWidget'
 import PushNotificationManager from '@/components/notifications/PushNotificationManager'
+import CookieConsent from '@/components/privacy/CookieConsent'
+import AuthProvider from '@/components/providers/AuthProvider'
+import {
+  buildOrganizationJsonLd,
+  buildRobots,
+  buildWebsiteJsonLd,
+  DEFAULT_SEO_DESCRIPTION,
+  DEFAULT_SEO_TITLE,
+  getDefaultOgImages,
+  getSiteUrl,
+  SITE_NAME,
+} from '@/lib/seo'
+import { Toaster } from 'react-hot-toast'
 
 const poppins = Poppins({
   subsets: ['latin'],
@@ -18,13 +30,15 @@ const poppins = Poppins({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
+  applicationName: SITE_NAME,
   title: {
-    default: 'Le Cadran - Montres & Bijoux de Luxe',
+    default: DEFAULT_SEO_TITLE,
     template: '%s | Le Cadran',
   },
-  description: 'Boutique en ligne de montres et bijoux de luxe. Livraison à Douala et partout au Cameroun.',
-  keywords: ['montres', 'bijoux', 'luxe', 'Cameroun', 'Douala', 'Le Cadran', 'chaînes', 'horlogerie'],
-  authors: [{ name: 'Le Cadran' }],
+  description: DEFAULT_SEO_DESCRIPTION,
+  keywords: ['montres', 'bijoux', 'accessoires', 'horlogerie', 'Cameroun', 'Douala', 'Le Cadran'],
+  authors: [{ name: SITE_NAME }],
   icons: {
     icon: [
       { url: '/favicon.ico', type: 'image/x-icon' },
@@ -32,18 +46,24 @@ export const metadata: Metadata = {
       { url: '/favicon-512.png', type: 'image/png', sizes: '512x512' },
     ],
     shortcut: ['/favicon.ico'],
-    apple: [
-      { url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' },
-    ],
+    apple: [{ url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' }],
   },
   openGraph: {
     type: 'website',
     locale: 'fr_FR',
-    siteName: 'Le Cadran',
-    title: 'Le Cadran - Montres & Bijoux de Luxe',
-    description: 'Boutique en ligne de montres et bijoux de luxe. Livraison à Douala et partout au Cameroun.',
+    siteName: SITE_NAME,
+    url: '/',
+    title: DEFAULT_SEO_TITLE,
+    description: DEFAULT_SEO_DESCRIPTION,
+    images: getDefaultOgImages(),
   },
-  robots: { index: true, follow: true },
+  twitter: {
+    card: 'summary_large_image',
+    title: DEFAULT_SEO_TITLE,
+    description: DEFAULT_SEO_DESCRIPTION,
+    images: getDefaultOgImages().map((image) => image.url),
+  },
+  robots: buildRobots(true, true),
   manifest: '/manifest.json',
 }
 
@@ -68,6 +88,14 @@ export default function RootLayout({
             'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
             })(window,document,'script','dataLayer','GTM-WHJVW9V6');`}
         </Script>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(buildOrganizationJsonLd()) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(buildWebsiteJsonLd()) }}
+        />
       </head>
       <body className={`${poppins.className} theme-light`}>
         <noscript>
@@ -94,7 +122,7 @@ export default function RootLayout({
           gutter={8}
           containerStyle={{ bottom: 20, right: 20 }}
           toastOptions={{
-            duration: 3000, // Durée par défaut réduite
+            duration: 3000,
             style: {
               background: '#ffffff',
               color: '#1d2850',
@@ -105,12 +133,12 @@ export default function RootLayout({
               padding: '12px 16px',
             },
             success: {
-              duration: 2000, // Les messages de succès disparaissent plus vite
+              duration: 2000,
               iconTheme: { primary: '#24d5d1', secondary: '#ffffff' },
             },
             error: {
-              duration: 4000, // On garde les erreurs un peu plus longtemps pour info
-            }
+              duration: 4000,
+            },
           }}
         />
       </body>

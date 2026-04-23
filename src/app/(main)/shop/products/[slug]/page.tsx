@@ -9,6 +9,13 @@ import ProductCard from '@/components/shop/ProductCard'
 import { auth } from '@/lib/auth'
 import { getPreferredProductImageUrl } from '@/lib/utils'
 import { getProductDescriptionExcerpt } from '@/lib/product-format'
+import {
+  absoluteUrl,
+  buildBreadcrumbJsonLd,
+  buildProductJsonLd,
+  buildRobots,
+  getDefaultOgImages,
+} from '@/lib/seo'
 
 const levelWeights: Record<string, number> = { NONE: 0, SILVER: 1, GOLD: 2, PLATINUM: 3 }
 export const dynamic = 'force-dynamic'
@@ -53,13 +60,32 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const product = await getProduct(resolvedParams.slug)
   if (!product) return { title: 'Produit introuvable' }
+  const description = getProductDescriptionExcerpt(product.description, 160)
+  const canonical = `/shop/products/${product.slug}`
+  const images =
+    product.images.length > 0
+      ? product.images.map((image) => ({ url: absoluteUrl(image.url), alt: product.name }))
+      : getDefaultOgImages()
+
   return {
-    title:       product.name,
-    description: getProductDescriptionExcerpt(product.description, 160),
-    openGraph: {
-      title:  product.name,
-      images: product.images[0] ? [{ url: product.images[0].url }] : [],
+    title: product.brand?.name ? `${product.name} | ${product.brand.name}` : product.name,
+    description,
+    alternates: {
+      canonical,
     },
+    openGraph: {
+      url: canonical,
+      title: product.name,
+      description,
+      images,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: product.name,
+      description,
+      images: images.map((image) => image.url),
+    },
+    robots: buildRobots(true, true),
   }
 }
 
@@ -85,6 +111,31 @@ export default async function ProductPage({ params }: PageProps) {
 
   // Produits similaires
   const related = await getRelatedProducts(product.categoryId, product.id)
+  const productUrl = absoluteUrl(`/shop/products/${product.slug}`)
+  const productDescription = getProductDescriptionExcerpt(product.description, 160)
+  const productImages =
+    product.images.length > 0
+      ? product.images.map((image) => absoluteUrl(image.url))
+      : getDefaultOgImages().map((image) => image.url)
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Accueil', url: absoluteUrl('/') },
+    { name: 'Catalogue', url: absoluteUrl('/catalogue') },
+    {
+      name: product.category.name,
+      url: absoluteUrl(`/catalogue?categorie=${encodeURIComponent(product.category.slug)}`),
+    },
+    { name: product.name, url: productUrl },
+  ])
+  const productJsonLd = buildProductJsonLd({
+    name: product.name,
+    description: productDescription,
+    url: productUrl,
+    images: productImages,
+    price: product.price,
+    availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    brand: product.brand?.name ?? null,
+    category: product.category.name,
+  })
 
   const relatedCards = related.map((p) => ({
     id:           p.id,
@@ -104,16 +155,24 @@ export default async function ProductPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen bg-[#fbfcfe] pb-1 pt-16 sm:pb-16 sm:pt-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
       <div className="page-shell">
 
         {/* Breadcrumb */}
         <nav className="flex items-center gap-x-2 gap-y-1 overflow-x-auto py-4 text-[10px] uppercase tracking-[0.16em] text-[#7b849b] sm:flex-wrap sm:py-6 sm:text-xs sm:tracking-[0.2em]">
           <Link href="/" className="transition-colors hover:text-[#0f8f85]">Accueil</Link>
           <span className="text-[#c7d2e3]">/</span>
-          <Link href="/shop/products" className="transition-colors hover:text-[#0f8f85]">Catalogue</Link>
+          <Link href="/catalogue" className="transition-colors hover:text-[#0f8f85]">Catalogue</Link>
           <span className="text-[#c7d2e3]">/</span>
           <Link
-            href={`/shop/products?category=${product.category.slug}`}
+            href={`/catalogue?categorie=${encodeURIComponent(product.category.slug)}`}
             className="min-w-max transition-colors hover:text-[#0f8f85] sm:min-w-0 sm:break-words"
           >
             {product.category.name}

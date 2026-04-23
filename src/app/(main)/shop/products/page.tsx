@@ -10,8 +10,10 @@ import Pagination from '@/components/ui/Pagination'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { prisma } from '@/lib/prisma'
 import { getProductListing } from '@/lib/products'
+import { buildRobots } from '@/lib/seo'
 import { getPreferredProductImageUrl } from '@/lib/utils'
 import type { ProductFilters as Filters } from '@/types'
+import type { Metadata } from 'next'
 
 interface PageProps {
   searchParams?: Promise<Filters & { page?: string }>
@@ -29,7 +31,14 @@ const getBrands = unstable_cache(async () => {
   return prisma.brand.findMany({ orderBy: { name: 'asc' } })
 }, ['shop-products-brands'], { revalidate: 3600, tags: ['brands'] })
 
-export const metadata = { title: 'Catalogue - Le Cadran' }
+export const metadata: Metadata = {
+  title: 'Catalogue interne',
+  description: 'Vue interne du catalogue Le Cadran.',
+  alternates: {
+    canonical: '/catalogue',
+  },
+  robots: buildRobots(false, true),
+}
 export const revalidate = 120
 
 const SHOP_PRODUCTS_HERO_IMAGE = '/images/banair/all_product.png'

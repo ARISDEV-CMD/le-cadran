@@ -1,8 +1,14 @@
+import type { Metadata } from 'next'
+
 import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import AdminSidebar from '@/components/admin/AdminSidebar'
+import { buildRobots } from '@/lib/seo'
 
-export const metadata = { title: { template: '%s | Admin Le Cadran', default: 'Administration' } }
+export const metadata: Metadata = {
+  title: { template: '%s | Admin Le Cadran', default: 'Administration' },
+  robots: buildRobots(false, false),
+}
 export const dynamic = 'force-dynamic'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

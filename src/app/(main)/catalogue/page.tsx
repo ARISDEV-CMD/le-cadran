@@ -6,6 +6,7 @@ import CatalogueClient from './CatalogueClient'
 import SearchEngineConsoleLog from '@/components/debug/SearchEngineConsoleLog'
 import { getProductListing } from '@/lib/products'
 import prisma from '@/lib/prisma'
+import { buildRobots, buildUrl, getDefaultOgImages } from '@/lib/seo'
 import { getPreferredProductImageUrl } from '@/lib/utils'
 
 const getCachedCategories = unstable_cache(
@@ -19,12 +20,79 @@ const getCachedCategories = unstable_cache(
   { revalidate: 3600, tags: ['categories'] }
 )
 
-export const metadata: Metadata = {
-  title: 'Catalogue - Montres & Bijoux',
-  description: 'Decouvrez toute notre collection de montres et bijoux de luxe.',
+export const revalidate = 120
+
+type CatalogueSearchParams = Record<string, string | undefined>
+
+function normalizeSearchParam(value?: string) {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : null
 }
 
-export const revalidate = 120
+function buildCatalogueCanonical(searchParams: CatalogueSearchParams) {
+  const params = new URLSearchParams()
+  const category = normalizeSearchParam(searchParams.categorie)
+
+  if (category) {
+    params.set('categorie', category)
+  }
+
+  return buildUrl('/catalogue', params.size > 0 ? params : undefined)
+}
+
+function shouldIndexCataloguePage(searchParams: CatalogueSearchParams) {
+  const page = Number(searchParams.page ?? '1')
+  const hasSearch = Boolean(normalizeSearchParam(searchParams.search))
+  const hasExtraFilters =
+    Boolean(normalizeSearchParam(searchParams.minPrice)) ||
+    Boolean(normalizeSearchParam(searchParams.maxPrice)) ||
+    searchParams.inStock === 'true' ||
+    searchParams.featured === 'true' ||
+    searchParams.promo === 'true' ||
+    searchParams.sale === 'true' ||
+    (normalizeSearchParam(searchParams.sort) ?? 'newest') !== 'newest' ||
+    Boolean(normalizeSearchParam(searchParams.genre))
+
+  return !hasSearch && page <= 1 && !hasExtraFilters
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams?: Promise<CatalogueSearchParams>
+}): Promise<Metadata> {
+  const resolved = (await searchParams) ?? {}
+  const categories = await getCachedCategories()
+  const categorySlug = normalizeSearchParam(resolved.categorie)
+  const categoryName = categorySlug ? categories.find((category) => category.slug === categorySlug)?.name ?? null : null
+  const canonical = buildCatalogueCanonical(resolved)
+  const indexPage = shouldIndexCataloguePage(resolved)
+  const title = categoryName ? `${categoryName} | Catalogue Le Cadran` : 'Catalogue | Montres, bijoux et accessoires'
+  const description = categoryName
+    ? `Decouvrez notre selection ${categoryName.toLowerCase()} sur Le Cadran, avec livraison a Douala et partout au Cameroun.`
+    : 'Parcourez le catalogue Le Cadran : montres, bijoux et accessoires disponibles a Douala et partout au Cameroun.'
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical,
+    },
+    openGraph: {
+      url: canonical,
+      title,
+      description,
+      images: getDefaultOgImages(),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: getDefaultOgImages().map((image) => image.url),
+    },
+    robots: buildRobots(indexPage, true),
+  }
+}
 
 async function getProducts(searchParams: Record<string, string | undefined>) {
   try {
@@ -61,7 +129,7 @@ async function getProducts(searchParams: Record<string, string | undefined>) {
 export default async function CataloguePage({
   searchParams,
 }: {
-  searchParams?: Promise<Record<string, string | undefined>>
+  searchParams?: Promise<CatalogueSearchParams>
 }) {
   const resolved = (await searchParams) ?? {}
   const { products, total, categories, source } = await getProducts(resolved)

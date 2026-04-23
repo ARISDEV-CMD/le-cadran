@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import PlusMotionIcon from '@/components/lottie/PlusMotionIcon'
 import {
   ChevronRight,
@@ -16,8 +17,24 @@ import type { Gender } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { CONTACT } from '@/lib/contact'
 import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG } from '@/lib/home-sections'
+import { buildRobots, DEFAULT_SEO_DESCRIPTION, getDefaultOgImages } from '@/lib/seo'
 import { cn, formatPrice, getDiscountPercent, getPreferredProductImageUrl } from '@/lib/utils'
 import StorefrontPromoPoster, { type StorefrontPromoPosterConfig } from '@/components/shop/StorefrontPromoPoster'
+
+export const metadata: Metadata = {
+  title: 'Accueil boutique',
+  description: DEFAULT_SEO_DESCRIPTION,
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    url: '/',
+    title: 'Accueil boutique | Le Cadran',
+    description: DEFAULT_SEO_DESCRIPTION,
+    images: getDefaultOgImages(),
+  },
+  robots: buildRobots(false, true),
+}
 
 export const revalidate = 300
 
