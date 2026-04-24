@@ -3,6 +3,11 @@ import { unstable_cache } from 'next/cache'
 import { buildProductSearchOr } from '@/lib/product-search'
 import { prisma } from '@/lib/prisma'
 import { getDescendantCategoryIds } from '@/lib/category-tree'
+import {
+  HOME_SELECTION_TAG,
+  HOME_SPOTLIGHT_TAG,
+  isStorefrontPlacementKey,
+} from '@/lib/home-sections'
 
 export type ProductListFilters = {
   page?: string | number | null
@@ -18,6 +23,7 @@ export type ProductListFilters = {
   sale?: string | boolean | null
   sortBy?: string | null
   gender?: string | null
+  storefrontBlock?: string | null
 }
 
 type NormalizedProductListFilters = {
@@ -34,6 +40,7 @@ type NormalizedProductListFilters = {
   sale: boolean
   sortBy: 'price_asc' | 'price_desc' | 'featured' | 'newest'
   gender: string | null
+  storefrontBlock: import('@/lib/home-sections').StorefrontPlacementKey | null
 }
 
 function logProductListingSource(
@@ -49,6 +56,7 @@ function logProductListingSource(
     category: filters.category?.trim() || null,
     brand: filters.brand?.trim() || null,
     sortBy: filters.sortBy ?? 'newest',
+    storefrontBlock: filters.storefrontBlock?.trim() || null,
     page: details.page,
     pageSize: details.pageSize,
     total: details.total,
@@ -90,6 +98,11 @@ function normalizeProductFilters(filters: ProductListFilters): NormalizedProduct
       ? sortByRaw
       : 'newest'
   const gender = filters.gender?.trim() || null
+  const storefrontBlockInput = filters.storefrontBlock?.trim() || null
+  const storefrontBlock: NormalizedProductListFilters['storefrontBlock'] =
+    storefrontBlockInput && isStorefrontPlacementKey(storefrontBlockInput)
+      ? storefrontBlockInput
+      : null
 
   return {
     page,
@@ -105,8 +118,21 @@ function normalizeProductFilters(filters: ProductListFilters): NormalizedProduct
     sale,
     sortBy,
     gender,
+    storefrontBlock,
   }
 }
+
+function appendWhereAnd(where: Prisma.ProductWhereInput, condition: Prisma.ProductWhereInput) {
+  const currentAnd = Array.isArray(where.AND)
+    ? where.AND
+    : where.AND
+      ? [where.AND]
+      : []
+
+  where.AND = [...currentAnd, condition]
+}
+
+const TOP_SELLER_ORDER_STATUSES = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] as const
 
 async function runProductListingQuery(filters: NormalizedProductListFilters) {
   const {
@@ -123,6 +149,7 @@ async function runProductListingQuery(filters: NormalizedProductListFilters) {
     sale,
     sortBy,
     gender,
+    storefrontBlock,
   } = filters
 
   const where: Prisma.ProductWhereInput = { isActive: true }
@@ -153,6 +180,92 @@ async function runProductListingQuery(filters: NormalizedProductListFilters) {
 
   if (tag) {
     where.tags = { some: { tag: { contains: tag, mode: 'insensitive' } } }
+  }
+
+  if (storefrontBlock === 'featured') {
+    where.isFeatured = true
+  }
+
+  if (storefrontBlock === 'promo') {
+    where.comparePrice = { not: null }
+  }
+
+  if (storefrontBlock === 'selection') {
+    where.tags = {
+      some: {
+        ...(tag ? { tag: { contains: tag, mode: 'insensitive' } } : { tag: HOME_SELECTION_TAG }),
+      },
+    }
+    if (tag) {
+      appendWhereAnd(where, { tags: { some: { tag: HOME_SELECTION_TAG } } })
+    }
+  }
+
+  if (storefrontBlock === 'spotlight') {
+    where.tags = {
+      some: {
+        ...(tag ? { tag: { contains: tag, mode: 'insensitive' } } : { tag: HOME_SPOTLIGHT_TAG }),
+      },
+    }
+    if (tag) {
+      appendWhereAnd(where, { tags: { some: { tag: HOME_SPOTLIGHT_TAG } } })
+    }
+  }
+
+  if (storefrontBlock === 'topSelling') {
+    const topSellingRows = await prisma.orderItem.groupBy({
+      by: ['productId'],
+      where: {
+        order: {
+          status: { in: [...TOP_SELLER_ORDER_STATUSES] },
+        },
+        product: where,
+      },
+      _sum: { quantity: true },
+      orderBy: {
+        _sum: { quantity: 'desc' },
+      },
+    })
+
+    const orderedProductIds = topSellingRows.map((row) => row.productId)
+    const total = orderedProductIds.length
+    const pageIds = orderedProductIds.slice((page - 1) * pageSize, page * pageSize)
+
+    const products = pageIds.length === 0
+      ? []
+      : await prisma.product.findMany({
+          where: { id: { in: pageIds } },
+          include: {
+            images: { orderBy: { position: 'asc' } },
+            category: true,
+            brand: true,
+            variants: true,
+            tags: true,
+            specs: true,
+          },
+        })
+
+    const productMap = new Map(products.map((product) => [product.id, product]))
+    const sortedProducts = pageIds.flatMap((id) => {
+      const product = productMap.get(id)
+      return product ? [product] : []
+    })
+
+    logProductListingSource('postgres', filters, {
+      total,
+      page,
+      pageSize,
+      reason: 'catalogue_postgres_top_selling',
+    })
+
+    return {
+      data: sortedProducts,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.ceil(total / pageSize),
+      source: 'postgres' as const,
+    }
   }
 
   const orderBy: Prisma.ProductOrderByWithRelationInput =

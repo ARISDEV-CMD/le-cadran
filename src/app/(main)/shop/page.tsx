@@ -16,7 +16,12 @@ import type { Gender } from '@prisma/client'
 
 import { prisma } from '@/lib/prisma'
 import { CONTACT } from '@/lib/contact'
-import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG } from '@/lib/home-sections'
+import {
+  buildStorefrontBlockCatalogueHref,
+  HOME_SELECTION_TAG,
+  HOME_SPOTLIGHT_TAG,
+  type StorefrontPlacementKey,
+} from '@/lib/home-sections'
 import { getProductDescriptionPlainText } from '@/lib/product-format'
 import { buildRobots, DEFAULT_SEO_DESCRIPTION, getDefaultOgImages } from '@/lib/seo'
 import { cn, formatPrice, getDiscountPercent, getPreferredProductImageUrl } from '@/lib/utils'
@@ -61,7 +66,7 @@ function categoryHref(slug: string) {
   return `/catalogue?${params.toString()}`
 }
 
-function mapProductCard(product: ProductLite) {
+function mapProductCard(product: ProductLite, storefrontBlock?: StorefrontPlacementKey | null) {
   return {
     id: product.id,
     name: product.name,
@@ -76,6 +81,7 @@ function mapProductCard(product: ProductLite) {
     stock: product.stock,
     featured: product.isFeatured,
     gender: product.gender,
+    storefrontBlock: storefrontBlock ?? null,
     flat: true,
   }
 }
@@ -138,7 +144,7 @@ function SectionHeader({
 
       {/* Mobile-only compact header style */}
       {href ? (
-        <div className="rounded-[12px] bg-[#0d1b3e] px-3.5 py-2.5 lg:hidden">
+        <div className="rounded-none bg-[#0d1b3e] px-3 py-2.5 sm:rounded-[12px] lg:hidden">
           <div className="relative flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -159,7 +165,7 @@ function SectionHeader({
           </div>
         </div>
       ) : (
-        <div className="rounded-[12px] bg-[#0d1b3e] px-3.5 py-2.5 lg:hidden">
+        <div className="rounded-none bg-[#0d1b3e] px-3 py-2.5 sm:rounded-[12px] lg:hidden">
           <div className="relative min-w-0">
             <div className="flex items-center gap-2">
               <span className="truncate text-[13px] font-black uppercase tracking-[0.08em] text-white">
@@ -198,7 +204,7 @@ const EDITORIAL_POSTERS: StorefrontPromoPosterConfig[] = [
   {
     image: '/images/portrait/le cadran (6).png',
     alt: 'Affiche editoriale Le Cadran - Selection Le Cadran',
-    href: '/shop/products',
+    href: buildStorefrontBlockCatalogueHref('latest'),
     eyebrow: 'Selection',
     title: 'Le choix du moment',
     subtitle: 'Les coups de coeur de la boutique, reunis dans un meme elan de style.',
@@ -207,8 +213,10 @@ const EDITORIAL_POSTERS: StorefrontPromoPosterConfig[] = [
   },
 ]
 
+const HOMEPAGE_EDGE_SHELL_CLASS = 'mx-auto max-w-[1320px] px-0 sm:px-6'
+const HOMEPAGE_PRODUCT_SHELL_CLASS = 'mx-auto max-w-[1320px] px-0 sm:px-6'
 const STOREFRONT_BLOCK_CLASS =
-  'bg-white px-2.5 py-3 sm:px-3 sm:py-4 lg:px-4 lg:py-4 lg:shadow-[0_10px_24px_rgba(13,27,62,0.04)]'
+  'bg-white px-0 py-2.5 sm:px-3 sm:py-4 lg:px-4 lg:py-4 lg:shadow-[0_10px_24px_rgba(13,27,62,0.04)]'
 
 const getFeaturedProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   return prisma.product.findMany({
@@ -382,12 +390,12 @@ export default async function ShopHomePage() {
   const topSellingProducts = await getTopSellingProducts()
   const latestProducts = await getLatestProducts()
 
-  const featuredCards = featuredProducts.map(mapProductCard)
-  const homeSelectionCards = homeSelectionProducts.map(mapProductCard)
-  const promoCards = promoProducts.map(mapProductCard)
-  const spotlightCards = spotlightProducts.map(mapProductCard)
-  const topSellingCards = topSellingProducts.map(mapProductCard)
-  const latestCards = latestProducts.map(mapProductCard)
+  const featuredCards = featuredProducts.map((product) => mapProductCard(product, 'featured'))
+  const homeSelectionCards = homeSelectionProducts.map((product) => mapProductCard(product, 'selection'))
+  const promoCards = promoProducts.map((product) => mapProductCard(product, 'promo'))
+  const spotlightCards = spotlightProducts.map((product) => mapProductCard(product, 'spotlight'))
+  const topSellingCards = topSellingProducts.map((product) => mapProductCard(product, 'topSelling'))
+  const latestCards = latestProducts.map((product) => mapProductCard(product, 'latest'))
   const packPool = Array.from(
     new Map([...featuredCards, ...promoCards, ...topSellingCards, ...latestCards].map((product) => [product.id, product])).values()
   )
@@ -483,8 +491,13 @@ export default async function ShopHomePage() {
   return (
     <div className="bg-white text-charcoal" style={{ fontFamily: 'var(--font-dm)' }}>
       <section className="bg-[#f0f2f5]">
-        <div className="mx-auto grid max-w-[1320px] gap-1.5 px-1.5 py-4 sm:gap-4 sm:px-6 sm:py-5 md:grid-cols-[minmax(0,1.22fr)_290px] xl:grid-cols-[minmax(0,1.45fr)_390px]">
-          <div className="-mx-3 -mt-4 md:hidden">
+        <div
+          className={cn(
+            HOMEPAGE_EDGE_SHELL_CLASS,
+            'grid gap-1.5 py-4 sm:gap-4 sm:py-5 md:grid-cols-[minmax(0,1.22fr)_290px] xl:grid-cols-[minmax(0,1.45fr)_390px]'
+          )}
+        >
+          <div className="-mt-4 md:hidden">
             <MobileHeroCarousel />
           </div>
           <Link
@@ -581,7 +594,7 @@ export default async function ShopHomePage() {
         </div>
 
         {/* Promo Banners Grid - Iziway style */}
-        <div className="mx-auto max-w-[1320px] px-1.5 sm:px-6">
+        <div className={HOMEPAGE_EDGE_SHELL_CLASS}>
           <div className="hidden gap-3 sm:grid sm:grid-cols-2 sm:gap-4">
             <Link href="/catalogue?featured=true" className="group relative block aspect-[2.35/1] overflow-hidden rounded-[10px] bg-slate-100 sm:aspect-[2.4/1] sm:rounded-[12px]">
               <Image
@@ -606,7 +619,7 @@ export default async function ShopHomePage() {
       </section>
 
       <section className="bg-white py-0">
-        <div className="mx-auto max-w-[1320px] px-1.5 sm:px-6">
+        <div className={HOMEPAGE_EDGE_SHELL_CLASS}>
           {/* <OffersProductCarousel
             products={carouselProducts}
             quickLinks={[
@@ -680,14 +693,14 @@ export default async function ShopHomePage() {
       </section> */}
 
       <section className="bg-white py-4 sm:py-6">
-        <div className="mx-auto max-w-[1320px] px-1.5 sm:px-6">
+        <div className={HOMEPAGE_PRODUCT_SHELL_CLASS}>
           {homeSelectionCards.length > 0 ? (
             <div className={STOREFRONT_BLOCK_CLASS}>
               <SectionHeader
                 eyebrow="Shopping"
                 title="Notre sélection maison"
                 description="Les pièces que vous avez choisies manuellement pour représenter l’univers de la boutique."
-                href="/catalogue"
+                href={buildStorefrontBlockCatalogueHref('selection')}
               />
               <HorizontalProductRow title="" products={homeSelectionCards} />
             </div>
@@ -700,7 +713,7 @@ export default async function ShopHomePage() {
                 eyebrow="Incontournables"
                 title="Les produits vedettes"
                 description="Les références fortes de la boutique, mises en avant comme sur une homepage de marketplace marchande."
-                href="/catalogue"
+                href={buildStorefrontBlockCatalogueHref('featured')}
                 cta="Voir tout"
               />
 
@@ -746,7 +759,7 @@ export default async function ShopHomePage() {
                       eyebrow="Tendance"
                       title="Nos offres du moment"
                       description="Les produits affichés ici sont ceux qui ont un prix barré actif dans l’admin."
-                      href="/catalogue?promo=true"
+                      href={buildStorefrontBlockCatalogueHref('promo')}
                       cta="Voir les promos"
                     />
                   </div>
@@ -784,7 +797,7 @@ export default async function ShopHomePage() {
                   </div>
                 }
                 description="Classement automatique basé sur les commandes confirmées, en préparation, expédiées ou livrées."
-                href="/catalogue"
+                href={buildStorefrontBlockCatalogueHref('topSelling')}
               />
               <HorizontalProductRow title="" products={topSellingCards} desktopLead={EDITORIAL_POSTERS[2]} autoScrollOnView />
             </div>
@@ -798,7 +811,7 @@ export default async function ShopHomePage() {
                 eyebrow="Exclusif"
                 title="À la une"
                 description="Les pièces mises en lumière manuellement depuis l’administration."
-                href="/catalogue"
+                href={buildStorefrontBlockCatalogueHref('spotlight')}
               />
               <HorizontalProductRow title="" products={spotlightCards} />
             </div>
@@ -867,7 +880,7 @@ export default async function ShopHomePage() {
         </div>
       </section> */}
       <section className="bg-midnight py-10 text-white sm:py-12">
-        <div className="mx-auto grid max-w-[1320px] gap-6 px-1.5 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+        <div className="mx-auto grid max-w-[1320px] gap-6 px-3 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold-cadran">Restez connectés</p>
             <h2 className="mt-3 font-playfair text-3xl font-bold">Recevez les pièces du moment, les offres et les conseils d’achat.</h2>

@@ -14,6 +14,10 @@ import toast from 'react-hot-toast'
 import EcommerceCartHoverLottieIcon from '@/components/lottie/EcommerceCartHoverLottieIcon'
 import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import { useCart } from '@/hooks/useCart'
+import {
+  buildProductHrefWithStorefrontBlock,
+  type StorefrontPlacementKey,
+} from '@/lib/home-sections'
 import { getProductDescriptionPlainText } from '@/lib/product-format'
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils'
 import { motion } from 'framer-motion'
@@ -36,6 +40,7 @@ interface ProductCardProps {
   stock: number
   featured?: boolean
   gender?: string
+  storefrontBlock?: StorefrontPlacementKey | null
   flat?: boolean
   tone?: 'default' | 'neutral'
 }
@@ -53,10 +58,11 @@ export default function ProductCard({
   stock,
   featured,
   category,
+  storefrontBlock,
   flat = false,
   tone = 'default',
 }: ProductCardProps & { flat?: boolean }) {
-  const productHref = `/shop/products/${slug}`
+  const productHref = buildProductHrefWithStorefrontBlock(slug, storefrontBlock ?? null)
   const router = useRouter()
   const { addItem } = useCart()
 

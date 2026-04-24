@@ -7,6 +7,15 @@ import ProductGallery from '@/components/shop/ProductGallery'
 import ProductInfo from '@/components/shop/ProductInfo'
 import ProductCard from '@/components/shop/ProductCard'
 import { auth } from '@/lib/auth'
+import {
+  getStorefrontPlacementDefinition,
+  HOME_SELECTION_TAG,
+  HOME_SPOTLIGHT_TAG,
+  inferPrimaryStorefrontBlock,
+  isStorefrontPlacementKey,
+  STOREFRONT_BLOCK_QUERY_PARAM,
+  type StorefrontPlacementKey,
+} from '@/lib/home-sections'
 import { getPreferredProductImageUrl } from '@/lib/utils'
 import { getProductDescriptionExcerpt } from '@/lib/product-format'
 import {
@@ -22,6 +31,7 @@ export const dynamic = 'force-dynamic'
 
 interface PageProps {
   params?: Promise<{ slug: string }>
+  searchParams?: Promise<Record<string, string | undefined>>
 }
 
 const getProduct = unstable_cache(async (slug: string) => {
@@ -38,21 +48,80 @@ const getProduct = unstable_cache(async (slug: string) => {
   })
 }, ['product-detail'], { revalidate: 300, tags: ['products'] })
 
-const getRelatedProducts = unstable_cache(async (categoryId: string, productId: string) => {
+const TOP_SELLER_ORDER_STATUSES = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] as const
+
+const getRelatedProducts = unstable_cache(async (
+  storefrontBlock: StorefrontPlacementKey | null,
+  categoryId: string,
+  productId: string
+) => {
+  const include = {
+    images: { orderBy: { position: 'asc' }, take: 4 },
+    category: { select: { name: true } },
+    brand: { select: { name: true } },
+  } as const
+
+  if (storefrontBlock === 'topSelling') {
+    const topSellingRows = await prisma.orderItem.groupBy({
+      by: ['productId'],
+      where: {
+        productId: { not: productId },
+        order: {
+          status: { in: [...TOP_SELLER_ORDER_STATUSES] },
+        },
+        product: {
+          isActive: true,
+        },
+      },
+      _sum: { quantity: true },
+      orderBy: {
+        _sum: { quantity: 'desc' },
+      },
+      take: 4,
+    })
+
+    const orderedIds = topSellingRows.map((row) => row.productId)
+    if (orderedIds.length === 0) return []
+
+    const products = await prisma.product.findMany({
+      where: { id: { in: orderedIds } },
+      include,
+    })
+
+    const productMap = new Map(products.map((product) => [product.id, product]))
+    return orderedIds.flatMap((id) => {
+      const product = productMap.get(id)
+      return product ? [product] : []
+    })
+  }
+
+  const storefrontWhere =
+    storefrontBlock === 'featured'
+      ? { isFeatured: true }
+      : storefrontBlock === 'promo'
+        ? { comparePrice: { not: null } }
+        : storefrontBlock === 'selection'
+          ? { tags: { some: { tag: HOME_SELECTION_TAG } } }
+          : storefrontBlock === 'spotlight'
+            ? { tags: { some: { tag: HOME_SPOTLIGHT_TAG } } }
+            : storefrontBlock === 'latest'
+              ? {}
+              : { categoryId }
+
   return prisma.product.findMany({
     where: {
-      categoryId,
-      id:       { not: productId },
       isActive: true,
+      id: { not: productId },
+      ...storefrontWhere,
     },
-    take:    4,
-    include: {
-      images:   { orderBy: { position: 'asc' }, take: 4 },
-      category: { select: { name: true } },
-      brand:    { select: { name: true } },
-    },
+    take: 4,
+    orderBy:
+      storefrontBlock === 'latest'
+        ? { createdAt: 'desc' }
+        : [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+    include,
   })
-}, ['product-related'], { revalidate: 300, tags: ['products'] })
+}, ['product-related'], { revalidate: 300, tags: ['products', 'orders'] })
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const resolvedParams = await params
@@ -89,12 +158,27 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 }
 
-export default async function ProductPage({ params }: PageProps) {
+export default async function ProductPage({ params, searchParams }: PageProps) {
   const resolvedParams = await params
+  const resolvedSearchParams = (await searchParams) ?? {}
   if (!resolvedParams?.slug) notFound()
 
   const product = await getProduct(resolvedParams.slug)
   if (!product) notFound()
+
+  const requestedStorefrontBlock = isStorefrontPlacementKey(
+    resolvedSearchParams[STOREFRONT_BLOCK_QUERY_PARAM]
+  )
+    ? resolvedSearchParams[STOREFRONT_BLOCK_QUERY_PARAM]
+    : null
+  const relatedStorefrontBlock =
+    requestedStorefrontBlock ??
+    inferPrimaryStorefrontBlock({
+      comparePrice: product.comparePrice,
+      isFeatured: product.isFeatured,
+      tags: product.tags,
+    })
+  const relatedStorefrontPlacement = getStorefrontPlacementDefinition(relatedStorefrontBlock)
 
   const minVipLevel = (product as any).minVipLevel ?? 'NONE'
   const user =
@@ -110,7 +194,7 @@ export default async function ProductPage({ params }: PageProps) {
   const isVipLocked = levelWeights[minVipLevel] > levelWeights[userVipLevel]
 
   // Produits similaires
-  const related = await getRelatedProducts(product.categoryId, product.id)
+  const related = await getRelatedProducts(relatedStorefrontBlock, product.categoryId, product.id)
   const productUrl = absoluteUrl(`/shop/products/${product.slug}`)
   const productDescription = getProductDescriptionExcerpt(product.description, 160)
   const productImages =
@@ -151,6 +235,7 @@ export default async function ProductPage({ params }: PageProps) {
     stock:        p.stock,
     featured:     p.isFeatured,
     gender:       p.gender,
+    storefrontBlock: relatedStorefrontBlock,
   }))
 
   return (
@@ -211,8 +296,12 @@ export default async function ProductPage({ params }: PageProps) {
         {related.length > 0 && (
           <div className="mt-8 sm:mt-12">
             <div className="mb-5 sm:mb-8">
-              <p className="section-subtitle mb-2">Vous aimerez aussi</p>
-              <h2 className="text-xl font-bold text-[#0d1b3e] sm:text-2xl">Pièces similaires</h2>
+              <p className="section-subtitle mb-2">
+                {relatedStorefrontPlacement ? 'Du meme bloc homepage' : 'Vous aimerez aussi'}
+              </p>
+              <h2 className="text-xl font-bold text-[#0d1b3e] sm:text-2xl">
+                {relatedStorefrontPlacement?.title ?? 'Pieces similaires'}
+              </h2>
             </div>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
               {relatedCards.map((p) => <ProductCard key={p.id} {...p} flat />)}

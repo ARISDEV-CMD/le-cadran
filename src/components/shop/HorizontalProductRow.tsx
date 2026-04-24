@@ -125,7 +125,7 @@ export default function HorizontalProductRow({
     <div ref={rootRef} className="min-w-0">
       {/* {title ? <h2 className="mb-3 hidden font-playfair text-xl font-bold text-midnight lg:block sm:text-2xl">{title}</h2> : null} */}
 
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-3 lg:hidden">
+      <div className="grid grid-cols-2 gap-0.5 sm:grid-cols-3 sm:gap-3 lg:hidden">
         {mobileProducts.map((product) => (
           <ProductCard key={product.id} {...product} flat />
         ))}

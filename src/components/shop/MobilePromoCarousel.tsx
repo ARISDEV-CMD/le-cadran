@@ -66,7 +66,7 @@ export default function MobilePromoCarousel() {
   }, [emblaApi, onSelect])
 
   return (
-    <div className="group relative overflow-hidden rounded-[12px] bg-slate-100">
+    <div className="group relative overflow-hidden rounded-none bg-slate-100 sm:rounded-[12px]">
       <div ref={emblaRef} className="overflow-hidden">
         <div className="flex">
           {slides.map((slide) => (

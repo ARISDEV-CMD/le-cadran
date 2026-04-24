@@ -1,5 +1,6 @@
 export const HOME_SELECTION_TAG = 'home-selection'
 export const HOME_SPOTLIGHT_TAG = 'home-spotlight'
+export const STOREFRONT_BLOCK_QUERY_PARAM = 'bloc'
 
 const HOME_SECTION_TAGS = new Set([HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG])
 
@@ -71,6 +72,33 @@ export const STOREFRONT_PLACEMENT_DEFINITIONS: StorefrontPlacementDefinition[] =
   },
 ]
 
+export function isStorefrontPlacementKey(value: string | null | undefined): value is StorefrontPlacementKey {
+  return STOREFRONT_PLACEMENT_DEFINITIONS.some((placement) => placement.key === value)
+}
+
+export function getStorefrontPlacementDefinition(key: string | null | undefined) {
+  if (!isStorefrontPlacementKey(key)) return null
+  return STOREFRONT_PLACEMENT_DEFINITIONS.find((placement) => placement.key === key) ?? null
+}
+
+export function buildStorefrontBlockCatalogueHref(block: StorefrontPlacementKey) {
+  const params = new URLSearchParams()
+  params.set(STOREFRONT_BLOCK_QUERY_PARAM, block)
+  params.set('page', '1')
+  return `/catalogue?${params.toString()}`
+}
+
+export function buildProductHrefWithStorefrontBlock(
+  slug: string,
+  block?: StorefrontPlacementKey | null
+) {
+  if (!block) return `/shop/products/${slug}`
+
+  const params = new URLSearchParams()
+  params.set(STOREFRONT_BLOCK_QUERY_PARAM, block)
+  return `/shop/products/${slug}?${params.toString()}`
+}
+
 type TagLike = string | { tag?: string | null } | null | undefined
 
 function normalizeTag(input: TagLike) {
@@ -101,4 +129,16 @@ export function mergeHomeSectionTags(
   if (placements.spotlight) merged.add(HOME_SPOTLIGHT_TAG)
 
   return [...merged]
+}
+
+export function inferPrimaryStorefrontBlock(input: {
+  comparePrice?: number | null
+  isFeatured?: boolean | null
+  tags?: TagLike[] | null | undefined
+}) {
+  if (hasHomeSectionTag(input.tags, HOME_SELECTION_TAG)) return 'selection' as const
+  if (hasHomeSectionTag(input.tags, HOME_SPOTLIGHT_TAG)) return 'spotlight' as const
+  if (input.comparePrice !== null && input.comparePrice !== undefined) return 'promo' as const
+  if (input.isFeatured) return 'featured' as const
+  return 'latest' as const
 }

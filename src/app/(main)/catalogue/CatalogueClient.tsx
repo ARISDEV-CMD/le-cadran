@@ -8,6 +8,8 @@ import { Grid2X2, List, ChevronDown, X } from 'lucide-react'
 
 import SlidersHorizontalMotionIcon from '@/components/lottie/SlidersHorizontalMotionIcon'
 import ProductCard from '@/components/shop/ProductCard'
+import type { StorefrontPlacementDefinition } from '@/lib/home-sections'
+import { STOREFRONT_BLOCK_QUERY_PARAM } from '@/lib/home-sections'
 import { cn } from '@/lib/utils'
 
 interface Product {
@@ -37,6 +39,7 @@ interface Props {
   products: Product[]
   total: number
   categories: Category[]
+  storefrontPlacement?: StorefrontPlacementDefinition | null
 }
 
 type MobileFilters = {
@@ -121,7 +124,7 @@ function buildPriceValue(filters: MobileFilters) {
   return `${filters.minPrice}-${filters.maxPrice}`
 }
 
-export default function CatalogueClient({ products, categories }: Props) {
+export default function CatalogueClient({ products, categories, storefrontPlacement = null }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const currentCategory = searchParams.get('categorie') || ''
@@ -176,6 +179,9 @@ export default function CatalogueClient({ products, categories }: Props) {
   }
 
   const resetFilters = () => {
+    const params = new URLSearchParams(searchParams.toString())
+    const storefrontBlock = params.get(STOREFRONT_BLOCK_QUERY_PARAM)
+
     setMobileFilters({
       sort: 'newest',
       genre: 'all',
@@ -184,7 +190,21 @@ export default function CatalogueClient({ products, categories }: Props) {
       maxPrice: '',
       inStock: false,
     })
-    router.push('/catalogue')
+
+    params.delete('sort')
+    params.delete('genre')
+    params.delete('categorie')
+    params.delete('minPrice')
+    params.delete('maxPrice')
+    params.delete('inStock')
+    params.delete('page')
+
+    if (storefrontBlock) {
+      params.set(STOREFRONT_BLOCK_QUERY_PARAM, storefrontBlock)
+    }
+
+    const next = params.toString()
+    router.push(next ? `/catalogue?${next}` : '/catalogue')
   }
 
   const applyMobileFilters = () => {
@@ -227,6 +247,31 @@ export default function CatalogueClient({ products, categories }: Props) {
       />
 
       <div className="page-shell pt-4 sm:pt-5">
+        {storefrontPlacement ? (
+          <div className="mb-4 rounded-[16px] border border-[#dbe4ef] bg-[#f8fbff] px-4 py-3 sm:mb-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0f8f85]">Bloc homepage</p>
+            <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-[#0d1b3e]">{storefrontPlacement.title}</p>
+                <p className="mt-1 text-[12px] leading-5 text-[#637089]">{storefrontPlacement.rule}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const params = new URLSearchParams(searchParams.toString())
+                  params.delete(STOREFRONT_BLOCK_QUERY_PARAM)
+                  params.delete('page')
+                  const next = params.toString()
+                  router.push(next ? `/catalogue?${next}` : '/catalogue')
+                }}
+                className="inline-flex items-center gap-2 self-start rounded-full border border-[#dbe4ef] bg-white px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#0d1b3e] transition-colors hover:border-[#24d5d1] hover:text-[#0f8f85]"
+              >
+                Retirer ce bloc
+              </button>
+            </div>
+          </div>
+        ) : null}
+
         <div className="mb-5 hidden sm:mb-6 sm:flex sm:justify-end">
           <div className="flex items-center gap-3">
             <div className="relative min-w-[156px]">
