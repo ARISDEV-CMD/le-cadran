@@ -1,8 +1,38 @@
 import { prisma } from '@/lib/prisma'
 import { formatPrice, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '@/lib/utils'
-import { TrendingUp, ShoppingBag, Users, Package, CheckCircle2, Watch } from 'lucide-react'
+import {
+  TrendingUp,
+  ShoppingBag,
+  Users,
+  Package,
+  CheckCircle2,
+  Watch,
+  Star,
+  BadgePercent,
+  Layers3,
+  Megaphone,
+  Trophy,
+  Clock3,
+} from 'lucide-react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
+import {
+  HOME_SELECTION_TAG,
+  HOME_SPOTLIGHT_TAG,
+  STOREFRONT_PLACEMENT_DEFINITIONS,
+  type StorefrontPlacementKey,
+} from '@/lib/home-sections'
+
+const TOP_SELLER_ORDER_STATUSES = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] as const
+
+const STOREFRONT_PLACEMENT_ICONS: Record<StorefrontPlacementKey, typeof Star> = {
+  featured: Star,
+  promo: BadgePercent,
+  selection: Layers3,
+  spotlight: Megaphone,
+  topSelling: Trophy,
+  latest: Clock3,
+}
 
 async function getDashboardData() {
   const now = new Date()
@@ -14,6 +44,8 @@ async function getDashboardData() {
     totalOrders, totalCustomers, totalProducts,
     thisMonthOrders, lastMonthOrders,
     recentOrders, lowStockProducts,
+    featuredPlacementCount, promoPlacementCount, selectionPlacementCount, spotlightPlacementCount,
+    topSellingProductIds,
   ] = await Promise.all([
     prisma.order.aggregate({
       where: { paymentStatus: 'PAID' },
@@ -44,6 +76,27 @@ async function getDashboardData() {
       orderBy: { stock: 'asc' },
       include: { images: { take: 1, orderBy: { position: 'asc' } } },
     }),
+    prisma.product.count({
+      where: { isActive: true, isFeatured: true },
+    }),
+    prisma.product.count({
+      where: { isActive: true, comparePrice: { not: null } },
+    }),
+    prisma.product.count({
+      where: { isActive: true, tags: { some: { tag: HOME_SELECTION_TAG } } },
+    }),
+    prisma.product.count({
+      where: { isActive: true, tags: { some: { tag: HOME_SPOTLIGHT_TAG } } },
+    }),
+    prisma.orderItem.findMany({
+      where: {
+        order: {
+          status: { in: [...TOP_SELLER_ORDER_STATUSES] },
+        },
+      },
+      distinct: ['productId'],
+      select: { productId: true },
+    }),
   ])
 
   const revenueGrowth = lastMonthOrders._sum.total
@@ -59,6 +112,14 @@ async function getDashboardData() {
     revenueGrowth,
     recentOrders,
     lowStockProducts,
+    storefrontCounts: {
+      featured: featuredPlacementCount,
+      promo: promoPlacementCount,
+      selection: selectionPlacementCount,
+      spotlight: spotlightPlacementCount,
+      topSelling: topSellingProductIds.length,
+      latest: totalProducts,
+    } satisfies Record<StorefrontPlacementKey, number>,
   }
 }
 
@@ -97,6 +158,12 @@ export default async function AdminDashboard() {
       positive: true,
     },
   ]
+
+  const storefrontPlacements = STOREFRONT_PLACEMENT_DEFINITIONS.map((definition) => ({
+    ...definition,
+    count: data.storefrontCounts[definition.key],
+    icon: STOREFRONT_PLACEMENT_ICONS[definition.key],
+  }))
 
   return (
     <div className="space-y-8 animate-fade-in">
@@ -219,6 +286,68 @@ export default async function AdminDashboard() {
       </div>
 
       {/* ── Support (Stream Chat) ── */}
+      <div className="bg-dark-500 border border-dark-200 p-6">
+        <div className="flex flex-col gap-3 border-b border-dark-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.22em] text-gold-500">Pilotage homepage</p>
+            <h2 className="mt-1 text-base font-display text-white">Ou chaque produit peut apparaitre</h2>
+            <p className="mt-2 max-w-3xl text-[12px] leading-6 text-silver-400">
+              Les blocs ci-dessous reprennent les regles exactes de la page d&apos;accueil. Les placements editoriaux se
+              cochent dans la fiche produit, les autres se declenchent automatiquement.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Link href="/admin/products" className="btn-outline-gold !px-4 !py-2 !text-[10px]">
+              Gerer les produits
+            </Link>
+            <Link href="/admin/products/new" className="btn-gold !px-4 !py-2 !text-[10px]">
+              Nouveau produit
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {storefrontPlacements.map((placement) => {
+            const Icon = placement.icon
+
+            return (
+              <div
+                key={placement.key}
+                className="rounded-[18px] border border-dark-200 bg-dark-600/30 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-dark-200 bg-dark-500 text-gold-500">
+                      <Icon size={18} />
+                    </div>
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.2em] text-silver-500">
+                        {placement.mode === 'manual' ? 'Placement manuel' : 'Placement automatique'}
+                      </p>
+                      <h3 className="mt-1 text-sm font-semibold text-white">{placement.title}</h3>
+                    </div>
+                  </div>
+                  <span className="rounded-full border border-dark-200 bg-dark-500 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9ee7e2]">
+                    {placement.count} produit{placement.count > 1 ? 's' : ''}
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-3 text-[12px] leading-6 text-silver-300">
+                  <div>
+                    <p className="text-[10px] uppercase tracking-[0.18em] text-silver-500">Regle d&apos;entree</p>
+                    <p className="mt-1">{placement.rule}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-[0.18em] text-silver-500">Source exacte</p>
+                    <p className="mt-1">{placement.details}</p>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
       <div className="bg-dark-500 border border-dark-200 p-6 flex items-center justify-between">
         <div>
           <h2 className="text-base font-display text-white">Support en direct (Stream)</h2>

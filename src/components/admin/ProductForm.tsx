@@ -18,6 +18,7 @@ import {
   HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
   mergeHomeSectionTags,
+  STOREFRONT_PLACEMENT_DEFINITIONS,
 } from '@/lib/home-sections'
 
 interface Category { id: string; name: string; slug: string }
@@ -127,6 +128,77 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
   const descriptionPreviewBlocks = parseProductDescriptionBlocks(form.description)
   const selectedCategory = categories.find((category) => category.id === form.categoryId) ?? null
   const selectedBrand = brands.find((brand) => brand.id === form.brandId) ?? null
+  const parsedBasePrice = form.price === '' ? null : Number(form.price)
+  const parsedComparePrice = form.comparePrice === '' ? null : Number(form.comparePrice)
+  const hasPromoPrice = parsedComparePrice !== null && Number.isFinite(parsedComparePrice)
+  const hasCoherentComparePrice =
+    parsedBasePrice !== null &&
+    Number.isFinite(parsedBasePrice) &&
+    parsedComparePrice !== null &&
+    Number.isFinite(parsedComparePrice) &&
+    parsedComparePrice > parsedBasePrice
+  const storefrontPlacementStatus = STOREFRONT_PLACEMENT_DEFINITIONS.map((placement) => {
+    switch (placement.key) {
+      case 'featured':
+        return {
+          ...placement,
+          enabled: form.isActive && form.isFeatured,
+          summary: form.isActive && form.isFeatured
+            ? 'Ce produit alimentera directement le bloc vedette.'
+            : 'Active "Mis en avant" et laisse le produit visible en boutique.',
+        }
+      case 'promo':
+        return {
+          ...placement,
+          enabled: form.isActive && hasPromoPrice,
+          summary: !form.isActive
+            ? 'Le produit doit d’abord etre actif en boutique.'
+            : hasCoherentComparePrice
+              ? 'Le produit remontera dans les offres du moment avec un vrai prix barre.'
+              : hasPromoPrice
+                ? 'Le bloc promo le reprendra, mais pense a mettre un prix barre superieur au prix principal.'
+                : 'Renseigne un prix barre pour alimenter le bloc promo.',
+        }
+      case 'selection':
+        return {
+          ...placement,
+          enabled: form.isActive && showInHomeSelection,
+          summary: form.isActive && showInHomeSelection
+            ? 'Placement editorial manuel actif pour la selection maison.'
+            : 'Coche "Notre selection maison" pour forcer ce bloc.',
+        }
+      case 'spotlight':
+        return {
+          ...placement,
+          enabled: form.isActive && showInHomeSpotlight,
+          summary: form.isActive && showInHomeSpotlight
+            ? 'Placement editorial manuel actif pour le bloc a la une.'
+            : 'Coche "A la une" pour mettre ce produit dans ce bloc.',
+        }
+      case 'topSelling':
+        return {
+          ...placement,
+          enabled: false,
+          summary: form.isActive
+            ? 'Ce bloc depend des ventes reelles : aucune case a cocher ici.'
+            : 'Rends le produit actif, puis il pourra monter ici apres des ventes.',
+        }
+      case 'latest':
+        return {
+          ...placement,
+          enabled: form.isActive,
+          summary: form.isActive
+            ? 'Le produit devient eligible aux zones recents / choix du moment.'
+            : 'Un produit inactif ne peut pas apparaitre dans les zones recentes.',
+        }
+      default:
+        return {
+          ...placement,
+          enabled: false,
+          summary: placement.rule,
+        }
+    }
+  })
 
   useEffect(() => {
     const load = async () => {
@@ -1127,15 +1199,63 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
 
           <div className="bg-dark-500 border border-dark-200 p-5 space-y-3">
             <h2 className="text-sm font-display text-white mb-2">Visibilité</h2>
-            <p className="text-[11px] leading-5 text-silver-500">
+            <p className="hidden text-[11px] leading-5 text-silver-500">
               “Produits vedettes” dépend de “Mis en avant”, “Offres du moment” dépend du prix barré, “Top ventes” se calcule sur les commandes, et les deux placements ci-dessous sont éditoriaux.
             </p>
+            <div className="rounded-[18px] border border-dark-200 bg-dark-600/30 p-4">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-gold-500">Plan de diffusion homepage</p>
+              <p className="mt-2 text-[11px] leading-5 text-silver-400">
+                Chaque carte te dit si ce produit est deja eligible pour un bloc de la page d&apos;accueil, ou ce qu&apos;il
+                manque pour y entrer.
+              </p>
+              <div className="mt-3 grid gap-2">
+                {storefrontPlacementStatus.map((placement) => (
+                  <div
+                    key={placement.key}
+                    className={cn(
+                      'rounded-[16px] border px-3 py-3',
+                      placement.enabled
+                        ? 'border-[#0f8f85]/35 bg-[#0f8f85]/10'
+                        : 'border-dark-200 bg-dark-500/60'
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-[10px] uppercase tracking-[0.18em] text-silver-500">
+                          {placement.mode === 'manual' ? 'Manuel' : 'Automatique'}
+                        </p>
+                        <p className="mt-1 text-xs font-semibold uppercase tracking-widest text-silver-200">
+                          {placement.adminLabel}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-[0.14em]',
+                          placement.enabled
+                            ? 'bg-[#0f8f85] text-white'
+                            : 'bg-dark-500 text-silver-400'
+                        )}
+                      >
+                        {placement.enabled ? 'Eligible' : 'En attente'}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[11px] leading-5 text-silver-400">{placement.summary}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="pt-1">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-gold-500">Reglages directs</p>
+            </div>
             <label className="flex items-center gap-3 cursor-pointer">
               <div className={`w-9 h-5 rounded-full transition-colors ${form.isActive ? 'bg-gold-500' : 'bg-dark-200'}`}>
                 <div className={`w-4 h-4 bg-white rounded-full mt-0.5 transition-transform ${form.isActive ? 'translate-x-4 ml-0.5' : 'ml-0.5'}`} />
               </div>
               <input type="checkbox" className="sr-only" checked={form.isActive} onChange={e => setForm(f => ({ ...f, isActive: e.target.checked }))} />
-              <span className="text-xs text-silver-300 uppercase tracking-widest">Actif en boutique</span>
+              <div>
+                <p className="text-xs text-silver-300 uppercase tracking-widest">Visible en boutique</p>
+                <p className="mt-1 text-[11px] leading-5 text-silver-500">Condition de base pour tous les blocs homepage.</p>
+              </div>
             </label>
             <label className="flex items-center gap-3 cursor-pointer">
               <div className={`w-9 h-5 rounded-full transition-colors ${form.isFeatured ? 'bg-gold-500' : 'bg-dark-200'}`}>
@@ -1143,7 +1263,7 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
               </div>
               <input type="checkbox" className="sr-only" checked={form.isFeatured} onChange={e => setForm(f => ({ ...f, isFeatured: e.target.checked }))} />
               <div>
-                <p className="text-xs text-silver-300 uppercase tracking-widest">Mis en avant</p>
+                <p className="text-xs text-silver-300 uppercase tracking-widest">Bloc homepage - Les produits vedettes</p>
                 <p className="mt-1 text-[11px] leading-5 text-silver-500">Alimente automatiquement la section “Les produits vedettes”.</p>
               </div>
             </label>

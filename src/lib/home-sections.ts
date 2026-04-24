@@ -3,6 +3,74 @@ export const HOME_SPOTLIGHT_TAG = 'home-spotlight'
 
 const HOME_SECTION_TAGS = new Set([HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG])
 
+export type StorefrontPlacementKey =
+  | 'featured'
+  | 'promo'
+  | 'selection'
+  | 'spotlight'
+  | 'topSelling'
+  | 'latest'
+
+export type StorefrontPlacementDefinition = {
+  key: StorefrontPlacementKey
+  title: string
+  adminLabel: string
+  mode: 'manual' | 'automatic'
+  rule: string
+  details: string
+}
+
+export const STOREFRONT_PLACEMENT_DEFINITIONS: StorefrontPlacementDefinition[] = [
+  {
+    key: 'featured',
+    title: 'Les produits vedettes',
+    adminLabel: 'Bloc homepage · Les produits vedettes',
+    mode: 'automatic',
+    rule: 'Produit actif + option "Mis en avant" active.',
+    details: 'La homepage récupère les produits avec isActive=true et isFeatured=true, triés par création récente.',
+  },
+  {
+    key: 'promo',
+    title: 'Nos offres du moment',
+    adminLabel: 'Bloc homepage · Nos offres du moment',
+    mode: 'automatic',
+    rule: 'Produit actif + prix barré renseigné.',
+    details: 'La homepage récupère les produits actifs avec un comparePrice défini pour alimenter la zone promo.',
+  },
+  {
+    key: 'selection',
+    title: 'Notre sélection maison',
+    adminLabel: 'Bloc homepage · Notre sélection maison',
+    mode: 'manual',
+    rule: 'Produit actif + placement éditorial "Sélection maison" coché.',
+    details: `La homepage récupère les produits taggés ${HOME_SELECTION_TAG} pour cette zone éditoriale.`,
+  },
+  {
+    key: 'spotlight',
+    title: 'À la une',
+    adminLabel: 'Bloc homepage · À la une',
+    mode: 'manual',
+    rule: 'Produit actif + placement éditorial "À la une" coché.',
+    details: `La homepage récupère les produits taggés ${HOME_SPOTLIGHT_TAG} pour ce bloc de mise en lumière.`,
+  },
+  {
+    key: 'topSelling',
+    title: 'Nos top ventes',
+    adminLabel: 'Bloc homepage · Nos top ventes',
+    mode: 'automatic',
+    rule: 'Bloc calculé après des commandes confirmées, en préparation, expédiées ou livrées.',
+    details: 'Ce placement ne se force pas manuellement : il dépend du volume de ventes du produit.',
+  },
+  {
+    key: 'latest',
+    title: 'Le choix du moment',
+    adminLabel: 'Bloc homepage · Le choix du moment',
+    mode: 'automatic',
+    rule: 'Bloc alimenté par les produits actifs les plus récents.',
+    details: 'Les créations les plus récentes servent de renfort dans le hero et certains modules secondaires.',
+  },
+]
+
 type TagLike = string | { tag?: string | null } | null | undefined
 
 function normalizeTag(input: TagLike) {
