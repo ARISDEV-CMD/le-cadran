@@ -9,6 +9,7 @@ import { ArrowLeft, Search, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import WatchLoader from '@/components/lottie/WatchLoader'
+import { getProductDescriptionPlainText } from '@/lib/product-format'
 import { formatPrice } from '@/lib/utils'
 
 type SearchCategoryNode = {
@@ -66,7 +67,7 @@ function flattenQuickLinks(roots: SearchCategoryNode[]) {
 }
 
 function getCardTeaser(item: SearchItem) {
-  const cleanedDescription = item.description?.replace(/\s+/g, ' ').trim()
+  const cleanedDescription = getProductDescriptionPlainText(item.description)
 
   if (cleanedDescription) return cleanedDescription
 

@@ -14,6 +14,7 @@ import toast from 'react-hot-toast'
 import EcommerceCartHoverLottieIcon from '@/components/lottie/EcommerceCartHoverLottieIcon'
 import Loading01MotionIcon from '@/components/lottie/Loading01MotionIcon'
 import { useCart } from '@/hooks/useCart'
+import { getProductDescriptionPlainText } from '@/lib/product-format'
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils'
 import { motion } from 'framer-motion'
 import ImageLightbox, { ZoomIcon } from './ImageLightbox'
@@ -132,7 +133,7 @@ export default function ProductCard({
   }, [])
 
   const teaser =
-    description?.replace(/\s+/g, ' ').trim() ||
+    getProductDescriptionPlainText(description) ||
     (brand
       ? `Decouvrez cette selection ${category.toLowerCase()} signee ${brand} et ouvrez la fiche pour la suite.`
       : `Decouvrez cette piece ${category.toLowerCase()} et cliquez pour continuer la lecture.`)

@@ -17,6 +17,7 @@ import type { Gender } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { CONTACT } from '@/lib/contact'
 import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG } from '@/lib/home-sections'
+import { getProductDescriptionPlainText } from '@/lib/product-format'
 import { buildRobots, DEFAULT_SEO_DESCRIPTION, getDefaultOgImages } from '@/lib/seo'
 import { cn, formatPrice, getDiscountPercent, getPreferredProductImageUrl } from '@/lib/utils'
 import StorefrontPromoPoster, { type StorefrontPromoPosterConfig } from '@/components/shop/StorefrontPromoPoster'
@@ -84,7 +85,7 @@ function getProductTeaser(product: {
   brand?: { name: string } | string | null
   category: { name: string } | string
 }) {
-  const cleanedDescription = product.description?.replace(/\s+/g, ' ').trim()
+  const cleanedDescription = getProductDescriptionPlainText(product.description)
   const brandName = typeof product.brand === 'string' ? product.brand : product.brand?.name ?? null
   const categoryName = typeof product.category === 'string' ? product.category : product.category.name
 

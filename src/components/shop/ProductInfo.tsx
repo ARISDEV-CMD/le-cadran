@@ -14,6 +14,7 @@ import { useCart } from '@/hooks/useCart'
 import { useWishlist } from '@/hooks/useWishlist'
 import { parseProductDescriptionBlocks } from '@/lib/product-format'
 import StarRating, { getMockRating } from './StarRating'
+import ProductDescriptionRichText from '@/components/ui/ProductDescriptionRichText'
 
 export default function ProductInfo({
   product,
@@ -548,36 +549,15 @@ export default function ProductInfo({
         <div 
           ref={descriptionRef}
           className={cn(
-            "mt-3 text-[14px] leading-7 text-[#5f6d88] sm:leading-relaxed transition-[max-height] duration-500 ease-in-out overflow-hidden relative",
+            "mt-3 sm:leading-relaxed transition-[max-height] duration-500 ease-in-out overflow-hidden relative",
             !isExpanded ? "max-h-[168px]" : "max-h-[2000px]"
           )}
         >
-          {descriptionBlocks.length > 0 ? (
-            descriptionBlocks.map((block, index) =>
-              block.type === 'list' ? (
-                <ul key={`product-description-list-${index}`} className="mt-3 space-y-2.5">
-                  {block.items.map((item, itemIndex) => (
-                    <li
-                      key={`product-description-item-${index}-${itemIndex}`}
-                      className="flex items-start gap-3 rounded-xl bg-white/70 px-3 py-2"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="mt-1.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#d9e2ef] bg-[#f7fafc]"
-                      >
-                        <span className="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-[#24d5d1] via-[#0f8f85] to-[#c9a84c]" />
-                      </span>
-                      <span className="flex-1 leading-7 text-[#526179]">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p key={`product-description-paragraph-${index}`} className="mt-3 first:mt-0">{block.text}</p>
-              )
-            )
-          ) : (
-            <p>Aucune description disponible.</p>
-          )}
+          <ProductDescriptionRichText
+            blocks={descriptionBlocks}
+            variant="product"
+            emptyState={<p className="text-[14px] leading-7 text-[#5f6d88]">Aucune description disponible.</p>}
+          />
 
           {!isExpanded && shouldShowButton && (
             <div className="absolute bottom-0 left-0 h-12 w-full bg-gradient-to-t from-[#fcfdff] to-transparent pointer-events-none" />

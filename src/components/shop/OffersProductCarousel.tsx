@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import useEmblaCarousel from 'embla-carousel-react'
 
+import { getProductDescriptionPlainText } from '@/lib/product-format'
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils'
 import StarRating, { getMockRating } from './StarRating'
 import { useMemo } from 'react'
@@ -39,7 +40,7 @@ function OfferProductTile({
   const mockRating = useMemo(() => getMockRating(product.id), [product.id])
   const discount = getDiscountPercent(product.price, product.comparePrice ?? 0)
   const teaser =
-    product.description?.replace(/\s+/g, ' ').trim() ||
+    getProductDescriptionPlainText(product.description) ||
     (product.brand
       ? `Découvrez cette sélection ${product.category.toLowerCase()} signée ${product.brand}…`
       : `Découvrez cette pièce ${product.category.toLowerCase()} et ouvrez la fiche…`)

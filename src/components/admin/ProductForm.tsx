@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { normalizeProductDescription, normalizeProductVariants, parseProductDescriptionBlocks } from '@/lib/product-format'
+import ProductDescriptionRichText from '@/components/ui/ProductDescriptionRichText'
 import {
   filterOutHomeSectionTags,
   hasHomeSectionTag,
@@ -674,11 +675,20 @@ Exemple:
 Ajoutez une ligne vide pour séparer les paragraphes.`}
                 />
                 <p className="text-[11px] leading-5 text-silver-400">
+                  Le rendu reconnait aussi `*gras*` ou `**gras**`, `_italique_`, `~~barre~~`, les titres avec `#`, les citations avec `&gt;` et les listes avec `-` ou `1.`.
+                </p>
+                <p className="hidden text-[11px] leading-5 text-silver-400">
                   Les retours à la ligne et les listes avec `-`, `*` ou `1.` seront conservés proprement à l’affichage.
                 </p>
                 <div className="rounded-[18px] border border-dark-200 bg-dark-600/30 p-4">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-500">Aperçu du rendu</p>
-                  <div className="mt-3 space-y-3 text-sm leading-7 text-silver-200">
+                  <ProductDescriptionRichText
+                    blocks={descriptionPreviewBlocks}
+                    variant="admin"
+                    className="mt-3"
+                    emptyState={<p className="mt-3 italic text-silver-500">L'apercu apparaitra ici des que vous commencez a ecrire.</p>}
+                  />
+                  <div className="hidden">
                     {descriptionPreviewBlocks.length > 0 ? (
                       descriptionPreviewBlocks.map((block, index) =>
                         block.type === 'list' ? (
