@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Send, CheckCircle2 } from 'lucide-react'
 import Image from 'next/image'
@@ -13,30 +13,31 @@ export default function PromoPopup() {
 
   useEffect(() => {
     const lastSeen = localStorage.getItem('lc_promo_popup_seen')
-    
-    if (lastSeen && Date.now() - parseInt(lastSeen) < 86400000) {
+
+    if (lastSeen && Date.now() - Number.parseInt(lastSeen, 10) < 86400000) {
       return
     }
 
     const tryOpen = () => {
       if (document.body.getAttribute('data-popup-active') === 'true') {
-        // Un autre popup est actif, on réessaie dans 2 secondes (file d'attente)
+        // Another popup is active, retry shortly instead of stacking overlays.
         setTimeout(tryOpen, 2000)
         return
       }
-      // Prendre le verrou
+
       document.body.setAttribute('data-popup-active', 'true')
       setIsOpen(true)
     }
 
     const timer = setTimeout(tryOpen, 12000)
 
-    const handleMouseLeave = (e: MouseEvent) => {
-      if (e.clientY <= 0) {
+    const handleMouseLeave = (event: MouseEvent) => {
+      if (event.clientY <= 0) {
         tryOpen()
         document.removeEventListener('mouseleave', handleMouseLeave)
       }
     }
+
     document.addEventListener('mouseleave', handleMouseLeave)
 
     return () => {
@@ -51,39 +52,38 @@ export default function PromoPopup() {
     localStorage.setItem('lc_promo_popup_seen', Date.now().toString())
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!phone || phone.length < 8) return
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault()
 
-    // 1. Enregistrement immédiat en local pour l'optimistic UI
-    localStorage.setItem('pending_whatsapp_lead', phone)
-    
-    // 2. Affichage immédiat du succès pour ne pas bloquer l'utilisateur
+    const normalizedPhone = phone.replace(/\s+/g, '').trim()
+    if (!normalizedPhone || normalizedPhone.length < 8) return
+
+    localStorage.setItem('pending_whatsapp_lead', normalizedPhone)
     setStatus('success')
-    
-    // 3. Fermeture automatique rapide
+
     setTimeout(() => {
       handleClose()
     }, 2500)
 
-    // 4. Synchronisation en arrière-plan avec la BDD
     fetch('/api/leads', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone }),
+      body: JSON.stringify({
+        phone: normalizedPhone,
+        source: 'PROMO_POPUP',
+      }),
     })
-      .then((res) => {
-        if (res.ok) {
-          // Retire le flag "pending" si réussi
+      .then((response) => {
+        if (response.ok) {
           localStorage.removeItem('pending_whatsapp_lead')
         }
       })
-      .catch((err) => console.error('[LEAD_SYNC_ERROR]', err))
+      .catch((error) => console.error('[LEAD_SYNC_ERROR]', error))
   }
 
   return (
     <AnimatePresence>
-      {isOpen && (
+      {isOpen ? (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }}
@@ -98,86 +98,95 @@ export default function PromoPopup() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="relative w-full max-w-[340px] md:max-w-[380px] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+            className="relative flex w-full max-w-[340px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl md:max-w-[380px]"
           >
             <button
               onClick={handleClose}
-              className="absolute top-3 right-3 z-10 p-2 bg-white/80 hover:bg-white backdrop-blur rounded-full text-slate-800 transition-colors shadow-sm"
+              className="absolute right-3 top-3 z-10 rounded-full bg-white/80 p-2 text-slate-800 shadow-sm backdrop-blur transition-colors hover:bg-white"
               aria-label="Fermer la promotion"
             >
               <X size={20} />
             </button>
 
-            <div className="relative w-full aspect-square bg-[#f8fafc]">
+            <div className="relative aspect-square w-full bg-[#f8fafc]">
               <Image
-                src="/images/affiche.png"
-                alt="Promotion Exclusive Le Cadran -30%"
+                src="/images/image_lead.png"
+                alt="Conseiller Le Cadran pret a vous accompagner"
                 fill
                 className="object-contain"
                 priority
               />
             </div>
 
-            <div className="p-5 bg-white text-center">
+            <div className="bg-white p-5 text-center">
               {status === 'success' ? (
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   className="flex flex-col items-center py-4"
                 >
-                  <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center mb-3 text-emerald-600">
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                     <CheckCircle2 size={24} />
                   </div>
-                  <h3 className="text-lg font-bold text-[#0d1b3e] mb-1.5 font-syne">
-                    C'est noté !
+                  <h3 className="mb-1.5 font-syne text-lg font-bold text-[#0d1b3e]">
+                    C'est note !
                   </h3>
-                  <p className="text-slate-600 text-xs">
-                    Nous avons bien enregistré votre numéro. Un conseiller vous contactera très vite sur WhatsApp avec votre offre.
+                  <p className="text-xs text-slate-600">
+                    Votre numero est bien enregistre. Un conseiller Le Cadran pourra
+                    vous ecrire tres vite sur WhatsApp.
                   </p>
                 </motion.div>
               ) : (
                 <form onSubmit={handleSubmit}>
-                  <h3 className="text-lg font-bold text-[#0d1b3e] mb-1.5 font-syne">
-                    Offre Exceptionnelle !
+                  <h3 className="mb-1.5 font-syne text-lg font-bold text-[#0d1b3e]">
+                    Recevez nos bons plans sur WhatsApp
                   </h3>
-                  <p className="text-slate-600 text-xs mb-4">
-                    Laissez votre numéro WhatsApp pour conserver votre offre de -30% et en discuter avec nous.
+                  <p className="mb-4 text-xs text-slate-600">
+                    Laissez votre numero pour recevoir nos nouveautes, les offres du
+                    moment et un accompagnement plus direct.
                   </p>
-                  
+
                   <div className="flex flex-col gap-2.5">
                     <input
                       type="tel"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="Votre WhatsApp (Ex: 6XXXXXXXX)"
+                      onChange={(event) => {
+                        setPhone(event.target.value)
+                        if (status !== 'idle') setStatus('idle')
+                      }}
+                      placeholder="Votre WhatsApp (ex: 6XXXXXXXX)"
                       required
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0d1b3e] transition-all"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#0d1b3e]"
                       disabled={status === 'loading'}
                     />
                     <button
                       type="submit"
                       disabled={status === 'loading'}
-                      className="w-full flex items-center justify-center gap-2 bg-[#0d1b3e] hover:bg-[#1a2b5e] disabled:opacity-70 text-white py-3 px-6 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-[#0d1b3e]/20"
+                      className="w-full rounded-xl bg-[#0d1b3e] px-6 py-3 text-sm font-medium text-white shadow-lg shadow-[#0d1b3e]/20 transition-colors hover:bg-[#1a2b5e] disabled:opacity-70"
                     >
                       {status === 'loading' ? (
-                        <Loading01MotionIcon active className="h-5 w-5 text-white" size={20} />
+                        <span className="flex items-center justify-center">
+                          <Loading01MotionIcon active className="h-5 w-5 text-white" size={20} />
+                        </span>
                       ) : (
-                        <>
+                        <span className="flex items-center justify-center gap-2">
                           <Send size={16} />
-                          Je veux mon offre
-                        </>
+                          Recevoir sur WhatsApp
+                        </span>
                       )}
                     </button>
-                    {status === 'error' && (
-                      <p className="text-red-500 text-[10px] mt-1">Une erreur est survenue. Veuillez réessayer.</p>
-                    )}
+                    {status === 'error' ? (
+                      <p className="mt-1 text-[10px] text-red-500">
+                        Une erreur est survenue. Veuillez reessayer.
+                      </p>
+                    ) : null}
                   </div>
                 </form>
               )}
             </div>
           </motion.div>
         </div>
-      )}
+      ) : null}
     </AnimatePresence>
   )
 }
