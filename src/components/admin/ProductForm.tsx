@@ -15,8 +15,11 @@ import ProductDescriptionRichText from '@/components/ui/ProductDescriptionRichTe
 import {
   filterOutHomeSectionTags,
   hasHomeSectionTag,
+  HOME_FEATURED_TAG,
+  HOME_PROMO_TAG,
   HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
+  HOME_TOP_SELLING_TAG,
   mergeHomeSectionTags,
   STOREFRONT_PLACEMENT_DEFINITIONS,
 } from '@/lib/home-sections'
@@ -99,6 +102,15 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
   const [showInHomeSpotlight, setShowInHomeSpotlight] = useState(
     hasHomeSectionTag(initialData?.tags, HOME_SPOTLIGHT_TAG)
   )
+  const [showInHomeFeatured, setShowInHomeFeatured] = useState(
+    hasHomeSectionTag(initialData?.tags, HOME_FEATURED_TAG)
+  )
+  const [showInHomePromo, setShowInHomePromo] = useState(
+    hasHomeSectionTag(initialData?.tags, HOME_PROMO_TAG)
+  )
+  const [showInHomeTopSelling, setShowInHomeTopSelling] = useState(
+    hasHomeSectionTag(initialData?.tags, HOME_TOP_SELLING_TAG)
+  )
 
   const [uploadingMedia, setUploadingMedia] = useState<'image' | 'video' | '3d' | null>(null)
 
@@ -142,22 +154,24 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
       case 'featured':
         return {
           ...placement,
-          enabled: form.isActive && form.isFeatured,
-          summary: form.isActive && form.isFeatured
-            ? 'Ce produit alimentera directement le bloc vedette.'
-            : 'Active "Mis en avant" et laisse le produit visible en boutique.',
+          enabled: form.isActive && showInHomeFeatured,
+          summary: form.isActive && showInHomeFeatured
+            ? 'Placement manuel actif pour les produits vedettes.'
+            : 'Coche "Les produits vedettes" pour alimenter uniquement ce bloc.',
         }
       case 'promo':
         return {
           ...placement,
-          enabled: form.isActive && hasPromoPrice,
+          enabled: form.isActive && showInHomePromo && hasPromoPrice,
           summary: !form.isActive
             ? 'Le produit doit d’abord etre actif en boutique.'
-            : hasCoherentComparePrice
-              ? 'Le produit remontera dans les offres du moment avec un vrai prix barre.'
-              : hasPromoPrice
-                ? 'Le bloc promo le reprendra, mais pense a mettre un prix barre superieur au prix principal.'
-                : 'Renseigne un prix barre pour alimenter le bloc promo.',
+            : !showInHomePromo
+              ? 'Coche "Nos offres du moment" pour autoriser ce produit dans le bloc promo.'
+              : hasCoherentComparePrice
+                ? 'Placement promo manuel actif avec un vrai prix barre.'
+                : hasPromoPrice
+                  ? 'Le produit est choisi pour les offres, mais pense a mettre un prix barre superieur au prix principal.'
+                  : 'Le placement est coche : ajoute aussi un prix barre pour afficher le produit dans les offres.',
         }
       case 'selection':
         return {
@@ -178,10 +192,10 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
       case 'topSelling':
         return {
           ...placement,
-          enabled: false,
-          summary: form.isActive
-            ? 'Ce bloc depend des ventes reelles : aucune case a cocher ici.'
-            : 'Rends le produit actif, puis il pourra monter ici apres des ventes.',
+          enabled: form.isActive && showInHomeTopSelling,
+          summary: form.isActive && showInHomeTopSelling
+            ? 'Placement manuel actif pour les top ventes.'
+            : 'Coche "Nos top ventes" pour afficher ce produit dans ce bloc.',
         }
       case 'latest':
         return {
@@ -614,8 +628,11 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
         tags: mergeHomeSectionTags(
           tags.split(',').map(t => t.trim()).filter(Boolean),
           {
+            featured: showInHomeFeatured,
+            promo: showInHomePromo,
             selection: showInHomeSelection,
             spotlight: showInHomeSpotlight,
+            topSelling: showInHomeTopSelling,
           }
         ),
       }
@@ -1263,8 +1280,53 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
               </div>
               <input type="checkbox" className="sr-only" checked={form.isFeatured} onChange={e => setForm(f => ({ ...f, isFeatured: e.target.checked }))} />
               <div>
-                <p className="text-xs text-silver-300 uppercase tracking-widest">Bloc homepage - Les produits vedettes</p>
-                <p className="mt-1 text-[11px] leading-5 text-silver-500">Alimente automatiquement la section “Les produits vedettes”.</p>
+                <p className="text-xs text-silver-300 uppercase tracking-widest">Mis en avant catalogue</p>
+                <p className="mt-1 text-[11px] leading-5 text-silver-500">Priorise le produit dans les tris et filtres du catalogue.</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <div className={`w-9 h-5 rounded-full transition-colors ${showInHomeFeatured ? 'bg-gold-500' : 'bg-dark-200'}`}>
+                <div className={`w-4 h-4 bg-white rounded-full mt-0.5 transition-transform ${showInHomeFeatured ? 'translate-x-4 ml-0.5' : 'ml-0.5'}`} />
+              </div>
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={showInHomeFeatured}
+                onChange={e => setShowInHomeFeatured(e.target.checked)}
+              />
+              <div>
+                <p className="text-xs text-silver-300 uppercase tracking-widest">Les produits vedettes</p>
+                <p className="mt-1 text-[11px] leading-5 text-silver-500">Ajoute ce produit uniquement au bloc homepage “Les produits vedettes”.</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <div className={`w-9 h-5 rounded-full transition-colors ${showInHomePromo ? 'bg-gold-500' : 'bg-dark-200'}`}>
+                <div className={`w-4 h-4 bg-white rounded-full mt-0.5 transition-transform ${showInHomePromo ? 'translate-x-4 ml-0.5' : 'ml-0.5'}`} />
+              </div>
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={showInHomePromo}
+                onChange={e => setShowInHomePromo(e.target.checked)}
+              />
+              <div>
+                <p className="text-xs text-silver-300 uppercase tracking-widest">Nos offres du moment</p>
+                <p className="mt-1 text-[11px] leading-5 text-silver-500">Ajoute ce produit au bloc offres quand un prix barré est renseigné.</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <div className={`w-9 h-5 rounded-full transition-colors ${showInHomeTopSelling ? 'bg-gold-500' : 'bg-dark-200'}`}>
+                <div className={`w-4 h-4 bg-white rounded-full mt-0.5 transition-transform ${showInHomeTopSelling ? 'translate-x-4 ml-0.5' : 'ml-0.5'}`} />
+              </div>
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={showInHomeTopSelling}
+                onChange={e => setShowInHomeTopSelling(e.target.checked)}
+              />
+              <div>
+                <p className="text-xs text-silver-300 uppercase tracking-widest">Nos top ventes</p>
+                <p className="mt-1 text-[11px] leading-5 text-silver-500">Ajoute ce produit uniquement au bloc homepage “Nos top ventes”.</p>
               </div>
             </label>
             <label className="flex items-center gap-3 cursor-pointer">

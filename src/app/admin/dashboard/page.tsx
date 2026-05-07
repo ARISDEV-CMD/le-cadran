@@ -17,13 +17,14 @@ import {
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import {
+  HOME_FEATURED_TAG,
+  HOME_PROMO_TAG,
   HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
+  HOME_TOP_SELLING_TAG,
   STOREFRONT_PLACEMENT_DEFINITIONS,
   type StorefrontPlacementKey,
 } from '@/lib/home-sections'
-
-const TOP_SELLER_ORDER_STATUSES = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] as const
 
 const STOREFRONT_PLACEMENT_ICONS: Record<StorefrontPlacementKey, typeof Star> = {
   featured: Star,
@@ -45,7 +46,7 @@ async function getDashboardData() {
     thisMonthOrders, lastMonthOrders,
     recentOrders, lowStockProducts,
     featuredPlacementCount, promoPlacementCount, selectionPlacementCount, spotlightPlacementCount,
-    topSellingProductIds,
+    topSellingPlacementCount,
   ] = await Promise.all([
     prisma.order.aggregate({
       where: { paymentStatus: 'PAID' },
@@ -77,10 +78,10 @@ async function getDashboardData() {
       include: { images: { take: 1, orderBy: { position: 'asc' } } },
     }),
     prisma.product.count({
-      where: { isActive: true, isFeatured: true },
+      where: { isActive: true, tags: { some: { tag: HOME_FEATURED_TAG } } },
     }),
     prisma.product.count({
-      where: { isActive: true, comparePrice: { not: null } },
+      where: { isActive: true, comparePrice: { not: null }, tags: { some: { tag: HOME_PROMO_TAG } } },
     }),
     prisma.product.count({
       where: { isActive: true, tags: { some: { tag: HOME_SELECTION_TAG } } },
@@ -88,14 +89,8 @@ async function getDashboardData() {
     prisma.product.count({
       where: { isActive: true, tags: { some: { tag: HOME_SPOTLIGHT_TAG } } },
     }),
-    prisma.orderItem.findMany({
-      where: {
-        order: {
-          status: { in: [...TOP_SELLER_ORDER_STATUSES] },
-        },
-      },
-      distinct: ['productId'],
-      select: { productId: true },
+    prisma.product.count({
+      where: { isActive: true, tags: { some: { tag: HOME_TOP_SELLING_TAG } } },
     }),
   ])
 
@@ -117,7 +112,7 @@ async function getDashboardData() {
       promo: promoPlacementCount,
       selection: selectionPlacementCount,
       spotlight: spotlightPlacementCount,
-      topSelling: topSellingProductIds.length,
+      topSelling: topSellingPlacementCount,
       latest: totalProducts,
     } satisfies Record<StorefrontPlacementKey, number>,
   }

@@ -4,8 +4,11 @@ import { buildProductSearchOr } from '@/lib/product-search'
 import { prisma } from '@/lib/prisma'
 import { getDescendantCategoryIds } from '@/lib/category-tree'
 import {
+  HOME_FEATURED_TAG,
+  HOME_PROMO_TAG,
   HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
+  HOME_TOP_SELLING_TAG,
   isStorefrontPlacementKey,
 } from '@/lib/home-sections'
 
@@ -132,7 +135,18 @@ function appendWhereAnd(where: Prisma.ProductWhereInput, condition: Prisma.Produ
   where.AND = [...currentAnd, condition]
 }
 
-const TOP_SELLER_ORDER_STATUSES = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] as const
+function applyStorefrontTagFilter(
+  where: Prisma.ProductWhereInput,
+  sectionTag: string,
+  hasUserTagFilter: boolean
+) {
+  if (hasUserTagFilter) {
+    appendWhereAnd(where, { tags: { some: { tag: sectionTag } } })
+    return
+  }
+
+  where.tags = { some: { tag: sectionTag } }
+}
 
 async function runProductListingQuery(filters: NormalizedProductListFilters) {
   const {
@@ -183,89 +197,24 @@ async function runProductListingQuery(filters: NormalizedProductListFilters) {
   }
 
   if (storefrontBlock === 'featured') {
-    where.isFeatured = true
+    applyStorefrontTagFilter(where, HOME_FEATURED_TAG, Boolean(tag))
   }
 
   if (storefrontBlock === 'promo') {
     where.comparePrice = { not: null }
+    applyStorefrontTagFilter(where, HOME_PROMO_TAG, Boolean(tag))
   }
 
   if (storefrontBlock === 'selection') {
-    where.tags = {
-      some: {
-        ...(tag ? { tag: { contains: tag, mode: 'insensitive' } } : { tag: HOME_SELECTION_TAG }),
-      },
-    }
-    if (tag) {
-      appendWhereAnd(where, { tags: { some: { tag: HOME_SELECTION_TAG } } })
-    }
+    applyStorefrontTagFilter(where, HOME_SELECTION_TAG, Boolean(tag))
   }
 
   if (storefrontBlock === 'spotlight') {
-    where.tags = {
-      some: {
-        ...(tag ? { tag: { contains: tag, mode: 'insensitive' } } : { tag: HOME_SPOTLIGHT_TAG }),
-      },
-    }
-    if (tag) {
-      appendWhereAnd(where, { tags: { some: { tag: HOME_SPOTLIGHT_TAG } } })
-    }
+    applyStorefrontTagFilter(where, HOME_SPOTLIGHT_TAG, Boolean(tag))
   }
 
   if (storefrontBlock === 'topSelling') {
-    const topSellingRows = await prisma.orderItem.groupBy({
-      by: ['productId'],
-      where: {
-        order: {
-          status: { in: [...TOP_SELLER_ORDER_STATUSES] },
-        },
-        product: where,
-      },
-      _sum: { quantity: true },
-      orderBy: {
-        _sum: { quantity: 'desc' },
-      },
-    })
-
-    const orderedProductIds = topSellingRows.map((row) => row.productId)
-    const total = orderedProductIds.length
-    const pageIds = orderedProductIds.slice((page - 1) * pageSize, page * pageSize)
-
-    const products = pageIds.length === 0
-      ? []
-      : await prisma.product.findMany({
-          where: { id: { in: pageIds } },
-          include: {
-            images: { orderBy: { position: 'asc' } },
-            category: true,
-            brand: true,
-            variants: true,
-            tags: true,
-            specs: true,
-          },
-        })
-
-    const productMap = new Map(products.map((product) => [product.id, product]))
-    const sortedProducts = pageIds.flatMap((id) => {
-      const product = productMap.get(id)
-      return product ? [product] : []
-    })
-
-    logProductListingSource('postgres', filters, {
-      total,
-      page,
-      pageSize,
-      reason: 'catalogue_postgres_top_selling',
-    })
-
-    return {
-      data: sortedProducts,
-      total,
-      page,
-      pageSize,
-      totalPages: Math.ceil(total / pageSize),
-      source: 'postgres' as const,
-    }
+    applyStorefrontTagFilter(where, HOME_TOP_SELLING_TAG, Boolean(tag))
   }
 
   const orderBy: Prisma.ProductOrderByWithRelationInput =
@@ -316,7 +265,7 @@ const getProductListingCached = unstable_cache(
   async (filters: NormalizedProductListFilters) => {
     return runProductListingQuery(filters)
   },
-  ['product-listing-v1'],
+  ['product-listing-v2'],
   { revalidate: 120, tags: ['products', 'categories', 'brands'] }
 )
 

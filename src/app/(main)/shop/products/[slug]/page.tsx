@@ -9,8 +9,11 @@ import ProductCard from '@/components/shop/ProductCard'
 import { auth } from '@/lib/auth'
 import {
   getStorefrontPlacementDefinition,
+  HOME_FEATURED_TAG,
+  HOME_PROMO_TAG,
   HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
+  HOME_TOP_SELLING_TAG,
   inferPrimaryStorefrontBlock,
   isStorefrontPlacementKey,
   STOREFRONT_BLOCK_QUERY_PARAM,
@@ -48,8 +51,6 @@ const getProduct = unstable_cache(async (slug: string) => {
   })
 }, ['product-detail'], { revalidate: 300, tags: ['products'] })
 
-const TOP_SELLER_ORDER_STATUSES = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] as const
-
 const getRelatedProducts = unstable_cache(async (
   storefrontBlock: StorefrontPlacementKey | null,
   categoryId: string,
@@ -61,52 +62,20 @@ const getRelatedProducts = unstable_cache(async (
     brand: { select: { name: true } },
   } as const
 
-  if (storefrontBlock === 'topSelling') {
-    const topSellingRows = await prisma.orderItem.groupBy({
-      by: ['productId'],
-      where: {
-        productId: { not: productId },
-        order: {
-          status: { in: [...TOP_SELLER_ORDER_STATUSES] },
-        },
-        product: {
-          isActive: true,
-        },
-      },
-      _sum: { quantity: true },
-      orderBy: {
-        _sum: { quantity: 'desc' },
-      },
-      take: 4,
-    })
-
-    const orderedIds = topSellingRows.map((row) => row.productId)
-    if (orderedIds.length === 0) return []
-
-    const products = await prisma.product.findMany({
-      where: { id: { in: orderedIds } },
-      include,
-    })
-
-    const productMap = new Map(products.map((product) => [product.id, product]))
-    return orderedIds.flatMap((id) => {
-      const product = productMap.get(id)
-      return product ? [product] : []
-    })
-  }
-
   const storefrontWhere =
     storefrontBlock === 'featured'
-      ? { isFeatured: true }
+      ? { tags: { some: { tag: HOME_FEATURED_TAG } } }
       : storefrontBlock === 'promo'
-        ? { comparePrice: { not: null } }
+        ? { comparePrice: { not: null }, tags: { some: { tag: HOME_PROMO_TAG } } }
         : storefrontBlock === 'selection'
           ? { tags: { some: { tag: HOME_SELECTION_TAG } } }
           : storefrontBlock === 'spotlight'
             ? { tags: { some: { tag: HOME_SPOTLIGHT_TAG } } }
-            : storefrontBlock === 'latest'
-              ? {}
-              : { categoryId }
+            : storefrontBlock === 'topSelling'
+              ? { tags: { some: { tag: HOME_TOP_SELLING_TAG } } }
+              : storefrontBlock === 'latest'
+                ? {}
+                : { categoryId }
 
   return prisma.product.findMany({
     where: {
@@ -121,7 +90,7 @@ const getRelatedProducts = unstable_cache(async (
         : [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
     include,
   })
-}, ['product-related'], { revalidate: 300, tags: ['products', 'orders'] })
+}, ['product-related-v2'], { revalidate: 300, tags: ['products'] })
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const resolvedParams = await params
@@ -296,11 +265,8 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
         {related.length > 0 && (
           <div className="mt-8 sm:mt-12">
             <div className="mb-5 sm:mb-8">
-              <p className="section-subtitle mb-2">
-                {relatedStorefrontPlacement ? 'Du meme bloc homepage' : 'Vous aimerez aussi'}
-              </p>
               <h2 className="text-xl font-bold text-[#0d1b3e] sm:text-2xl">
-                {relatedStorefrontPlacement?.title ?? 'Pieces similaires'}
+                Articles similaires
               </h2>
             </div>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">

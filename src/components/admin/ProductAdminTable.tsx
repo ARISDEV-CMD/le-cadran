@@ -7,7 +7,14 @@ import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { Edit, Eye, TrendingDown } from 'lucide-react'
 import { formatPrice, cn } from '@/lib/utils'
-import { HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG, hasHomeSectionTag } from '@/lib/home-sections'
+import {
+  HOME_FEATURED_TAG,
+  HOME_PROMO_TAG,
+  HOME_SELECTION_TAG,
+  HOME_SPOTLIGHT_TAG,
+  HOME_TOP_SELLING_TAG,
+  hasHomeSectionTag,
+} from '@/lib/home-sections'
 import { Product } from '@/types'
 
 interface Props {
@@ -69,8 +76,11 @@ export default function ProductAdminTable({ products, total, page, pageSize }: P
             )}
             {products.map((product) => {
               const image = product.images[0]?.url
+              const inHomeFeatured = hasHomeSectionTag(product.tags, HOME_FEATURED_TAG)
+              const inHomePromo = hasHomeSectionTag(product.tags, HOME_PROMO_TAG)
               const inHomeSelection = hasHomeSectionTag(product.tags, HOME_SELECTION_TAG)
               const inHomeSpotlight = hasHomeSectionTag(product.tags, HOME_SPOTLIGHT_TAG)
+              const inHomeTopSelling = hasHomeSectionTag(product.tags, HOME_TOP_SELLING_TAG)
               return (
                 <tr key={product.id} className="border-b border-dark-200 hover:bg-dark-400 transition-colors group">
                   {/* Product */}
@@ -138,6 +148,16 @@ export default function ProductAdminTable({ products, total, page, pageSize }: P
                         Mis en avant
                       </span>
                     )}
+                    {inHomeFeatured && (
+                      <span className="text-[10px] px-2 py-0.5 uppercase tracking-widest bg-amber-500/10 text-amber-300 block mt-1 w-fit">
+                        Vedettes homepage
+                      </span>
+                    )}
+                    {inHomePromo && (
+                      <span className="text-[10px] px-2 py-0.5 uppercase tracking-widest bg-rose-500/10 text-rose-300 block mt-1 w-fit">
+                        Offres homepage
+                      </span>
+                    )}
                     {inHomeSelection && (
                       <span className="text-[10px] px-2 py-0.5 uppercase tracking-widest bg-sky-500/10 text-sky-300 block mt-1 w-fit">
                         Sélection maison
@@ -146,6 +166,11 @@ export default function ProductAdminTable({ products, total, page, pageSize }: P
                     {inHomeSpotlight && (
                       <span className="text-[10px] px-2 py-0.5 uppercase tracking-widest bg-emerald-500/10 text-emerald-300 block mt-1 w-fit">
                         À la une
+                      </span>
+                    )}
+                    {inHomeTopSelling && (
+                      <span className="text-[10px] px-2 py-0.5 uppercase tracking-widest bg-violet-500/10 text-violet-300 block mt-1 w-fit">
+                        Top ventes homepage
                       </span>
                     )}
                   </td>

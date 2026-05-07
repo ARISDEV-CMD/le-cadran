@@ -18,8 +18,11 @@ import { prisma } from '@/lib/prisma'
 import { CONTACT } from '@/lib/contact'
 import {
   buildStorefrontBlockCatalogueHref,
+  HOME_FEATURED_TAG,
+  HOME_PROMO_TAG,
   HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
+  HOME_TOP_SELLING_TAG,
   type StorefrontPlacementKey,
 } from '@/lib/home-sections'
 import { getProductDescriptionPlainText } from '@/lib/product-format'
@@ -220,9 +223,12 @@ const STOREFRONT_BLOCK_CLASS =
 
 const getFeaturedProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   return prisma.product.findMany({
-    where: { isActive: true, isFeatured: true },
+    where: {
+      isActive: true,
+      tags: { some: { tag: HOME_FEATURED_TAG } },
+    },
     take: 8,
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
     select: {
       id: true,
       name: true,
@@ -238,7 +244,7 @@ const getFeaturedProducts = unstable_cache(async (): Promise<ProductLite[]> => {
       brand: { select: { name: true } },
     },
   })
-}, ['shop-home-featured-products'], { revalidate: 300, tags: ['products'] })
+}, ['shop-home-featured-products-v2'], { revalidate: 300, tags: ['products'] })
 
 const getHomeSelectionProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   return prisma.product.findMany({
@@ -267,9 +273,13 @@ const getHomeSelectionProducts = unstable_cache(async (): Promise<ProductLite[]>
 
 const getPromoProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   return prisma.product.findMany({
-    where: { isActive: true, comparePrice: { not: null } },
+    where: {
+      isActive: true,
+      comparePrice: { not: null },
+      tags: { some: { tag: HOME_PROMO_TAG } },
+    },
     take: 8,
-    orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+    orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
     select: {
       id: true,
       name: true,
@@ -285,7 +295,7 @@ const getPromoProducts = unstable_cache(async (): Promise<ProductLite[]> => {
       brand: { select: { name: true } },
     },
   })
-}, ['shop-home-promo-products'], { revalidate: 300, tags: ['products'] })
+}, ['shop-home-promo-products-v2'], { revalidate: 300, tags: ['products'] })
 
 const getSpotlightProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   return prisma.product.findMany({
@@ -334,30 +344,14 @@ const getLatestProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   })
 }, ['shop-home-latest-products'], { revalidate: 300, tags: ['products'] })
 
-const TOP_SELLER_ORDER_STATUSES = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] as const
-
 const getTopSellingProducts = unstable_cache(async (): Promise<ProductLite[]> => {
-  const topSales = await prisma.orderItem.groupBy({
-    by: ['productId'],
+  return prisma.product.findMany({
     where: {
-      order: {
-        status: { in: [...TOP_SELLER_ORDER_STATUSES] },
-      },
-    },
-    _sum: { quantity: true },
-    orderBy: {
-      _sum: { quantity: 'desc' },
+      isActive: true,
+      tags: { some: { tag: HOME_TOP_SELLING_TAG } },
     },
     take: 8,
-  })
-
-  if (topSales.length === 0) return []
-
-  const products = await prisma.product.findMany({
-    where: {
-      id: { in: topSales.map((item) => item.productId) },
-      isActive: true,
-    },
+    orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
     select: {
       id: true,
       name: true,
@@ -373,14 +367,7 @@ const getTopSellingProducts = unstable_cache(async (): Promise<ProductLite[]> =>
       brand: { select: { name: true } },
     },
   })
-
-  const productMap = new Map(products.map((product) => [product.id, product]))
-
-  return topSales.flatMap((item) => {
-    const product = productMap.get(item.productId)
-    return product ? [product] : []
-  })
-}, ['shop-home-top-selling-products'], { revalidate: 300, tags: ['orders', 'products'] })
+}, ['shop-home-top-selling-products-v2'], { revalidate: 300, tags: ['products'] })
 
 export default async function ShopHomePage() {
   const featuredProducts = await getFeaturedProducts()

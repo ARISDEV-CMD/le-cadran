@@ -46,7 +46,7 @@ export default function FooterLeadForm() {
   return (
     <div className="overflow-hidden rounded-[22px] border border-[#dfe6f2] bg-white shadow-[0_28px_56px_rgba(13,27,62,0.1)]">
       <div className="grid min-w-0 gap-0 xl:grid-cols-[minmax(0,1.05fr)_320px]">
-        <div className="px-6 py-6 xl:px-7 xl:py-7">
+        {/* <div className="px-6 py-6 xl:px-7 xl:py-7">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#24bcb8]">
             Lead WhatsApp
           </p>
@@ -106,7 +106,7 @@ export default function FooterLeadForm() {
             <span>Offres exclusives</span>
             <span>Reponse rapide</span>
           </div>
-        </div>
+        </div> */}
 
         <div className="relative min-h-[280px] border-t border-[#eef3f8] bg-[linear-gradient(180deg,#f8fbff_0%,#eef4fb_100%)] xl:min-h-full xl:border-l xl:border-t-0">
           <Image

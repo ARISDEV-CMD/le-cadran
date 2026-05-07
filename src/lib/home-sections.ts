@@ -1,8 +1,17 @@
+export const HOME_FEATURED_TAG = 'home-featured'
+export const HOME_PROMO_TAG = 'home-promo'
 export const HOME_SELECTION_TAG = 'home-selection'
 export const HOME_SPOTLIGHT_TAG = 'home-spotlight'
+export const HOME_TOP_SELLING_TAG = 'home-top-selling'
 export const STOREFRONT_BLOCK_QUERY_PARAM = 'bloc'
 
-const HOME_SECTION_TAGS = new Set([HOME_SELECTION_TAG, HOME_SPOTLIGHT_TAG])
+const HOME_SECTION_TAGS = new Set([
+  HOME_FEATURED_TAG,
+  HOME_PROMO_TAG,
+  HOME_SELECTION_TAG,
+  HOME_SPOTLIGHT_TAG,
+  HOME_TOP_SELLING_TAG,
+])
 
 export type StorefrontPlacementKey =
   | 'featured'
@@ -26,17 +35,17 @@ export const STOREFRONT_PLACEMENT_DEFINITIONS: StorefrontPlacementDefinition[] =
     key: 'featured',
     title: 'Les produits vedettes',
     adminLabel: 'Bloc homepage · Les produits vedettes',
-    mode: 'automatic',
-    rule: 'Produit actif + option "Mis en avant" active.',
-    details: 'La homepage récupère les produits avec isActive=true et isFeatured=true, triés par création récente.',
+    mode: 'manual',
+    rule: 'Produit actif + placement homepage "Les produits vedettes" coché.',
+    details: `La homepage récupère les produits taggés ${HOME_FEATURED_TAG} pour cette zone.`,
   },
   {
     key: 'promo',
     title: 'Nos offres du moment',
     adminLabel: 'Bloc homepage · Nos offres du moment',
-    mode: 'automatic',
-    rule: 'Produit actif + prix barré renseigné.',
-    details: 'La homepage récupère les produits actifs avec un comparePrice défini pour alimenter la zone promo.',
+    mode: 'manual',
+    rule: 'Produit actif + placement homepage "Nos offres du moment" coché + prix barré renseigné.',
+    details: `La homepage récupère les produits taggés ${HOME_PROMO_TAG} avec un prix barré défini pour alimenter la zone promo.`,
   },
   {
     key: 'selection',
@@ -58,9 +67,9 @@ export const STOREFRONT_PLACEMENT_DEFINITIONS: StorefrontPlacementDefinition[] =
     key: 'topSelling',
     title: 'Nos top ventes',
     adminLabel: 'Bloc homepage · Nos top ventes',
-    mode: 'automatic',
-    rule: 'Bloc calculé après des commandes confirmées, en préparation, expédiées ou livrées.',
-    details: 'Ce placement ne se force pas manuellement : il dépend du volume de ventes du produit.',
+    mode: 'manual',
+    rule: 'Produit actif + placement homepage "Nos top ventes" coché.',
+    details: `La homepage récupère les produits taggés ${HOME_TOP_SELLING_TAG} pour ce bloc.`,
   },
   {
     key: 'latest',
@@ -121,12 +130,21 @@ export function filterOutHomeSectionTags(tags: TagLike[] | null | undefined) {
 
 export function mergeHomeSectionTags(
   tags: TagLike[] | null | undefined,
-  placements: { selection: boolean; spotlight: boolean }
+  placements: {
+    featured?: boolean
+    promo?: boolean
+    selection?: boolean
+    spotlight?: boolean
+    topSelling?: boolean
+  }
 ) {
   const merged = new Set(filterOutHomeSectionTags(tags))
 
+  if (placements.featured) merged.add(HOME_FEATURED_TAG)
+  if (placements.promo) merged.add(HOME_PROMO_TAG)
   if (placements.selection) merged.add(HOME_SELECTION_TAG)
   if (placements.spotlight) merged.add(HOME_SPOTLIGHT_TAG)
+  if (placements.topSelling) merged.add(HOME_TOP_SELLING_TAG)
 
   return [...merged]
 }
@@ -138,7 +156,8 @@ export function inferPrimaryStorefrontBlock(input: {
 }) {
   if (hasHomeSectionTag(input.tags, HOME_SELECTION_TAG)) return 'selection' as const
   if (hasHomeSectionTag(input.tags, HOME_SPOTLIGHT_TAG)) return 'spotlight' as const
-  if (input.comparePrice !== null && input.comparePrice !== undefined) return 'promo' as const
-  if (input.isFeatured) return 'featured' as const
+  if (hasHomeSectionTag(input.tags, HOME_FEATURED_TAG)) return 'featured' as const
+  if (hasHomeSectionTag(input.tags, HOME_PROMO_TAG)) return 'promo' as const
+  if (hasHomeSectionTag(input.tags, HOME_TOP_SELLING_TAG)) return 'topSelling' as const
   return 'latest' as const
 }
