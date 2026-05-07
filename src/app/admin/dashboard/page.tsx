@@ -9,7 +9,6 @@ import {
   Watch,
   Star,
   BadgePercent,
-  Layers3,
   Megaphone,
   Trophy,
   Clock3,
@@ -19,7 +18,6 @@ import { cn } from '@/lib/utils'
 import {
   HOME_FEATURED_TAG,
   HOME_PROMO_TAG,
-  HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
   HOME_TOP_SELLING_TAG,
   STOREFRONT_PLACEMENT_DEFINITIONS,
@@ -29,7 +27,6 @@ import {
 const STOREFRONT_PLACEMENT_ICONS: Record<StorefrontPlacementKey, typeof Star> = {
   featured: Star,
   promo: BadgePercent,
-  selection: Layers3,
   spotlight: Megaphone,
   topSelling: Trophy,
   latest: Clock3,
@@ -45,7 +42,7 @@ async function getDashboardData() {
     totalOrders, totalCustomers, totalProducts,
     thisMonthOrders, lastMonthOrders,
     recentOrders, lowStockProducts,
-    featuredPlacementCount, promoPlacementCount, selectionPlacementCount, spotlightPlacementCount,
+    featuredPlacementCount, promoPlacementCount, spotlightPlacementCount,
     topSellingPlacementCount,
   ] = await Promise.all([
     prisma.order.aggregate({
@@ -84,9 +81,6 @@ async function getDashboardData() {
       where: { isActive: true, comparePrice: { not: null }, tags: { some: { tag: HOME_PROMO_TAG } } },
     }),
     prisma.product.count({
-      where: { isActive: true, tags: { some: { tag: HOME_SELECTION_TAG } } },
-    }),
-    prisma.product.count({
       where: { isActive: true, tags: { some: { tag: HOME_SPOTLIGHT_TAG } } },
     }),
     prisma.product.count({
@@ -110,7 +104,6 @@ async function getDashboardData() {
     storefrontCounts: {
       featured: featuredPlacementCount,
       promo: promoPlacementCount,
-      selection: selectionPlacementCount,
       spotlight: spotlightPlacementCount,
       topSelling: topSellingPlacementCount,
       latest: totalProducts,

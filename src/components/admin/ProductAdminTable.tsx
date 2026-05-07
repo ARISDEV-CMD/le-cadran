@@ -10,7 +10,6 @@ import { formatPrice, cn } from '@/lib/utils'
 import {
   HOME_FEATURED_TAG,
   HOME_PROMO_TAG,
-  HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
   HOME_TOP_SELLING_TAG,
   hasHomeSectionTag,
@@ -78,7 +77,6 @@ export default function ProductAdminTable({ products, total, page, pageSize }: P
               const image = product.images[0]?.url
               const inHomeFeatured = hasHomeSectionTag(product.tags, HOME_FEATURED_TAG)
               const inHomePromo = hasHomeSectionTag(product.tags, HOME_PROMO_TAG)
-              const inHomeSelection = hasHomeSectionTag(product.tags, HOME_SELECTION_TAG)
               const inHomeSpotlight = hasHomeSectionTag(product.tags, HOME_SPOTLIGHT_TAG)
               const inHomeTopSelling = hasHomeSectionTag(product.tags, HOME_TOP_SELLING_TAG)
               return (
@@ -156,11 +154,6 @@ export default function ProductAdminTable({ products, total, page, pageSize }: P
                     {inHomePromo && (
                       <span className="text-[10px] px-2 py-0.5 uppercase tracking-widest bg-rose-500/10 text-rose-300 block mt-1 w-fit">
                         Offres homepage
-                      </span>
-                    )}
-                    {inHomeSelection && (
-                      <span className="text-[10px] px-2 py-0.5 uppercase tracking-widest bg-sky-500/10 text-sky-300 block mt-1 w-fit">
-                        Sélection maison
                       </span>
                     )}
                     {inHomeSpotlight && (

@@ -20,7 +20,6 @@ import {
   buildStorefrontBlockCatalogueHref,
   HOME_FEATURED_TAG,
   HOME_PROMO_TAG,
-  HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
   HOME_TOP_SELLING_TAG,
   type StorefrontPlacementKey,
@@ -246,31 +245,6 @@ const getFeaturedProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   })
 }, ['shop-home-featured-products-v2'], { revalidate: 300, tags: ['products'] })
 
-const getHomeSelectionProducts = unstable_cache(async (): Promise<ProductLite[]> => {
-  return prisma.product.findMany({
-    where: {
-      isActive: true,
-      tags: { some: { tag: HOME_SELECTION_TAG } },
-    },
-    take: 8,
-    orderBy: [{ isFeatured: 'desc' }, { updatedAt: 'desc' }, { createdAt: 'desc' }],
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      slug: true,
-      price: true,
-      comparePrice: true,
-      stock: true,
-      isFeatured: true,
-      gender: true,
-      images: { orderBy: { position: 'asc' }, take: 4, select: { url: true, isPrimary: true, position: true } },
-      category: { select: { name: true } },
-      brand: { select: { name: true } },
-    },
-  })
-}, ['shop-home-selection-products'], { revalidate: 300, tags: ['products'] })
-
 const getPromoProducts = unstable_cache(async (): Promise<ProductLite[]> => {
   return prisma.product.findMany({
     where: {
@@ -371,14 +345,12 @@ const getTopSellingProducts = unstable_cache(async (): Promise<ProductLite[]> =>
 
 export default async function ShopHomePage() {
   const featuredProducts = await getFeaturedProducts()
-  const homeSelectionProducts = await getHomeSelectionProducts()
   const promoProducts = await getPromoProducts()
   const spotlightProducts = await getSpotlightProducts()
   const topSellingProducts = await getTopSellingProducts()
   const latestProducts = await getLatestProducts()
 
   const featuredCards = featuredProducts.map((product) => mapProductCard(product, 'featured'))
-  const homeSelectionCards = homeSelectionProducts.map((product) => mapProductCard(product, 'selection'))
   const promoCards = promoProducts.map((product) => mapProductCard(product, 'promo'))
   const spotlightCards = spotlightProducts.map((product) => mapProductCard(product, 'spotlight'))
   const topSellingCards = topSellingProducts.map((product) => mapProductCard(product, 'topSelling'))
@@ -681,18 +653,6 @@ export default async function ShopHomePage() {
 
       <section className="bg-white py-4 sm:py-6">
         <div className={HOMEPAGE_PRODUCT_SHELL_CLASS}>
-          {homeSelectionCards.length > 0 ? (
-            <div className={STOREFRONT_BLOCK_CLASS}>
-              <SectionHeader
-                eyebrow="Shopping"
-                title="Notre sélection maison"
-                description="Les pièces que vous avez choisies manuellement pour représenter l’univers de la boutique."
-                href={buildStorefrontBlockCatalogueHref('selection')}
-              />
-              <HorizontalProductRow title="" products={homeSelectionCards} />
-            </div>
-          ) : null}
-
           <section className="bg-white py-0">
             <div className="mx-auto max-w-[1320px] px-0 sm:px-0">
               <div className={STOREFRONT_BLOCK_CLASS}>

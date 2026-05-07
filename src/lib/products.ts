@@ -6,7 +6,6 @@ import { getDescendantCategoryIds } from '@/lib/category-tree'
 import {
   HOME_FEATURED_TAG,
   HOME_PROMO_TAG,
-  HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
   HOME_TOP_SELLING_TAG,
   isStorefrontPlacementKey,
@@ -203,10 +202,6 @@ async function runProductListingQuery(filters: NormalizedProductListFilters) {
   if (storefrontBlock === 'promo') {
     where.comparePrice = { not: null }
     applyStorefrontTagFilter(where, HOME_PROMO_TAG, Boolean(tag))
-  }
-
-  if (storefrontBlock === 'selection') {
-    applyStorefrontTagFilter(where, HOME_SELECTION_TAG, Boolean(tag))
   }
 
   if (storefrontBlock === 'spotlight') {

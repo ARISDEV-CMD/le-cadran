@@ -11,7 +11,6 @@ import {
   getStorefrontPlacementDefinition,
   HOME_FEATURED_TAG,
   HOME_PROMO_TAG,
-  HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
   HOME_TOP_SELLING_TAG,
   inferPrimaryStorefrontBlock,
@@ -67,15 +66,13 @@ const getRelatedProducts = unstable_cache(async (
       ? { tags: { some: { tag: HOME_FEATURED_TAG } } }
       : storefrontBlock === 'promo'
         ? { comparePrice: { not: null }, tags: { some: { tag: HOME_PROMO_TAG } } }
-        : storefrontBlock === 'selection'
-          ? { tags: { some: { tag: HOME_SELECTION_TAG } } }
-          : storefrontBlock === 'spotlight'
-            ? { tags: { some: { tag: HOME_SPOTLIGHT_TAG } } }
-            : storefrontBlock === 'topSelling'
-              ? { tags: { some: { tag: HOME_TOP_SELLING_TAG } } }
-              : storefrontBlock === 'latest'
-                ? {}
-                : { categoryId }
+        : storefrontBlock === 'spotlight'
+          ? { tags: { some: { tag: HOME_SPOTLIGHT_TAG } } }
+          : storefrontBlock === 'topSelling'
+            ? { tags: { some: { tag: HOME_TOP_SELLING_TAG } } }
+            : storefrontBlock === 'latest'
+              ? {}
+              : { categoryId }
 
   return prisma.product.findMany({
     where: {

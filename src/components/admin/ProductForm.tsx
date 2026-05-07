@@ -17,7 +17,6 @@ import {
   hasHomeSectionTag,
   HOME_FEATURED_TAG,
   HOME_PROMO_TAG,
-  HOME_SELECTION_TAG,
   HOME_SPOTLIGHT_TAG,
   HOME_TOP_SELLING_TAG,
   mergeHomeSectionTags,
@@ -96,9 +95,6 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
     model3dUrl:   initialData?.model3dUrl   ?? '',
     minVipLevel:  initialData?.minVipLevel  ?? 'NONE',
   })
-  const [showInHomeSelection, setShowInHomeSelection] = useState(
-    hasHomeSectionTag(initialData?.tags, HOME_SELECTION_TAG)
-  )
   const [showInHomeSpotlight, setShowInHomeSpotlight] = useState(
     hasHomeSectionTag(initialData?.tags, HOME_SPOTLIGHT_TAG)
   )
@@ -172,14 +168,6 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
                 : hasPromoPrice
                   ? 'Le produit est choisi pour les offres, mais pense a mettre un prix barre superieur au prix principal.'
                   : 'Le placement est coche : ajoute aussi un prix barre pour afficher le produit dans les offres.',
-        }
-      case 'selection':
-        return {
-          ...placement,
-          enabled: form.isActive && showInHomeSelection,
-          summary: form.isActive && showInHomeSelection
-            ? 'Placement editorial manuel actif pour la selection maison.'
-            : 'Coche "Notre selection maison" pour forcer ce bloc.',
         }
       case 'spotlight':
         return {
@@ -630,7 +618,6 @@ export default function ProductForm({ initialData, isEdit }: ProductFormProps) {
           {
             featured: showInHomeFeatured,
             promo: showInHomePromo,
-            selection: showInHomeSelection,
             spotlight: showInHomeSpotlight,
             topSelling: showInHomeTopSelling,
           }
@@ -1327,21 +1314,6 @@ Ajoutez une ligne vide pour séparer les paragraphes.`}
               <div>
                 <p className="text-xs text-silver-300 uppercase tracking-widest">Nos top ventes</p>
                 <p className="mt-1 text-[11px] leading-5 text-silver-500">Ajoute ce produit uniquement au bloc homepage “Nos top ventes”.</p>
-              </div>
-            </label>
-            <label className="flex items-center gap-3 cursor-pointer">
-              <div className={`w-9 h-5 rounded-full transition-colors ${showInHomeSelection ? 'bg-gold-500' : 'bg-dark-200'}`}>
-                <div className={`w-4 h-4 bg-white rounded-full mt-0.5 transition-transform ${showInHomeSelection ? 'translate-x-4 ml-0.5' : 'ml-0.5'}`} />
-              </div>
-              <input
-                type="checkbox"
-                className="sr-only"
-                checked={showInHomeSelection}
-                onChange={e => setShowInHomeSelection(e.target.checked)}
-              />
-              <div>
-                <p className="text-xs text-silver-300 uppercase tracking-widest">Sélection maison</p>
-                <p className="mt-1 text-[11px] leading-5 text-silver-500">Ajoute ce produit à la section éditoriale “Notre sélection maison”.</p>
               </div>
             </label>
             <label className="flex items-center gap-3 cursor-pointer">
