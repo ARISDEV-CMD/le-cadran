@@ -361,9 +361,7 @@ export default async function ShopHomePage() {
   const marketplaceShowcaseCards = Array.from(
     new Map([...promoCards, ...featuredCards, ...topSellingCards, ...latestCards].map((product) => [product.id, product])).values()
   ).slice(0, 4)
-  const sideProducts = [promoCards[0], promoCards[1] ?? latestCards[1]].filter(
-    (product): product is ReturnType<typeof mapProductCard> => Boolean(product)
-  )
+  const sideProducts = marketplaceShowcaseCards.slice(0, 2)
   const sideCardThemes = [
     {
       card: 'bg-[linear-gradient(135deg,#1e3a8a_0%,#1a2440_100%)] text-white',
@@ -826,7 +824,7 @@ export default async function ShopHomePage() {
           </div>
         </div>
       </section> */}
-      <section className="bg-midnight py-10 text-white sm:py-12">
+      {/* <section className="bg-midnight py-10 text-white sm:py-12">
         <div className="mx-auto grid max-w-[1320px] gap-6 px-3 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold-cadran">Restez connectés</p>
@@ -854,7 +852,7 @@ export default async function ShopHomePage() {
             </Link>
           </div>
         </div>
-      </section>
+      </section> */}
     </div>
   )
 }

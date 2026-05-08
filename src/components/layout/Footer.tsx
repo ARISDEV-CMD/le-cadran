@@ -6,7 +6,6 @@ import {
   Headset,
   LogIn,
   PackageCheck,
-  Send,
   ShoppingBag,
   ShoppingCart,
   Truck,
@@ -14,6 +13,7 @@ import {
 } from 'lucide-react'
 
 import { CONTACT } from '@/lib/contact'
+import FooterLeadCapture from '@/components/layout/FooterLeadCapture'
 
 const informationLinks = [
   ['Faq', '/shop/assistant'],
@@ -193,25 +193,11 @@ export default function Footer() {
         </div>
 
         <div>
-          <h4 className="text-base font-black text-[#f5d000]">Newsletter</h4>
+          <h4 className="text-base font-black text-[#f5d000]">Bons plans WhatsApp</h4>
           <p className="mt-2 max-w-sm text-lg leading-7 text-white">
-            Abonnez-vous à la newsletter et profitez de nos bons plans.
+            Laissez votre numero et recevez nos bons plans en priorite.
           </p>
-          <div className="mt-3 flex max-w-sm overflow-hidden rounded-[6px] bg-white">
-            <input
-              type="email"
-              placeholder="Entrez votre email ici ..."
-              className="min-w-0 flex-1 px-3 py-2.5 text-sm text-[#0d1b3e] outline-none placeholder:text-[#8b97aa]"
-              aria-label="Adresse email newsletter"
-            />
-            <a
-              href={`mailto:${CONTACT.email}?subject=Inscription newsletter Le Cadran`}
-              className="inline-flex items-center gap-1 bg-[#f5d000] px-3 text-xs font-black text-[#0d1b3e] transition-colors hover:bg-[#ffd82c]"
-            >
-              <Send size={13} />
-              S'abonner
-            </a>
-          </div>
+          <FooterLeadCapture />
 
           <h4 className="mt-5 text-base font-black text-[#f5d000]">Suivez-nous</h4>
           <div className="mt-3 flex flex-wrap gap-4">
